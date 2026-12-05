@@ -1,0 +1,60 @@
+/* SkyGo design tokens — imported by apps' Tailwind v4 CSS.
+   Brand: navy primary, gold accent (premium), white booking surfaces,
+   light-grey app backgrounds. Dark mode via .dark class. */
+
+@theme {
+  /* Brand */
+  --color-navy-50: #eef4fb;
+  --color-navy-100: #d7e5f5;
+  --color-navy-200: #b0cbe9;
+  --color-navy-300: #7fabda;
+  --color-navy-400: #4d87c7;
+  --color-navy-500: #2b66ad;
+  --color-navy-600: #1e4f8c;
+  --color-navy-700: #183e6d;
+  --color-navy-800: #122d50;
+  --color-navy-900: #0b1e36;
+  --color-navy-950: #071425;
+
+  --color-gold-50: #fdf8ec;
+  --color-gold-100: #f9ecd0;
+  --color-gold-200: #f2d79d;
+  --color-gold-300: #eabe63;
+  --color-gold-400: #e3a937;
+  --color-gold-500: #d18f1f;
+  --color-gold-600: #ad6f17;
+  --color-gold-700: #865216;
+  --color-gold-800: #6f421a;
+  --color-gold-900: #5f381b;
+
+  /* Semantic (light) */
+  --color-brand: var(--color-navy-600);
+  --color-brand-strong: var(--color-navy-800);
+  --color-accent: var(--color-gold-500);
+  --color-surface: #ffffff;
+  --color-app-bg: #f4f6f9;
+  --color-text: #14202e;
+  --color-text-muted: #5b6b7e;
+  --color-border: #dfe5ec;
+
+  /* Status */
+  --color-success: #17803d;
+  --color-warning: #b0710a;
+  --color-danger: #c02f2f;
+  --color-info: #1d6fb8;
+
+  /* Type + radius */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+.dark {
+  --color-surface: #0f1d2e;
+  --color-app-bg: #0a1521;
+  --color-text: #e8eef5;
+  --color-text-muted: #93a4b8;
+  --color-border: #23364d;
+}

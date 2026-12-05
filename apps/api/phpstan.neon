@@ -1,0 +1,16 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - app/
+        - config/
+        - database/
+        - routes/
+    excludePaths:
+        - app/Providers/*
+        # vendor-published config — env() signature noise we don't control
+        - config/filesystems.php
+        - config/sanctum.php
+    tmpDir: .phpstan.cache

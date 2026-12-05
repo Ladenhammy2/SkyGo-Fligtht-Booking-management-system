@@ -1,0 +1,90 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "skygo/api",
+    "type": "project",
+    "description": "SkyGo API — Laravel 13 modular monolith (airline PSS).",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "dedoc/scramble": "^0.13.55",
+        "laravel/fortify": "^1.44",
+        "laravel/framework": "^13.17",
+        "laravel/reverb": "^1.14",
+        "laravel/sanctum": "^4.0",
+        "laravel/tinker": "^3.0",
+        "spatie/laravel-permission": "^8.5"
+    },
+    "require-dev": {
+        "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.16",
+        "laravel/boost": "^2.11",
+        "laravel/pail": "^1.2.5",
+        "laravel/pao": "^1.0.6",
+        "laravel/pint": "^1.27",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.6",
+        "pestphp/pest": "^4.7",
+        "pestphp/pest-plugin-laravel": "^4.1",
+        "phpunit/phpunit": "^12.5.12"
+    },
+    "suggest": {
+        "laravel/horizon": "Production queue dashboard — requires ext-pcntl/ext-posix (Linux); installed inside the prod image, see docker/api/Dockerfile",
+        "ext-redis": "Production queue/cache/broadcast driver"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Database\\Factories\\": "database/factories/",
+            "Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "serve": [
+            "@php artisan serve"
+        ],
+        "test": [
+            "@php artisan config:clear --ansi @no_additional_args",
+            "@php artisan test"
+        ],
+        "analyse": [
+            "vendor/bin/phpstan analyse --no-progress"
+        ],
+        "lint": [
+            "vendor/bin/pint --test"
+        ],
+        "format": [
+            "vendor/bin/pint"
+        ],
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ],
+        "post-update-cmd": [
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+        ],
+        "pre-package-uninstall": [
+            "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": []
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

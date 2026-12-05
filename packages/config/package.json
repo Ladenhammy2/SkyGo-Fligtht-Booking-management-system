@@ -1,0 +1,11 @@
+{
+  "name": "@skygo/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig/*": "./tsconfig/*",
+    "./eslint/base.js": "./eslint/base.js",
+    "./tailwind/theme.css": "./tailwind/theme.css"
+  }
+}

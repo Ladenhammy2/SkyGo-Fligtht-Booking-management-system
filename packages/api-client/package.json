@@ -1,0 +1,27 @@
+{
+  "name": "@skygo/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/generated/schema.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript http://localhost:8000/docs/api.json -o src/generated/schema.ts && prettier --write src/generated/schema.ts",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.13.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@skygo/config": "workspace:*",
+    "eslint": "^10.0.0",
+    "eslint-config-prettier": "^10.0.0",
+    "openapi-typescript": "^7.4.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.20.0"
+  }
+}

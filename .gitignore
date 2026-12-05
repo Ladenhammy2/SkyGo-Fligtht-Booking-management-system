@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Builds
+dist/
+.next/
+out/
+build/
+.turbo/
+
+# Env & secrets — never commit
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+auth.json
+
+# Laravel
+apps/api/storage/app/*
+apps/api/storage/framework/cache/*
+apps/api/storage/framework/sessions/*
+apps/api/storage/framework/testing/*
+apps/api/storage/framework/views/*
+apps/api/storage/logs/*
+!apps/api/storage/**/.gitignore
+apps/api/bootstrap/cache/*
+!apps/api/bootstrap/cache/.gitignore
+apps/api/public/storage
+apps/api/public/hot
+apps/api/.phpunit.result.cache
+
+# Tooling
+.phpunit.cache/
+.phpstan.cache/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# OpenAPI artifacts — schema.ts IS committed (CI regenerates + diffs)
+apps/api/public/openapi.json
+openapi.json

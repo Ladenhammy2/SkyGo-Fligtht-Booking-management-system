@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "@skygo/config/tailwind/theme.css";
+
+body {
+  background-color: var(--color-app-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
