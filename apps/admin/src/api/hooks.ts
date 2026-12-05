@@ -27,10 +27,11 @@ export interface ListParams {
   to?: string;
 }
 
-export function useUsers(params: ListParams) {
+export function useUsers(params: ListParams, enabled = true) {
   return useQuery({
     queryKey: ["users", params],
     queryFn: () => api.get<Paginated<User>>("/users", params as Record<string, string>),
+    enabled,
   });
 }
 
@@ -82,10 +83,11 @@ export function useUpdateRolePermissions() {
   });
 }
 
-export function useStaffInvites(params: ListParams = {}) {
+export function useStaffInvites(params: ListParams = {}, enabled = true) {
   return useQuery({
     queryKey: ["staff-invites", params],
     queryFn: () => api.get<Paginated<StaffInvite>>("/staff-invites", params as Record<string, string>),
+    enabled,
   });
 }
 
@@ -106,17 +108,19 @@ export function useRevokeInvite() {
   });
 }
 
-export function useAuditLogs(params: ListParams) {
+export function useAuditLogs(params: ListParams, enabled = true) {
   return useQuery({
     queryKey: ["audit-logs", params],
     queryFn: () => api.get<Paginated<AuditLog>>("/audit-logs", params as Record<string, string>),
+    enabled,
   });
 }
 
-export function useApprovals(params: ListParams) {
+export function useApprovals(params: ListParams, enabled = true) {
   return useQuery({
     queryKey: ["approvals", params],
     queryFn: () => api.get<Paginated<ApprovalRequest>>("/approvals", params as Record<string, string>),
+    enabled,
   });
 }
 
@@ -136,16 +140,18 @@ export function useApprovalAction() {
   });
 }
 
-export function useCompanies() {
+export function useCompanies(enabled = true) {
   return useQuery({
     queryKey: ["companies"],
     queryFn: () => api.get<Company[] | Paginated<Company>>("/companies"),
+    enabled,
   });
 }
 
-export function useBranches() {
+export function useBranches(enabled = true) {
   return useQuery({
     queryKey: ["branches"],
     queryFn: () => api.get<Branch[] | Paginated<Branch>>("/branches"),
+    enabled,
   });
 }

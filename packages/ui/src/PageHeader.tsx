@@ -17,7 +17,7 @@ export function PageHeader({
   return (
     <header className="mb-6">
       {breadcrumbs.length > 0 && (
-        <nav aria-label="Breadcrumb" className="mb-1 text-sm text-[--color-text-muted]">
+        <nav aria-label="Breadcrumb" className="mb-1 text-sm text-(--color-text-muted)">
           <ol className="flex flex-wrap items-center gap-1">
             {breadcrumbs.map((c, i) => (
               <li key={i} className="flex items-center gap-1">
@@ -35,7 +35,7 @@ export function PageHeader({
         </nav>
       )}
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold text-[--color-text]">{title}</h1>
+        <h1 className="text-xl font-semibold text-(--color-text)">{title}</h1>
         {actions && <div className="flex items-center gap-2">{actions}</div>}
       </div>
     </header>

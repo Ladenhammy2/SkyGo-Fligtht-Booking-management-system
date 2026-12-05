@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { ColumnDef, SortingState, Updater } from "@tanstack/react-table";
-import { DataTable, DateTimeText, PageHeader, StatusBadge } from "@skygo/ui";
+import { DataTable, DateTimeText, StatusBadge } from "@skygo/ui";
 import { ApiError } from "@/api/client";
 import { useApprovalAction, useApprovals } from "@/api/hooks";
 import type { ApprovalRequest } from "@/api/types";
 import { useAuth } from "@/stores/auth";
-import { Button, ErrorText, Field, Select } from "@/components/ui";
+import { Button, Card, ErrorText, Field, Select } from "@/components/ui";
 
 const PER_PAGE = 25;
 
@@ -53,7 +53,7 @@ export default function ApprovalsPage() {
       id: "payload",
       header: "Detail",
       cell: ({ row }) => (
-        <span className="block max-w-xs truncate font-mono text-xs text-[--color-text-muted]">
+        <span className="block max-w-xs truncate font-mono text-xs text-(--color-text-muted)">
           {JSON.stringify(row.original.payload)}
         </span>
       ),
@@ -106,12 +106,17 @@ export default function ApprovalsPage() {
   };
 
   return (
-    <div>
-      <PageHeader title="Approvals" breadcrumbs={[{ label: "Governance" }, { label: "Approvals" }]} />
-
+    <Card title="Approval Requests">
       <div className="mb-4 flex items-end gap-3">
         <Field label="Status">
-          <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}>
+          <Select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(0);
+            }}
+            className="bg-(--color-app-bg)"
+          >
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
@@ -138,6 +143,6 @@ export default function ApprovalsPage() {
           totalRows: approvals.data?.meta.total,
         }}
       />
-    </div>
+    </Card>
   );
 }

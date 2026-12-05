@@ -40,16 +40,16 @@ export default function InviteAcceptPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[--color-navy-900] p-4">
-      <div className="w-full max-w-sm rounded-[--radius-lg] bg-[--color-surface] p-6 shadow-xl">
+    <div className="flex min-h-screen items-center justify-center bg-(--color-navy-900) p-4">
+      <div className="w-full max-w-sm rounded-(--radius-lg) bg-(--color-surface) p-6 shadow-xl">
         <p className="mb-1 text-2xl font-bold">
-          Sky<span className="text-[--color-gold-500]">Go</span>
+          Sky<span className="text-(--color-gold-500)">Go</span>
         </p>
-        <p className="mb-6 text-sm text-[--color-text-muted]">Accept your staff invitation</p>
+        <p className="mb-6 text-sm text-(--color-text-muted)">Accept your staff invitation</p>
 
         {done ? (
           <div className="space-y-4">
-            <p className="text-sm text-[--color-success]">
+            <p className="text-sm text-(--color-success)">
               Your account is ready. Sign in with your email and new password.
             </p>
             <Link to="/login">

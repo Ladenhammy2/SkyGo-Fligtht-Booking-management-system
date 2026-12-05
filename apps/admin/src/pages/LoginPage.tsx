@@ -57,13 +57,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[--color-navy-900] p-4">
-      <div className="w-full max-w-sm rounded-[--radius-lg] bg-[--color-surface] p-6 shadow-xl">
+    <div className="flex min-h-screen items-center justify-center bg-(--color-navy-900) p-4">
+      <div className="w-full max-w-sm rounded-(--radius-lg) bg-(--color-surface) p-6 shadow-xl">
         <div className="mb-6 text-center">
-          <p className="text-2xl font-bold text-[--color-text]">
-            Sky<span className="text-[--color-gold-500]">Go</span>
+          <p className="text-2xl font-bold text-(--color-text)">
+            Sky<span className="text-(--color-gold-500)">Go</span>
           </p>
-          <p className="mt-1 text-sm text-[--color-text-muted]">Staff portal</p>
+          <p className="mt-1 text-sm text-(--color-text-muted)">Staff portal</p>
         </div>
 
         {step === "credentials" ? (
@@ -98,7 +98,7 @@ export default function LoginPage() {
           </form>
         ) : (
           <form onSubmit={onOtp} className="space-y-4">
-            <p className="text-sm text-[--color-text-muted]">
+            <p className="text-sm text-(--color-text-muted)">
               Enter the 6-digit code from your authenticator app, or a recovery code.
             </p>
             <Field label="Verification code">

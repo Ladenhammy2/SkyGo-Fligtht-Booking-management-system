@@ -1,6 +1,16 @@
 @import "tailwindcss";
 @import "@skygo/config/tailwind/theme.css";
 
+:root {
+  /* SkyNest admin styling (reference 04): purple accent over the SkyGo
+     neutral scale; sidebar/topbar are white surfaces. */
+  --color-admin-accent: #6d5ce7;
+  --color-admin-accent-strong: #5a48d8;
+  --color-admin-accent-soft: #efedfd;
+  --color-admin-sidebar-text: #48546a;
+  --color-admin-sidebar-muted: #8a93a8;
+}
+
 body {
   background-color: var(--color-app-bg);
   color: var(--color-text);

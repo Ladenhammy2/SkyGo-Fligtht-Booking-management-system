@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { PageHeader } from "@skygo/ui";
 import { ApiError } from "@/api/client";
 import { usePermissions, useRoles, useUpdateRolePermissions } from "@/api/hooks";
 import type { Role } from "@/api/types";
@@ -53,11 +52,9 @@ export default function RolesPage() {
 
   return (
     <div>
-      <PageHeader title="Roles & Permissions" breadcrumbs={[{ label: "Administration" }, { label: "Roles" }]} />
-
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
         <Card title="Roles">
-          <ul className="divide-y divide-[--color-border]">
+          <ul className="divide-y divide-(--color-border)">
             {(roles.data ?? []).map((role) => (
               <li key={role.id}>
                 <button
@@ -65,12 +62,12 @@ export default function RolesPage() {
                   onClick={() => {
                     setSelectedId(role.id);
                   }}
-                  className={`flex w-full items-center justify-between rounded-[--radius-md] px-2 py-2 text-left text-sm ${
-                    selected?.id === role.id ? "bg-[--color-navy-50] font-medium" : "hover:bg-[--color-app-bg]"
+                  className={`flex w-full items-center justify-between rounded-(--radius-md) px-2 py-2 text-left text-sm ${
+                    selected?.id === role.id ? "bg-(--color-navy-50) font-medium" : "hover:bg-(--color-app-bg)"
                   }`}
                 >
                   <span>{role.name}</span>
-                  <span className="text-xs text-[--color-text-muted]">{role.users_count ?? 0} users</span>
+                  <span className="text-xs text-(--color-text-muted)">{role.users_count ?? 0} users</span>
                 </button>
               </li>
             ))}
@@ -89,17 +86,17 @@ export default function RolesPage() {
             }
           >
             {immutable && (
-              <p className="mb-3 text-sm text-[--color-text-muted]">
+              <p className="mb-3 text-sm text-(--color-text-muted)">
                 The super-admin role bypasses all permission checks and cannot be edited.
               </p>
             )}
-            {saved && <p className="mb-3 text-sm text-[--color-success]">Permissions saved.</p>}
+            {saved && <p className="mb-3 text-sm text-(--color-success)">Permissions saved.</p>}
             <ErrorText>{error}</ErrorText>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {Object.entries(permissions.data ?? {}).map(([group, names]) => (
-                <fieldset key={group} className="rounded-[--radius-md] border border-[--color-border] p-3">
-                  <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-[--color-text-muted]">
+                <fieldset key={group} className="rounded-(--radius-md) border border-(--color-border) p-3">
+                  <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-(--color-text-muted)">
                     {group}
                   </legend>
                   <ul className="space-y-1">

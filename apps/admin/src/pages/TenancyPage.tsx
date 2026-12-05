@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { DataTable, PageHeader, StatusBadge } from "@skygo/ui";
+import { DataTable, StatusBadge } from "@skygo/ui";
 import { useBranches, useCompanies } from "@/api/hooks";
 import type { Branch, Company, Paginated } from "@/api/types";
 import { Card } from "@/components/ui";
@@ -41,8 +41,6 @@ export default function TenancyPage() {
 
   return (
     <div>
-      <PageHeader title="Companies & Branches" breadcrumbs={[{ label: "Administration" }, { label: "Tenancy" }]} />
-
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card title={`Companies (${String(companyList.length)})`}>
           <DataTable columns={companyColumns} data={companyList} loading={companies.isPending} emptyTitle="No companies" />

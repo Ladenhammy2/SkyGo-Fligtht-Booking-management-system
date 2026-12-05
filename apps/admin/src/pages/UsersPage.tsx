@@ -1,6 +1,6 @@
 import { useState, type SyntheticEvent } from "react";
 import type { ColumnDef, SortingState, Updater } from "@tanstack/react-table";
-import { DataTable, DateTimeText, PageHeader, StatusBadge } from "@skygo/ui";
+import { DataTable, DateTimeText, StatusBadge } from "@skygo/ui";
 import { ApiError } from "@/api/client";
 import {
   useCreateInvite,
@@ -62,7 +62,7 @@ function InvitePanel() {
         row.original.status === "pending" ? (
           <Button
             variant="ghost"
-            className="text-[--color-danger]"
+            className="text-(--color-danger)"
             onClick={() => void revoke.mutateAsync(row.original.id)}
           >
             Revoke
@@ -107,7 +107,7 @@ function InvitePanel() {
       </form>
       <ErrorText>{error}</ErrorText>
       {inviteUrl && (
-        <p className="mb-4 rounded-[--radius-md] bg-[--color-info]/10 px-3 py-2 text-sm">
+        <p className="mb-4 rounded-(--radius-md) bg-(--color-info)/10 px-3 py-2 text-sm">
           Invite link (share with the staff member):{" "}
           <code className="break-all font-mono text-xs">{inviteUrl}</code>
         </p>
@@ -186,7 +186,7 @@ export default function UsersPage() {
               row.original.id !== me?.id ? (
                 <Button
                   variant="ghost"
-                  className={row.original.status === "suspended" ? "text-[--color-success]" : "text-[--color-danger]"}
+                  className={row.original.status === "suspended" ? "text-(--color-success)" : "text-(--color-danger)"}
                   disabled={update.isPending}
                   onClick={() =>
                     void update.mutateAsync({
@@ -208,74 +208,72 @@ export default function UsersPage() {
   };
 
   return (
-    <div>
-      <PageHeader title="Users" breadcrumbs={[{ label: "Administration" }, { label: "Users" }]} />
-
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <Field label="Search">
-          <Input
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
-            }}
-            placeholder="Name or email"
-            className="w-64"
-          />
-        </Field>
-        <Field label="Status">
-          <Select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(0);
-            }}
-          >
-            <option value="">All</option>
-            <option value="active">Active</option>
-            <option value="suspended">Suspended</option>
-            <option value="locked">Locked</option>
-          </Select>
-        </Field>
-        <Field label="Type">
-          <Select
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value);
-              setPage(0);
-            }}
-          >
-            <option value="">All</option>
-            <option value="staff">Staff</option>
-            <option value="customer">Customer</option>
-          </Select>
-        </Field>
-      </div>
-
-      <DataTable
-        columns={columns}
-        data={users.data?.data ?? []}
-        loading={users.isPending}
-        emptyTitle="No users"
-        emptyDescription="Try widening your filters."
-        serverSide={{
-          sorting,
-          onSortingChange,
-          pageCount: users.data?.meta.last_page ?? 1,
-          pageIndex: page,
-          pageSize: perPage,
-          onPageChange: (index) => {
-            setPage(index);
-          },
-          totalRows: users.data?.meta.total,
-        }}
-      />
-
-      {hasPermission("staff.invite") && (
-        <div className="mt-6">
-          <InvitePanel />
+    <div className="space-y-5">
+      <Card title="All Users">
+        <div className="mb-4 flex flex-wrap items-end gap-3">
+          <Field label="Search">
+            <Input
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
+              placeholder="Name or email"
+              className="w-64 bg-(--color-app-bg)"
+            />
+          </Field>
+          <Field label="Status">
+            <Select
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(0);
+              }}
+              className="bg-(--color-app-bg)"
+            >
+              <option value="">All</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="locked">Locked</option>
+            </Select>
+          </Field>
+          <Field label="Type">
+            <Select
+              value={type}
+              onChange={(e) => {
+                setType(e.target.value);
+                setPage(0);
+              }}
+              className="bg-(--color-app-bg)"
+            >
+              <option value="">All</option>
+              <option value="staff">Staff</option>
+              <option value="customer">Customer</option>
+            </Select>
+          </Field>
         </div>
-      )}
+
+        <DataTable
+          columns={columns}
+          data={users.data?.data ?? []}
+          loading={users.isPending}
+          emptyTitle="No users"
+          emptyDescription="Try widening your filters."
+          serverSide={{
+            sorting,
+            onSortingChange,
+            pageCount: users.data?.meta.last_page ?? 1,
+            pageIndex: page,
+            pageSize: perPage,
+            onPageChange: (index) => {
+              setPage(index);
+            },
+            totalRows: users.data?.meta.total,
+          }}
+        />
+      </Card>
+
+      {hasPermission("staff.invite") && <InvitePanel />}
     </div>
   );
 }

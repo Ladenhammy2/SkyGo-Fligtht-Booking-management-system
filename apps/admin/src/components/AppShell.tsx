@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
+  Bell,
   Building2,
+  ChevronDown,
   ClipboardCheck,
   Gauge,
   KeyRound,
   LogOut,
+  Plane,
   ScrollText,
   Search,
   Users,
@@ -13,28 +16,33 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/stores/auth";
 import { useTenant } from "@/stores/tenant";
-import { Select } from "./ui";
+import { useApprovals } from "@/api/hooks";
+import { Avatar, Select } from "./ui";
 
 interface NavItem {
   to: string;
   label: string;
   icon: typeof Gauge;
-  /** Hide entirely when the user lacks this permission. */
   permission?: string;
 }
 
 interface NavGroup {
   label: string;
+  icon?: typeof Gauge;
+  collapsible: boolean;
   items: NavItem[];
 }
 
 const NAV: NavGroup[] = [
   {
-    label: "Overview",
+    label: "",
+    collapsible: false,
     items: [{ to: "/", label: "Dashboard", icon: Gauge }],
   },
   {
     label: "Administration",
+    icon: Users,
+    collapsible: true,
     items: [
       { to: "/users", label: "Users & Invites", icon: Users, permission: "users.view" },
       { to: "/roles", label: "Roles & Permissions", icon: KeyRound, permission: "roles.view" },
@@ -43,12 +51,90 @@ const NAV: NavGroup[] = [
   },
   {
     label: "Governance",
+    icon: ClipboardCheck,
+    collapsible: true,
     items: [
       { to: "/approvals", label: "Approvals", icon: ClipboardCheck, permission: "approvals.view" },
       { to: "/audit", label: "Audit Log", icon: ScrollText, permission: "audit.view" },
     ],
   },
 ];
+
+const PAGE_TITLES: Record<string, string> = {
+  "/": "Overview",
+  "/users": "Users & Invites",
+  "/roles": "Roles & Permissions",
+  "/tenancy": "Companies & Branches",
+  "/approvals": "Approvals",
+  "/audit": "Audit Log",
+};
+
+function CollapsibleGroup({ group }: { group: NavGroup }) {
+  const location = useLocation();
+  const childActive = group.items.some((i) => i.to === location.pathname);
+  const [open, setOpen] = useState(true);
+
+  if (!group.collapsible) {
+    return (
+      <ul className="space-y-0.5">
+        {group.items.map((item) => (
+          <NavRow key={item.to} item={item} />
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((o) => !o);
+        }}
+        className={cn(
+          "flex w-full items-center gap-2 rounded-(--radius-md) px-3 py-2 text-sm font-medium",
+          childActive ? "text-(--color-admin-accent)" : "text-(--color-admin-sidebar-text)",
+        )}
+      >
+        {group.icon && <group.icon className="h-4 w-4 text-(--color-admin-sidebar-muted)" aria-hidden />}
+        {group.label}
+        <ChevronDown
+          className={cn("ml-auto h-3.5 w-3.5 text-(--color-admin-sidebar-muted) transition-transform", open && "rotate-180")}
+          aria-hidden
+        />
+      </button>
+      {open && (
+        <ul className="ml-5 space-y-0.5 border-l border-(--color-border) pl-3">
+          {group.items.map((item) => (
+            <NavRow key={item.to} item={item} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function NavRow({ item }: { item: NavItem }) {
+  return (
+    <li>
+      <NavLink
+        to={item.to}
+        end={item.to === "/"}
+        className={({ isActive }) =>
+          cn(
+            "flex items-center gap-2 rounded-(--radius-md) px-3 py-2 text-sm",
+            isActive
+              ? "bg-(--color-admin-accent) font-medium text-white shadow-sm"
+              : "text-(--color-admin-sidebar-text) hover:bg-(--color-app-bg)",
+          )
+        }
+      >
+        <item.icon className="h-4 w-4 shrink-0" aria-hidden />
+        {item.label}
+      </NavLink>
+    </li>
+  );
+}
 
 function ContextSwitcher() {
   const { companyId, branchId, options, switchContext } = useTenant();
@@ -61,29 +147,19 @@ function ContextSwitcher() {
   // to their single company, so the empty option only exists for them.
   const canSelectAll = isSuperAdmin || options.companies.length !== 1;
 
-  const onCompany = (value: string) => {
-    setBusy(true);
-    void switchContext(value === "" ? null : Number(value), null).finally(() => {
-      setBusy(false);
-    });
-  };
-  const onBranch = (value: string) => {
-    setBusy(true);
-    void switchContext(companyId, value === "" ? null : Number(value)).finally(() => {
-      setBusy(false);
-    });
-  };
-
   return (
-    <div className="flex items-center gap-2" aria-label="Company and branch context">
+    <div className="hidden items-center gap-2 md:flex" aria-label="Company and branch context">
       <Select
         aria-label="Company"
         value={companyId ?? ""}
         onChange={(e) => {
-          onCompany(e.target.value);
+          setBusy(true);
+          void switchContext(e.target.value === "" ? null : Number(e.target.value), null).finally(() => {
+            setBusy(false);
+          });
         }}
         disabled={busy || options.companies.length === 0}
-        className="max-w-44"
+        className="max-w-40 border-0 bg-(--color-app-bg)"
       >
         {canSelectAll && <option value="">All companies</option>}
         {options.companies.map((c) => (
@@ -97,10 +173,13 @@ function ContextSwitcher() {
         aria-label="Branch"
         value={branchId ?? ""}
         onChange={(e) => {
-          onBranch(e.target.value);
+          setBusy(true);
+          void switchContext(companyId, e.target.value === "" ? null : Number(e.target.value)).finally(() => {
+            setBusy(false);
+          });
         }}
         disabled={busy}
-        className="max-w-40"
+        className="max-w-36 border-0 bg-(--color-app-bg)"
       >
         <option value="">All branches</option>
         {options.branches.map((b) => (
@@ -113,10 +192,60 @@ function ContextSwitcher() {
   );
 }
 
-export function AppShell() {
-  const { user, logout, hasPermission, isSuperAdmin } = useAuth();
+function ProfileMenu() {
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((o) => !o);
+        }}
+        className="flex items-center gap-2 rounded-(--radius-md) px-2 py-1.5 hover:bg-(--color-app-bg)"
+        aria-expanded={open}
+      >
+        <Avatar name={user?.name ?? "?"} />
+        <span className="hidden text-left leading-tight sm:block">
+          <span className="block text-sm font-medium text-(--color-text)">{user?.name}</span>
+          <span className="block text-xs text-(--color-text-muted)">
+            {user?.roles.length ? user.roles.join(", ") : "Admin"}
+          </span>
+        </span>
+        <ChevronDown className="h-3.5 w-3.5 text-(--color-text-muted)" aria-hidden />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-20 mt-1 w-44 rounded-(--radius-md) border border-(--color-border) bg-(--color-surface) py-1 shadow-lg">
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-(--color-danger) hover:bg-(--color-app-bg)"
+            onClick={() => {
+              void logout().then(() => {
+                void navigate("/login", { replace: true });
+              });
+            }}
+          >
+            <LogOut className="h-4 w-4" aria-hidden />
+            Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AppShell() {
+  const { logout, hasPermission } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [search, setSearch] = useState("");
+
+  // Bell badge mirrors the pending-approvals queue (only when the user can act).
+  const canSeeApprovals = hasPermission("approvals.view");
+  const pendingApprovals = useApprovals({ per_page: 1, status: "pending" }, canSeeApprovals);
+  const pendingCount = pendingApprovals.data?.meta.total ?? 0;
 
   const groups = useMemo(
     () =>
@@ -127,96 +256,85 @@ export function AppShell() {
     [hasPermission],
   );
 
-  const onLogout = () => {
-    void logout().then(() => {
-      void navigate("/login", { replace: true });
-    });
-  };
+  const title = PAGE_TITLES[location.pathname] ?? "SkyGo Admin";
 
   return (
-    <div className="flex min-h-screen">
-      {/* Sidebar — navy, grouped nav (screenshot 4 pattern) */}
-      <aside className="flex w-60 flex-col bg-[--color-navy-900] text-navy-100">
-        <div className="flex h-14 items-center gap-2 px-4">
-          <span className="text-lg font-bold tracking-wide text-white">
-            Sky<span className="text-[--color-gold-400]">Go</span>
-          </span>
-          <span className="rounded bg-[--color-navy-700] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[--color-navy-200]">
-            Admin
+    <div className="flex min-h-screen bg-(--color-app-bg)">
+      {/* White sidebar — SkyNest reference 04 */}
+      <aside className="flex w-60 shrink-0 flex-col border-r border-(--color-border) bg-(--color-surface)">
+        <div className="flex h-16 items-center px-5">
+          <span className="text-xl font-bold tracking-tight text-(--color-text)">
+            Sky<span className="text-(--color-admin-accent)">Go</span>
           </span>
         </div>
-        <nav className="flex-1 overflow-y-auto px-2 pb-4">
-          {groups.map((group) => (
-            <div key={group.label} className="mt-4">
-              <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[--color-navy-300]">
-                {group.label}
-              </p>
-              <ul className="space-y-0.5">
-                {group.items.map((item) => (
-                  <li key={item.to}>
-                    <NavLink
-                      to={item.to}
-                      end={item.to === "/"}
-                      className={({ isActive }) =>
-                        cn(
-                          "flex items-center gap-2 rounded-[--radius-md] px-2 py-1.5 text-sm",
-                          isActive
-                            ? "bg-[--color-navy-700] font-medium text-white"
-                            : "text-[--color-navy-200] hover:bg-[--color-navy-800] hover:text-white",
-                        )
-                      }
-                    >
-                      <item.icon className="h-4 w-4 shrink-0" aria-hidden />
-                      {item.label}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
+
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3">
+          {groups.map((group, gi) => (
+            <CollapsibleGroup key={group.label || gi} group={group} />
           ))}
         </nav>
-        {isSuperAdmin && (
-          <p className="px-4 pb-3 text-[10px] uppercase tracking-wider text-[--color-gold-400]">
-            Super admin
+
+        {/* Promo card (reference's savings card) */}
+        <div className="mx-3 mb-3 rounded-(--radius-lg) bg-gradient-to-br from-(--color-admin-accent) to-(--color-navy-700) p-4 text-white">
+          <Plane className="mb-2 h-6 w-6" aria-hidden />
+          <p className="text-sm font-semibold">SkyGo Operations</p>
+          <p className="mt-1 text-xs text-white/80">
+            Flights, bookings &amp; crew tools land here as phases ship.
           </p>
-        )}
+        </div>
+
+        <div className="border-t border-(--color-border) p-3">
+          <button
+            type="button"
+            onClick={() => {
+              void logout().then(() => {
+                void navigate("/login", { replace: true });
+              });
+            }}
+            className="flex w-full items-center gap-2 rounded-(--radius-md) px-3 py-2 text-sm text-(--color-admin-sidebar-text) hover:bg-(--color-app-bg)"
+          >
+            <LogOut className="h-4 w-4" aria-hidden />
+            Log Out
+          </button>
+        </div>
       </aside>
 
       {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center gap-4 border-b border-[--color-border] bg-[--color-surface] px-4">
-          <div className="relative w-full max-w-sm">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[--color-text-muted]" aria-hidden />
+        <header className="flex h-16 items-center gap-4 bg-(--color-surface) px-6">
+          <h1 className="text-lg font-semibold text-(--color-text)">{title}</h1>
+
+          <div className="relative mx-auto w-full max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-(--color-text-muted)" aria-hidden />
             <input
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
               }}
-              placeholder="Search…"
+              placeholder="search anything"
               aria-label="Global search"
-              className="w-full rounded-[--radius-md] border border-[--color-border] bg-[--color-app-bg] py-2 pl-8 pr-3 text-sm focus:border-[--color-brand] focus:outline-none"
+              className="w-full rounded-full border-0 bg-(--color-app-bg) py-2 pl-9 pr-4 text-sm text-(--color-text) placeholder:text-(--color-text-muted) focus:outline-none focus:ring-2 focus:ring-(--color-admin-accent)"
             />
           </div>
-          <div className="ml-auto flex items-center gap-4">
+
+          <div className="ml-auto flex items-center gap-3">
             <ContextSwitcher />
-            <div className="flex items-center gap-2 border-l border-[--color-border] pl-4">
-              <div className="text-right leading-tight">
-                <p className="text-sm font-medium">{user?.name}</p>
-                <p className="text-xs text-[--color-text-muted]">
-                  {user?.roles.length ? user.roles.join(", ") : user?.type}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onLogout}
-                title="Sign out"
-                className="rounded-[--radius-md] p-2 text-[--color-text-muted] hover:bg-[--color-app-bg] hover:text-[--color-danger]"
-              >
-                <LogOut className="h-4 w-4" aria-hidden />
-              </button>
-            </div>
+            <button
+              type="button"
+              aria-label="Notifications"
+              className="relative rounded-full p-2 text-(--color-text-muted) hover:bg-(--color-app-bg)"
+            >
+              <Bell className="h-5 w-5" aria-hidden />
+              {pendingCount > 0 && (
+                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-(--color-danger) px-1 text-[10px] font-semibold text-white">
+                  {pendingCount > 9 ? "9+" : pendingCount}
+                </span>
+              )}
+            </button>
+            <ProfileMenu />
           </div>
         </header>
+
         <main className="flex-1 overflow-y-auto p-6">
           <Outlet />
         </main>

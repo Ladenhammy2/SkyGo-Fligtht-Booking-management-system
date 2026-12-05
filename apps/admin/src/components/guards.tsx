@@ -10,7 +10,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-[--color-text-muted]">
+      <div className="flex min-h-screen items-center justify-center text-sm text-(--color-text-muted)">
         Loading…
       </div>
     );

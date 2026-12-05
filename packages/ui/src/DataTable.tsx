@@ -73,21 +73,21 @@ export function DataTable<TData>({
   const pageCount = serverSide ? serverSide.pageCount : table.getPageCount();
 
   return (
-    <div className="overflow-hidden rounded-lg border border-[--color-border] bg-[--color-surface]">
-      <table className="min-w-full divide-y divide-[--color-border] text-sm">
-        <thead className="bg-[--color-app-bg]">
+    <div className="overflow-hidden rounded-lg border border-(--color-border) bg-(--color-surface)">
+      <table className="min-w-full divide-y divide-(--color-border) text-sm">
+        <thead className="bg-(--color-app-bg)">
           {table.getHeaderGroups().map((hg) => (
             <tr key={hg.id}>
               {hg.headers.map((h) => (
                 <th
                   key={h.id}
                   scope="col"
-                  className="px-3 py-2 text-left font-medium text-[--color-text-muted]"
+                  className="px-3 py-2 text-left font-medium text-(--color-text-muted)"
                 >
                   {h.isPlaceholder ? null : h.column.getCanSort() ? (
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 hover:text-[--color-text]"
+                      className="inline-flex items-center gap-1 hover:text-(--color-text)"
                       onClick={h.column.getToggleSortingHandler()}
                     >
                       {flexRender(h.column.columnDef.header, h.getContext())}
@@ -101,11 +101,11 @@ export function DataTable<TData>({
             </tr>
           ))}
         </thead>
-        <tbody className="divide-y divide-[--color-border]">
+        <tbody className="divide-y divide-(--color-border)">
           {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} className="hover:bg-[--color-app-bg]">
+            <tr key={row.id} className="hover:bg-(--color-app-bg)">
               {row.getVisibleCells().map((cell) => (
-                <td key={cell.id} className="px-3 py-2 text-[--color-text]">
+                <td key={cell.id} className="px-3 py-2 text-(--color-text)">
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}
@@ -115,7 +115,7 @@ export function DataTable<TData>({
       </table>
 
       {loading && (
-        <div className="p-6 text-center text-sm text-[--color-text-muted]">Loading…</div>
+        <div className="p-6 text-center text-sm text-(--color-text-muted)">Loading…</div>
       )}
       {!loading && table.getRowModel().rows.length === 0 && (
         <div className="p-6">
@@ -124,7 +124,7 @@ export function DataTable<TData>({
       )}
 
       {pageCount > 1 && (
-        <div className="flex items-center justify-between border-t border-[--color-border] px-3 py-2 text-sm text-[--color-text-muted]">
+        <div className="flex items-center justify-between border-t border-(--color-border) px-3 py-2 text-sm text-(--color-text-muted)">
           <span>
             Page {pageIndex + 1} of {pageCount}
             {serverSide?.totalRows != null && ` · ${String(serverSide.totalRows)} rows`}
@@ -132,7 +132,7 @@ export function DataTable<TData>({
           <span className="flex gap-2">
             <button
               type="button"
-              className="rounded border border-[--color-border] px-2 py-1 disabled:opacity-40"
+              className="rounded border border-(--color-border) px-2 py-1 disabled:opacity-40"
               disabled={!table.getCanPreviousPage()}
               onClick={() => {
                 if (serverSide) {
@@ -146,7 +146,7 @@ export function DataTable<TData>({
             </button>
             <button
               type="button"
-              className="rounded border border-[--color-border] px-2 py-1 disabled:opacity-40"
+              className="rounded border border-(--color-border) px-2 py-1 disabled:opacity-40"
               disabled={!table.getCanNextPage()}
               onClick={() => {
                 if (serverSide) {

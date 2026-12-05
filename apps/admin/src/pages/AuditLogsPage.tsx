@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { ColumnDef, SortingState, Updater } from "@tanstack/react-table";
-import { DataTable, DateTimeText, PageHeader, StatusBadge } from "@skygo/ui";
+import { DataTable, DateTimeText, StatusBadge } from "@skygo/ui";
 import { useAuditLogs } from "@/api/hooks";
 import type { AuditLog } from "@/api/types";
-import { Field, Input } from "@/components/ui";
+import { Card, Field, Input } from "@/components/ui";
 
 const PER_PAGE = 50;
 
@@ -60,7 +60,7 @@ export default function AuditLogsPage() {
       cell: ({ row }) => {
         const keys = Object.keys(row.original.new_values ?? {});
         return keys.length > 0 ? (
-          <span className="text-xs text-[--color-text-muted]">{keys.join(", ")}</span>
+          <span className="text-xs text-(--color-text-muted)">{keys.join(", ")}</span>
         ) : (
           "—"
         );
@@ -73,21 +73,19 @@ export default function AuditLogsPage() {
   };
 
   return (
-    <div>
-      <PageHeader title="Audit Log" breadcrumbs={[{ label: "Governance" }, { label: "Audit" }]} />
-
+    <Card title="Audit Log">
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Field label="Event">
-          <Input value={event} onChange={(e) => { setEvent(e.target.value); setPage(0); }} placeholder="e.g. user.updated" className="w-56" />
+          <Input value={event} onChange={(e) => { setEvent(e.target.value); setPage(0); }} placeholder="e.g. user.updated" className="w-56 bg-(--color-app-bg)" />
         </Field>
         <Field label="Subject type">
-          <Input value={auditableType} onChange={(e) => { setAuditableType(e.target.value); setPage(0); }} placeholder="e.g. User" className="w-44" />
+          <Input value={auditableType} onChange={(e) => { setAuditableType(e.target.value); setPage(0); }} placeholder="e.g. User" className="w-44 bg-(--color-app-bg)" />
         </Field>
         <Field label="From">
-          <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(0); }} />
+          <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(0); }} className="bg-(--color-app-bg)" />
         </Field>
         <Field label="To">
-          <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(0); }} />
+          <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(0); }} className="bg-(--color-app-bg)" />
         </Field>
       </div>
 
@@ -107,6 +105,6 @@ export default function AuditLogsPage() {
           totalRows: logs.data?.meta.total,
         }}
       />
-    </div>
+    </Card>
   );
 }
