@@ -1720,6 +1720,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.search"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/admin/seat-map-templates": {
     parameters: {
       query?: never;
@@ -9141,6 +9157,142 @@ export interface operations {
       };
       401: components["responses"]["AuthenticationException"];
       404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.search": {
+    parameters: {
+      query: {
+        origin: string;
+        destination: string;
+        date: string;
+        return_date?: string | null;
+        "pax[ADT]"?: number | null;
+        "pax[CHD]"?: number | null;
+        "pax[INF]"?: number | null;
+        cabin?: "economy" | "premium_economy" | "business" | "first" | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              outbound: {
+                flight: {
+                  id: number;
+                  flight_number: string;
+                  /** Format: date-time */
+                  flight_date: string;
+                  dep_at_utc: string;
+                  arr_at_utc: string;
+                  duration_minutes: number | null;
+                  origin: {
+                    iata: string | null;
+                    city: string | null;
+                    timezone: string | null;
+                  };
+                  destination: {
+                    iata: string | null;
+                    city: string | null;
+                    timezone: string | null;
+                  };
+                  aircraft_type: string;
+                  /** @enum {string} */
+                  status:
+                    | "scheduled"
+                    | "delayed"
+                    | "boarding"
+                    | "departed"
+                    | "arrived"
+                    | "cancelled";
+                };
+                offers: {
+                  family: string;
+                  total_minor: string;
+                  currency_code: string;
+                }[];
+                availability: {
+                  by_cabin: string;
+                  sellable: number;
+                };
+              }[];
+              inbound:
+                | {
+                    flight: {
+                      id: number;
+                      flight_number: string;
+                      /** Format: date-time */
+                      flight_date: string;
+                      dep_at_utc: string;
+                      arr_at_utc: string;
+                      duration_minutes: number | null;
+                      origin: {
+                        iata: string | null;
+                        city: string | null;
+                        timezone: string | null;
+                      };
+                      destination: {
+                        iata: string | null;
+                        city: string | null;
+                        timezone: string | null;
+                      };
+                      aircraft_type: string;
+                      /** @enum {string} */
+                      status:
+                        | "scheduled"
+                        | "delayed"
+                        | "boarding"
+                        | "departed"
+                        | "arrived"
+                        | "cancelled";
+                    };
+                    offers: {
+                      family: string;
+                      total_minor: string;
+                      currency_code: string;
+                    }[];
+                    availability: {
+                      by_cabin: string;
+                      sellable: number;
+                    };
+                  }[]
+                | null;
+            };
+            meta: {
+              query: {
+                origin: string;
+                destination: string;
+                date: string;
+                return_date: string | null;
+              };
+              count: {
+                outbound: number;
+                inbound: number | null;
+              };
+            };
+          };
+        };
+      };
+      422: components["responses"]["ValidationException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
     };
   };
   "v1.seat-map-templates.index": {

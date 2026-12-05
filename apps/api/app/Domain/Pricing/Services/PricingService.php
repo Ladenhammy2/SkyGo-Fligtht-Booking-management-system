@@ -44,6 +44,54 @@ class PricingService
         ?string $promoCode = null,
         ?int $fareFamilyId = null,
     ): PriceQuote {
+        [$adt, $chd, $inf, $legs, $companyId, $trip] = $this->resolveLegs($flightIds, $pax);
+        $flightIds = $legs->pluck('id')->all();
+        $quoteKey = $this->quoteKey($companyId, $flightIds, $pax, $promoCode, $fareFamilyId);
+
+        // Idempotent under concurrency — the unique key wins; losers read.
+        $existing = PriceQuote::query()->withoutGlobalScopes()
+            ->where('company_id', $companyId)->where('quote_key', $quoteKey)->first();
+        if ($existing !== null) {
+            if (! $existing->isExpired()) {
+                return $existing;
+            }
+            // expired quotes are reissued as a fresh row — never mutated
+            $existing->delete();
+        }
+
+        $computed = $this->compute($legs, $adt, $chd, $inf, $trip, $fareFamilyId, $promoCode, $companyId);
+
+        return PriceQuote::query()->withoutGlobalScopes()
+            ->create($computed + [
+                'company_id' => $companyId,
+                'quote_key' => $quoteKey,
+                'expires_at' => now('UTC')
+                    ->addMinutes((int) Setting::get('pricing.quote_ttl_minutes', 15, $companyId)),
+            ]);
+    }
+
+    /**
+     * Non-persisting quote — search-grid pricing. Identical math to
+     * quote(), no PriceQuote row written. Caller-side caching applies.
+     *
+     * @param  list<int>  $flightIds
+     * @param  array<string, int>  $pax
+     * @return array<string, mixed>
+     */
+    public function preview(array $flightIds, array $pax, ?int $fareFamilyId = null): array
+    {
+        [$adt, $chd, $inf, $legs, $companyId, $trip] = $this->resolveLegs($flightIds, $pax);
+
+        return $this->compute($legs, $adt, $chd, $inf, $trip, $fareFamilyId, null, $companyId);
+    }
+
+    /**
+     * @param  list<int>  $flightIds
+     * @param  array<string, int>  $pax
+     * @return array{0: int, 1: int, 2: int, 3: Collection<int, Flight>, 4: int, 5: TripType}
+     */
+    private function resolveLegs(array $flightIds, array $pax): array
+    {
         [$adt, $chd, $inf] = [
             (int) ($pax[PaxType::ADT->value] ?? 0),
             (int) ($pax[PaxType::CHD->value] ?? 0),
@@ -67,30 +115,9 @@ class PricingService
             422, 'All legs must belong to the same company.'
         );
         $legs = collect($flightIds)->map(fn (int $id): Flight => $flights[$id]);
-
         $trip = count($flightIds) === 2 ? TripType::RoundTrip : TripType::OneWay;
-        $quoteKey = $this->quoteKey($companyId, $flightIds, $pax, $promoCode, $fareFamilyId);
 
-        // Idempotent under concurrency — the unique key wins; losers read.
-        $existing = PriceQuote::query()->withoutGlobalScopes()
-            ->where('company_id', $companyId)->where('quote_key', $quoteKey)->first();
-        if ($existing !== null) {
-            if (! $existing->isExpired()) {
-                return $existing;
-            }
-            // expired quotes are reissued as a fresh row — never mutated
-            $existing->delete();
-        }
-
-        $computed = $this->compute($legs, $adt, $chd, $inf, $trip, $fareFamilyId, $promoCode, $companyId);
-
-        return PriceQuote::query()->withoutGlobalScopes()
-            ->create($computed + [
-                'company_id' => $companyId,
-                'quote_key' => $quoteKey,
-                'expires_at' => now('UTC')
-                    ->addMinutes((int) Setting::get('pricing.quote_ttl_minutes', 15, $companyId)),
-            ]);
+        return [$adt, $chd, $inf, $legs, $companyId, $trip];
     }
 
     /**

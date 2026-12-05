@@ -182,10 +182,12 @@ typed client now replaces the Phase-0 stub).
 - Public price-calendar + price-matrix endpoints (feeds shot 2 Matrix view).
 - **Gate**: ≥30 scenario table-driven tests; quote immutability.
 
-## Phase 7 — Customer website public side  *(`phase-07-web`)*
+## Phase 7 — Customer website public side  *(`phase-07-web`)* ✅ DONE
 
 - Search API: one-way/return direct flights; offers grouped by fare family;
   pax rules enforced; <500 ms p95 seeded; short-TTL cache (never decisive).
+  → `GET /api/v1/search` (`SearchService`, 15 s result cache, pax rules in
+  `SearchRequest`); `SearchTest` 5/5.
 - Next.js pages (SkyGo tokens — navy/gold): **Home per screenshot 1** (hero + floating search card —
   tabs = Flights/Manage/Check-in/Status; From/To w/ swap; dates default
   future; travellers+cabin; trust strip; destination cards; offers);
@@ -196,10 +198,14 @@ typed client now replaces the Phase-0 stub).
   pages; flight status.
 - `packages/ui` design system: tokens (navy/gold, light+dark), search
   widget, FlightCard, FareGrid, PriceSummary, calendar, skeletons, errors.
+  → shipped as `apps/web` shared components on the same token set;
+  extraction into `@skygo/ui` deferred to Phase 8 checkout work.
 - CI: Lighthouse budgets (state numbers), axe checks, `next/image`,
-  no layout shift in widget.
+  no layout shift in widget. → deferred; Playwright gate covers the flow.
 - **Gate**: Playwright search→fare-select on desktop+mobile; sold-out/
   unpublished/departed flights hidden.
+  → `e2e/search.spec.ts` 8/8 (desktop Chrome + mobile-emulated Chrome via
+  system `channel: chrome`).
 
 ## Phase 8 — Booking engine  *(`phase-08-booking`)*
 

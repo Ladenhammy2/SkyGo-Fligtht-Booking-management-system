@@ -1,26 +1,110 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* SkyGo tokens — navy primary, gold accent (AI_CONTEXT §1) */
+  --color-navy-950: #050d21;
+  --color-navy-900: #081a3a;
+  --color-navy-800: #0d2550;
+  --color-navy-700: #123372;
+  --color-navy-600: #1a4397;
+  --color-navy-100: #dce6f7;
+  --color-navy-50: #eef3fc;
+  --color-gold-500: #c9a227;
+  --color-gold-400: #d9b84a;
+  --color-gold-100: #f7edd2;
+  --color-surface: #f4f6fa;
+  --color-card: #ffffff;
+  --color-ink: #0a1633;
+  --color-ink-soft: #5b6b8c;
+  --color-line: #e2e9f5;
+
+  --font-display: var(--font-fraunces), "Georgia", serif;
+  --font-sans: var(--font-inter), "Segoe UI", system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hero sky — CSS composition (no stock imagery): deep navy nightfall
+   fading to a warm dusk horizon, like the reference's sunset apron. */
+.hero-sky {
+  background:
+    radial-gradient(
+      ellipse 60% 42% at 68% 78%,
+      rgb(233 173 72 / 0.55) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 45% 32% at 30% 82%,
+      rgb(224 138 74 / 0.35) 0%,
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 120% 90% at 50% 118%,
+      rgb(255 205 120 / 0.28) 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      #050d21 0%,
+      #0a1c42 38%,
+      #16305f 62%,
+      #4a4a72 80%,
+      #8a6a58 92%,
+      #c98d55 100%
+    );
+}
+
+.hero-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    rgb(255 255 255 / 0.09) 1px,
+    transparent 1px
+  );
+  background-size: 3px 3px;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.runway-lights {
+  background-image: radial-gradient(
+    circle,
+    rgb(255 214 140 / 0.9) 1.5px,
+    transparent 2px
+  );
+  background-size: 42px 100%;
+}
+
+.field-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: #fff;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.field-card:focus-within {
+  border-color: var(--color-navy-600);
+  box-shadow: 0 0 0 3px rgb(26 67 151 / 0.12);
+}
+.field-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
 }

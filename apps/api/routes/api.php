@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\V1\DisplaySettingsController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PricingController;
+use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\PublicDestinationController;
 use App\Http\Controllers\Api\V1\PublicTimetableController;
 use App\Http\Controllers\Api\V1\RoleAdminController;
@@ -56,6 +57,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->name('destinations.public.show');
     Route::get('/timetable', PublicTimetableController::class)
         ->name('timetable.public');
+    // Search — public, rate-limited (AI_CONTEXT §10).
+    Route::get('/search', SearchController::class)
+        ->middleware('throttle:60,1')->name('search');
+
     // Pricing — public, rate-limited (AI_CONTEXT §10).
     Route::middleware('throttle:60,1')->group(function (): void {
         Route::post('/pricing/quote', [PricingController::class, 'quote'])

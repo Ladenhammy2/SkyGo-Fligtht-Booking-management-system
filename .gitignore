@@ -50,3 +50,5 @@ openapi.json
 
 # Windows NUL device leaks into real file under Git Bash redirects
 NUL
+apps/web/test-results/
+apps/web/playwright-report/
