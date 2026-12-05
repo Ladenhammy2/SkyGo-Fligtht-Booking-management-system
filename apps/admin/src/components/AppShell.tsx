@@ -21,6 +21,7 @@ import {
   Rows3,
   ScrollText,
   Search,
+  Tag,
   Tickets,
   Users,
   Wrench,
@@ -97,6 +98,19 @@ const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Pricing",
+    icon: Tag,
+    collapsible: true,
+    items: [
+      { to: "/pricing/fare-families", label: "Fare families", icon: Tickets, permission: "fares.view" },
+      { to: "/pricing/fares", label: "Fares", icon: CircleDollarSign, permission: "fares.view" },
+      { to: "/pricing/tax-rules", label: "Tax rules", icon: Landmark, permission: "fares.view" },
+      { to: "/pricing/discounts", label: "Discounts", icon: Tag, permission: "fares.view" },
+      { to: "/pricing/promo-codes", label: "Promo codes", icon: ScrollText, permission: "fares.view" },
+      { to: "/pricing/ancillaries", label: "Ancillaries", icon: Coins, permission: "ancillaries.view" },
+    ],
+  },
+  {
     label: "Governance",
     icon: ClipboardCheck,
     collapsible: true,
@@ -128,6 +142,12 @@ const PAGE_TITLES: Record<string, string> = {
   "/network/schedules": "Schedules",
   "/network/flights": "Flights",
   "/network/booking-classes": "Booking Classes",
+  "/pricing/fare-families": "Fare Families",
+  "/pricing/fares": "Fares",
+  "/pricing/tax-rules": "Tax Rules",
+  "/pricing/discounts": "Discounts",
+  "/pricing/promo-codes": "Promo Codes",
+  "/pricing/ancillaries": "Ancillaries",
 };
 
 function CollapsibleGroup({ group }: { group: NavGroup }) {

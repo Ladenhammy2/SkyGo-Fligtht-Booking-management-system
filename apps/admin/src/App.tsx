@@ -30,6 +30,12 @@ import FlightsPage from "@/pages/network/FlightsPage";
 import RoutesPage from "@/pages/network/RoutesPage";
 import SchedulesPage from "@/pages/network/SchedulesPage";
 import BookingClassesPage from "@/pages/network/BookingClassesPage";
+import AncillariesPage from "@/pages/pricing/AncillariesPage";
+import DiscountsPage from "@/pages/pricing/DiscountsPage";
+import FareFamiliesPage from "@/pages/pricing/FareFamiliesPage";
+import FaresPage from "@/pages/pricing/FaresPage";
+import PromoCodesPage from "@/pages/pricing/PromoCodesPage";
+import TaxRulesPage from "@/pages/pricing/TaxRulesPage";
 
 const DATE_STYLE_MAP: Record<string, LocaleSettings["dateStyle"]> = {
   "d/m/Y": "short", "d-m-Y": "short", "Y-m-d": "short", "m/d/Y": "short",
@@ -248,6 +254,54 @@ export default function App() {
           element={
             <RequirePermission permission="flights.view">
               <FlightDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pricing/fare-families"
+          element={
+            <RequirePermission permission="fares.view">
+              <FareFamiliesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pricing/fares"
+          element={
+            <RequirePermission permission="fares.view">
+              <FaresPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pricing/tax-rules"
+          element={
+            <RequirePermission permission="fares.view">
+              <TaxRulesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pricing/discounts"
+          element={
+            <RequirePermission permission="fares.view">
+              <DiscountsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pricing/promo-codes"
+          element={
+            <RequirePermission permission="fares.view">
+              <PromoCodesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pricing/ancillaries"
+          element={
+            <RequirePermission permission="ancillaries.view">
+              <AncillariesPage />
             </RequirePermission>
           }
         />

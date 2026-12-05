@@ -3,6 +3,7 @@
 namespace App\Domain\Identity\Services;
 
 use App\Domain\Identity\Enums\ApprovalStatus;
+use App\Domain\Identity\Events\ApprovalApproved;
 use App\Models\ApprovalRequest;
 use App\Models\User;
 use App\Support\Audit\AuditWriter;
@@ -49,6 +50,7 @@ class ApprovalService
             'resolved_at' => now(),
         ]);
         AuditWriter::record('approval.approved', $request);
+        ApprovalApproved::dispatch($request, $approver);
 
         return $request;
     }

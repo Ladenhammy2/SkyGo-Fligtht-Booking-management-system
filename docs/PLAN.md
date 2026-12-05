@@ -170,7 +170,7 @@ typed client now replaces the Phase-0 stub).
   hold→confirm / hold→expire / double-confirm no-op; k6 script + results in
   `docs/perf/phase5.md`. **Run pack prompt D2 after this phase.**
 
-## Phase 6 — Fares, taxes, pricing  *(`phase-06-pricing`)*
+## Phase 6 — Fares, taxes, pricing  *(`phase-06-pricing`)* ✅ DONE
 
 - fare_families (validated rule JSON), fares per route/validity/currency/
   pax-type + `trip_type` (one-way & round-trip pairs), tax_rules,

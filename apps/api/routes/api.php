@@ -4,18 +4,24 @@ use App\Http\Controllers\Api\V1\Admin\AircraftController;
 use App\Http\Controllers\Api\V1\Admin\AircraftTypeController;
 use App\Http\Controllers\Api\V1\Admin\AirlineController;
 use App\Http\Controllers\Api\V1\Admin\AirportController;
+use App\Http\Controllers\Api\V1\Admin\AncillaryController;
 use App\Http\Controllers\Api\V1\Admin\BookingClassController;
 use App\Http\Controllers\Api\V1\Admin\CityController;
 use App\Http\Controllers\Api\V1\Admin\CountryController;
 use App\Http\Controllers\Api\V1\Admin\CurrencyController;
 use App\Http\Controllers\Api\V1\Admin\DestinationController;
+use App\Http\Controllers\Api\V1\Admin\DiscountController;
 use App\Http\Controllers\Api\V1\Admin\ExchangeRateController;
+use App\Http\Controllers\Api\V1\Admin\FareController;
+use App\Http\Controllers\Api\V1\Admin\FareFamilyController;
 use App\Http\Controllers\Api\V1\Admin\FlightController;
 use App\Http\Controllers\Api\V1\Admin\InventoryController;
 use App\Http\Controllers\Api\V1\Admin\MediaController;
+use App\Http\Controllers\Api\V1\Admin\PromoCodeController;
 use App\Http\Controllers\Api\V1\Admin\RouteController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController;
 use App\Http\Controllers\Api\V1\Admin\SeatMapTemplateController;
+use App\Http\Controllers\Api\V1\Admin\TaxRuleController;
 use App\Http\Controllers\Api\V1\AirportAutocompleteController;
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuditLogController;
@@ -25,6 +31,7 @@ use App\Http\Controllers\Api\V1\ContextController;
 use App\Http\Controllers\Api\V1\DisplaySettingsController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\PricingController;
 use App\Http\Controllers\Api\V1\PublicDestinationController;
 use App\Http\Controllers\Api\V1\PublicTimetableController;
 use App\Http\Controllers\Api\V1\RoleAdminController;
@@ -49,6 +56,15 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->name('destinations.public.show');
     Route::get('/timetable', PublicTimetableController::class)
         ->name('timetable.public');
+    // Pricing — public, rate-limited (AI_CONTEXT §10).
+    Route::middleware('throttle:60,1')->group(function (): void {
+        Route::post('/pricing/quote', [PricingController::class, 'quote'])
+            ->name('pricing.quote');
+        Route::get('/pricing/calendar', [PricingController::class, 'calendar'])
+            ->name('pricing.calendar');
+        Route::get('/pricing/matrix', [PricingController::class, 'matrix'])
+            ->name('pricing.matrix');
+    });
 
     Route::middleware('auth:sanctum')->group(function (): void {
         // Self
@@ -211,6 +227,25 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:inventory.view')->name('admin.inventory.adjustments');
         Route::post('/admin/flight-seats/{flightSeat}/toggle-block', [InventoryController::class, 'toggleSeatBlock'])
             ->middleware('permission:inventory.manage')->name('admin.flight-seats.toggle-block');
+
+        // Pricing — reads view-gated; writes stage ApprovalRequests (202).
+        foreach ([
+            ['fare-families', FareFamilyController::class, 'fareFamily', 'fares.view', 'fares.manage'],
+            ['fares', FareController::class, 'fare', 'fares.view', 'fares.manage'],
+            ['tax-rules', TaxRuleController::class, 'taxRule', 'fares.view', 'taxes.manage'],
+            ['discounts', DiscountController::class, 'discount', 'fares.view', 'promos.manage'],
+            ['promo-codes', PromoCodeController::class, 'promoCode', 'fares.view', 'promos.manage'],
+            ['ancillaries', AncillaryController::class, 'ancillary', 'ancillaries.view', 'ancillaries.manage'],
+        ] as [$path, $ctrl, $param, $viewPerm, $managePerm]) {
+            Route::apiResource("admin/{$path}", $ctrl)
+                ->only(['index', 'show'])
+                ->middleware("permission:{$viewPerm}");
+            Route::apiResource("admin/{$path}", $ctrl)
+                ->only(['store', 'update', 'destroy'])
+                ->middleware("permission:{$managePerm}");
+        }
+        Route::post('/admin/fares/bulk', [FareController::class, 'bulk'])
+            ->middleware('permission:fares.manage')->name('admin.fares.bulk');
         Route::post('/admin/inventory/expire-holds', [InventoryController::class, 'expireNow'])
             ->middleware('permission:inventory.manage')->name('admin.inventory.expire');
         Route::get('/admin/payment-exceptions', [InventoryController::class, 'exceptions'])

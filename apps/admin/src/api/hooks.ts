@@ -444,3 +444,16 @@ export function usePaymentExceptions() {
         .then((r) => r.data),
   });
 }
+
+/** Phase 6 — bulk fare upsert (staged via maker-checker → 202). */
+export function useBulkFares() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: Record<string, unknown>) =>
+      api.post<unknown>("/admin/fares/bulk", payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/fares"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/approvals"] });
+    },
+  });
+}

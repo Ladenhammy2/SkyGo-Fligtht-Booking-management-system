@@ -148,6 +148,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/admin/ancillaries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.ancillaries.index"];
+    put?: never;
+    post: operations["v1.ancillaries.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/ancillaries/{ancillary}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.ancillaries.show"];
+    put: operations["v1.ancillaries.update"];
+    post?: never;
+    delete: operations["v1.ancillaries.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/approvals": {
     parameters: {
       query?: never;
@@ -571,6 +603,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/admin/discounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.discounts.index"];
+    put?: never;
+    post: operations["v1.discounts.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/discounts/{discount}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.discounts.show"];
+    put: operations["v1.discounts.update"];
+    post?: never;
+    delete: operations["v1.discounts.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/settings/display": {
     parameters: {
       query?: never;
@@ -614,6 +678,87 @@ export interface paths {
     put: operations["v1.exchange-rates.update"];
     post?: never;
     delete: operations["v1.exchange-rates.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/fares": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.fares.index"];
+    put?: never;
+    post: operations["v1.fares.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/fares/{fare}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.fares.show"];
+    put: operations["v1.fares.update"];
+    post?: never;
+    delete: operations["v1.fares.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/fares/bulk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Calendar bulk editor — one approval applies one fare row per route */
+    post: operations["v1.admin.fares.bulk"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/fare-families": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.fare-families.index"];
+    put?: never;
+    post: operations["v1.fare-families.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/fare-families/{fareFamily}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.fare-families.show"];
+    put: operations["v1.fare-families.update"];
+    post?: never;
+    delete: operations["v1.fare-families.destroy"];
     options?: never;
     head?: never;
     patch?: never;
@@ -1220,6 +1365,56 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/pricing/quote": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.pricing.quote"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/pricing/calendar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Per-day cheapest ADT one-way fare on a route — feeds the fare calendar */
+    get: operations["v1.pricing.calendar"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/pricing/matrix": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** ±3-day × fare-family price grid — feeds the Matrix view (shot 2) */
+    get: operations["v1.pricing.matrix"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/user/profile-information": {
     parameters: {
       query?: never;
@@ -1232,6 +1427,38 @@ export interface paths {
     put: operations["user-profile-information.update"];
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/promo-codes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.promo-codes.index"];
+    put?: never;
+    post: operations["v1.promo-codes.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/promo-codes/{promoCode}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.promo-codes.show"];
+    put: operations["v1.promo-codes.update"];
+    post?: never;
+    delete: operations["v1.promo-codes.destroy"];
     options?: never;
     head?: never;
     patch?: never;
@@ -1645,6 +1872,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/admin/tax-rules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.tax-rules.index"];
+    put?: never;
+    post: operations["v1.tax-rules.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/tax-rules/{taxRule}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.tax-rules.show"];
+    put: operations["v1.tax-rules.update"];
+    post?: never;
+    delete: operations["v1.tax-rules.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/two-factor-challenge": {
     parameters: {
       query?: never;
@@ -1863,6 +2122,38 @@ export interface components {
       status: string;
       created_at: string | null;
     };
+    /** AncillaryRequest */
+    AncillaryRequest: {
+      code: string;
+      name: string;
+      /** @enum {string} */
+      category: "seat_fee" | "baggage" | "meal" | "other";
+      /** @enum {string} */
+      status?: "active" | "inactive";
+      prices?: {
+        route_id?: number | null;
+        seat_type?: string | null;
+        currency_code: string;
+        amount_minor: number;
+      }[];
+    };
+    /** AncillaryResource */
+    AncillaryResource: {
+      id: number;
+      code: string;
+      name: string;
+      /** @enum {string} */
+      category: "seat_fee" | "baggage" | "meal" | "other";
+      status: string;
+      prices?: {
+        id: number;
+        route_id: number | null;
+        seat_type: string | null;
+        currency_code: string;
+        amount_minor: number;
+      }[];
+      created_at: string | null;
+    };
     /** ApprovalRequestResource */
     ApprovalRequestResource: {
       id: number;
@@ -1992,6 +2283,35 @@ export interface components {
       featured_order: number;
       created_at: string | null;
     };
+    /** DiscountRequest */
+    DiscountRequest: {
+      code: string;
+      name: string;
+      /** @enum {string} */
+      type: "fixed" | "percent";
+      amount_minor?: number | null;
+      rate_bp?: number | null;
+      currency_code?: string | null;
+      /** @enum {string} */
+      applies_to?: "base" | "total";
+      /** @enum {string} */
+      status?: "active" | "inactive";
+    };
+    /** DiscountResource */
+    DiscountResource: {
+      id: number;
+      code: string;
+      name: string;
+      /** @enum {string} */
+      type: "fixed" | "percent";
+      amount_minor: number | null;
+      rate_bp: number | null;
+      currency_code: string | null;
+      /** @enum {string} */
+      applies_to: "base" | "total";
+      status: string;
+      created_at: string | null;
+    };
     /** ExchangeRateResource */
     ExchangeRateResource: {
       id: number;
@@ -2000,6 +2320,94 @@ export interface components {
       rate: string;
       effective_from: string | null;
       effective_to: string | null;
+      created_at: string | null;
+    };
+    /** FareBulkRequest */
+    FareBulkRequest: {
+      route_ids: number[];
+      fare_family_id: number;
+      booking_class_id: number;
+      /** @enum {string} */
+      pax_type: "ADT" | "CHD" | "INF";
+      /** @enum {string} */
+      trip_type: "one_way" | "round_trip";
+      currency_code: string;
+      amount_minor: number;
+      /** Format: date-time */
+      travel_from: string;
+      /** Format: date-time */
+      travel_to: string;
+    };
+    /** FareFamilyRequest */
+    FareFamilyRequest: {
+      code: string;
+      name: string;
+      /** @enum {string} */
+      cabin: "first" | "business" | "premium_economy" | "economy";
+      booking_class_id?: number | null;
+      rules?: {
+        refundable?: boolean;
+        change_fee_minor?: number | null;
+        baggage_pieces?: number | null;
+        baggage_weight_kg?: number | null;
+        /** @enum {string|null} */
+        seat_selection?: "free" | "paid" | "none" | null;
+        mileage_pct?: number | null;
+        priority_boarding?: boolean;
+      } | null;
+      sort_order?: number;
+      /** @enum {string} */
+      status?: "active" | "inactive";
+    };
+    /** FareFamilyResource */
+    FareFamilyResource: {
+      id: number;
+      code: string;
+      name: string;
+      /** @enum {string} */
+      cabin: "first" | "business" | "premium_economy" | "economy";
+      booking_class_id: number | null;
+      booking_class?: components["schemas"]["BookingClassResource"] | null;
+      rules: unknown[] | null;
+      sort_order: number;
+      status: string;
+      created_at: string | null;
+    };
+    /** FareRequest */
+    FareRequest: {
+      route_id: number;
+      fare_family_id: number;
+      booking_class_id: number;
+      /** @enum {string} */
+      pax_type: "ADT" | "CHD" | "INF";
+      /** @enum {string} */
+      trip_type: "one_way" | "round_trip";
+      currency_code: string;
+      amount_minor: number;
+      /** Format: date-time */
+      travel_from: string;
+      /** Format: date-time */
+      travel_to: string;
+      /** @enum {string} */
+      status?: "active" | "inactive";
+    };
+    /** FareResource */
+    FareResource: {
+      id: number;
+      route_id: number;
+      route?: components["schemas"]["RouteResource"] & Record<string, never>;
+      fare_family_id: number;
+      fare_family?: components["schemas"]["FareFamilyResource"];
+      booking_class_id: number;
+      /** @enum {string} */
+      pax_type: "ADT" | "CHD" | "INF";
+      /** @enum {string} */
+      trip_type: "one_way" | "round_trip";
+      currency_code: string;
+      amount_minor: number;
+      travel_from: string;
+      travel_to: string;
+      status: string;
       created_at: string | null;
     };
     /** FlightInventoryResource */
@@ -2192,6 +2600,58 @@ export interface components {
       resolved_at: string | null;
       resolution: string | null;
       created_at: string | null;
+    };
+    /** PriceQuoteResource */
+    PriceQuoteResource: {
+      id: number;
+      currency_code: string;
+      base_minor: number;
+      taxes_minor: number;
+      discount_minor: number;
+      total_minor: number;
+      pax: unknown[];
+      legs: unknown[];
+      lines: unknown[];
+      promo_code_id: number | null;
+      expires_at: string | null;
+      expired: boolean;
+      created_at: string | null;
+    };
+    /** PromoCodeRequest */
+    PromoCodeRequest: {
+      code: string;
+      discount_id: number;
+      /** Format: date-time */
+      valid_from: string;
+      /** Format: date-time */
+      valid_to: string;
+      max_uses?: number | null;
+      /** @enum {string} */
+      status?: "active" | "inactive";
+    };
+    /** PromoCodeResource */
+    PromoCodeResource: {
+      id: number;
+      code: string;
+      discount_id: number;
+      discount?: components["schemas"]["DiscountResource"];
+      valid_from: string;
+      valid_to: string;
+      max_uses: number | null;
+      uses: number;
+      status: string;
+      created_at: string | null;
+    };
+    /** QuoteRequest */
+    QuoteRequest: {
+      flight_ids: number[];
+      pax: {
+        ADT: number;
+        CHD?: number;
+        INF?: number;
+      };
+      fare_family_id?: number | null;
+      promo_code?: string | null;
     };
     /** RejectApprovalRequest */
     RejectApprovalRequest: {
@@ -2520,6 +2980,37 @@ export interface components {
     /** SyncRolesRequest */
     SyncRolesRequest: {
       roles: string[];
+    };
+    /** TaxRuleRequest */
+    TaxRuleRequest: {
+      code: string;
+      name: string;
+      /** @enum {string} */
+      scope: "per_booking" | "per_pax" | "per_segment";
+      /** @enum {string} */
+      type: "fixed" | "percent";
+      amount_minor?: number | null;
+      rate_bp?: number | null;
+      currency_code?: string | null;
+      sort_order?: number;
+      /** @enum {string} */
+      status?: "active" | "inactive";
+    };
+    /** TaxRuleResource */
+    TaxRuleResource: {
+      id: number;
+      code: string;
+      name: string;
+      /** @enum {string} */
+      scope: "per_booking" | "per_pax" | "per_segment";
+      /** @enum {string} */
+      type: "fixed" | "percent";
+      amount_minor: number | null;
+      rate_bp: number | null;
+      currency_code: string | null;
+      sort_order: number;
+      status: string;
+      created_at: string | null;
     };
     /** TwoFactorLoginRequest */
     TwoFactorLoginRequest: {
@@ -3593,6 +4084,194 @@ export interface operations {
         };
       };
       422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.ancillaries.index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `AncillaryResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["AncillaryResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.ancillaries.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AncillaryRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.ancillaries.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ancillary ID */
+        ancillary: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `AncillaryResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AncillaryResource"] &
+              Record<string, never>;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.ancillaries.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ancillary ID */
+        ancillary: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AncillaryRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.ancillaries.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ancillary ID */
+        ancillary: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "SELECT_COMPANY";
+              /** @constant */
+              message: "Select a company (X-Company-Id) to make pricing changes.";
+            };
+          };
+        };
+      };
     };
   };
   "v1.approvals.index": {
@@ -5185,6 +5864,192 @@ export interface operations {
       404: components["responses"]["ModelNotFoundException"];
     };
   };
+  "v1.discounts.index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `DiscountResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DiscountResource"][];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.discounts.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiscountRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.discounts.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The discount ID */
+        discount: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `DiscountResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DiscountResource"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.discounts.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The discount ID */
+        discount: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiscountRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.discounts.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The discount ID */
+        discount: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "SELECT_COMPANY";
+              /** @constant */
+              message: "Select a company (X-Company-Id) to make pricing changes.";
+            };
+          };
+        };
+      };
+    };
+  };
   "v1.settings.display": {
     parameters: {
       query?: never;
@@ -5384,6 +6249,416 @@ export interface operations {
       };
       401: components["responses"]["AuthenticationException"];
       404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.fares.index": {
+    parameters: {
+      query?: {
+        pax_type?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `FareResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["FareResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.fares.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FareRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.fares.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The fare ID */
+        fare: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `FareResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FareResource"] & Record<string, never>;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.fares.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The fare ID */
+        fare: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FareRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.fares.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The fare ID */
+        fare: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "SELECT_COMPANY";
+              /** @constant */
+              message: "Select a company (X-Company-Id) to make pricing changes.";
+            };
+          };
+        };
+      };
+    };
+  };
+  "v1.admin.fares.bulk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FareBulkRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.fare-families.index": {
+    parameters: {
+      query?: {
+        cabin?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `FareFamilyResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["FareFamilyResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.fare-families.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FareFamilyRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.fare-families.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The fare family ID */
+        fareFamily: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `FareFamilyResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FareFamilyResource"] &
+              Record<string, never>;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.fare-families.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The fare family ID */
+        fareFamily: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FareFamilyRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.fare-families.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The fare family ID */
+        fareFamily: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "SELECT_COMPANY";
+              /** @constant */
+              message: "Select a company (X-Company-Id) to make pricing changes.";
+            };
+          };
+        };
+      };
     };
   };
   "v1.admin.flights.generate": {
@@ -6722,6 +7997,145 @@ export interface operations {
       422: components["responses"]["ValidationException"];
     };
   };
+  "v1.pricing.quote": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuoteRequest"];
+      };
+    };
+    responses: {
+      /** @description `PriceQuoteResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PriceQuoteResource"];
+          };
+        };
+      };
+      422: components["responses"]["ValidationException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.pricing.calendar": {
+    parameters: {
+      query: {
+        route_id: number;
+        month: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              date: string;
+              amount_minor: number;
+              currency_code: string;
+              fare_family_id: number;
+            }[];
+          };
+        };
+      };
+      422: components["responses"]["ValidationException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.pricing.matrix": {
+    parameters: {
+      query: {
+        route_id: number;
+        date: string;
+        span?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              route_id: number;
+              families: {
+                fare_family: {
+                  id: string;
+                  code: string | null;
+                  name: string | null;
+                };
+                currency_code: string;
+                days: (
+                  | {
+                      date: string;
+                      amount_minor: null;
+                    }
+                  | {
+                      date: string;
+                      amount_minor: string;
+                    }
+                )[];
+              }[];
+            };
+          };
+        };
+      };
+      422: components["responses"]["ValidationException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
   "user-profile-information.update": {
     parameters: {
       query?: never;
@@ -6737,6 +8151,194 @@ export interface operations {
         };
         content: {
           "application/json": Record<string, never>;
+        };
+      };
+    };
+  };
+  "v1.promo-codes.index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `PromoCodeResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["PromoCodeResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.promo-codes.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PromoCodeRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.promo-codes.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The promo code ID */
+        promoCode: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `PromoCodeResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PromoCodeResource"] &
+              Record<string, never>;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.promo-codes.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The promo code ID */
+        promoCode: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PromoCodeRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.promo-codes.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The promo code ID */
+        promoCode: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "SELECT_COMPANY";
+              /** @constant */
+              message: "Select a company (X-Company-Id) to make pricing changes.";
+            };
+          };
         };
       };
     };
@@ -8034,6 +9636,192 @@ export interface operations {
       };
       401: components["responses"]["AuthenticationException"];
       404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.tax-rules.index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `TaxRuleResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TaxRuleResource"][];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.tax-rules.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TaxRuleRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.tax-rules.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The tax rule ID */
+        taxRule: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `TaxRuleResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TaxRuleResource"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.tax-rules.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The tax rule ID */
+        taxRule: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TaxRuleRequest"];
+      };
+    };
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.tax-rules.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The tax rule ID */
+        taxRule: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `ApprovalRequestResource` */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ApprovalRequestResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "SELECT_COMPANY";
+              /** @constant */
+              message: "Select a company (X-Company-Id) to make pricing changes.";
+            };
+          };
+        };
+      };
     };
   };
   "two-factor.login.store": {

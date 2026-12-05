@@ -490,3 +490,111 @@ export interface PaymentException {
   resolved_at: string | null;
   created_at: string | null;
 }
+
+/* ---------------- Phase 6 — Pricing ---------------- */
+
+export type PaxTypeCode = "ADT" | "CHD" | "INF";
+export type TripTypeCode = "one_way" | "round_trip";
+export type RowStatus = "active" | "inactive";
+
+export interface FareFamilyRules {
+  refundable?: boolean;
+  change_fee_minor?: number | null;
+  baggage_pieces?: number | null;
+  baggage_weight_kg?: number | null;
+  seat_selection?: "free" | "paid" | "none" | null;
+  mileage_pct?: number | null;
+  priority_boarding?: boolean;
+}
+
+export interface FareFamily {
+  id: number;
+  code: string;
+  name: string;
+  cabin: Cabin;
+  booking_class_id: number | null;
+  rules: FareFamilyRules;
+  sort_order: number;
+  status: RowStatus;
+  created_at: string | null;
+}
+
+export interface Fare {
+  id: number;
+  route_id: number;
+  route?: NetworkRoute | null;
+  fare_family_id: number;
+  fare_family?: FareFamily | null;
+  booking_class_id: number;
+  pax_type: PaxTypeCode;
+  trip_type: TripTypeCode;
+  currency_code: string;
+  amount_minor: number;
+  travel_from: string;
+  travel_to: string;
+  status: RowStatus;
+  created_at: string | null;
+}
+
+export type TaxScopeCode = "per_booking" | "per_pax" | "per_segment";
+export type MeasureType = "fixed" | "percent";
+
+export interface TaxRule {
+  id: number;
+  code: string;
+  name: string;
+  scope: TaxScopeCode;
+  type: MeasureType;
+  amount_minor: number | null;
+  rate_bp: number | null;
+  currency_code: string | null;
+  sort_order: number;
+  status: RowStatus;
+  created_at: string | null;
+}
+
+export interface Discount {
+  id: number;
+  code: string;
+  name: string;
+  type: MeasureType;
+  amount_minor: number | null;
+  rate_bp: number | null;
+  currency_code: string | null;
+  applies_to: "base" | "total";
+  status: RowStatus;
+  created_at: string | null;
+}
+
+export interface PromoCode {
+  id: number;
+  code: string;
+  discount_id: number;
+  discount?: Discount | null;
+  valid_from: string;
+  valid_to: string;
+  max_uses: number | null;
+  uses: number;
+  status: RowStatus;
+  created_at: string | null;
+}
+
+export type AncillaryCategory = "seat_fee" | "baggage" | "meal" | "other";
+
+export interface AncillaryPrice {
+  id?: number;
+  route_id: number | null;
+  seat_type: string | null;
+  currency_code: string;
+  amount_minor: number;
+}
+
+export interface Ancillary {
+  id: number;
+  code: string;
+  name: string;
+  category: AncillaryCategory;
+  status: RowStatus;
+  prices?: AncillaryPrice[];
+  created_at: string | null;
+}

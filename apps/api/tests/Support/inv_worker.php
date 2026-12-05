@@ -66,6 +66,8 @@ switch ($cmd) {
             'company_id' => $company->id,
             'aircraft_type_id' => $type->id,
             'airport_ids' => $airports->pluck('id')->all(),
+            'country_ids' => $airports->map(fn ($a) => $a->city?->country_id)->all(),
+            'city_ids' => $airports->pluck('city_id')->all(),
             'route_id' => $route->id,
             'flight_id' => $flight->id,
         ]);
@@ -89,6 +91,8 @@ switch ($cmd) {
         Airport::withoutGlobalScopes()->whereIn('id', $f['airport_ids'] ?? [])->delete();
         AircraftType::where('id', $f['aircraft_type_id'] ?? 0)->delete();
         Company::withoutGlobalScopes()->where('id', $f['company_id'] ?? 0)->delete();
+        DB::table('cities')->whereIn('id', $f['city_ids'] ?? [])->delete();
+        DB::table('countries')->whereIn('id', $f['country_ids'] ?? [])->delete();
         exit(0);
 
     case 'reserve-inv':
