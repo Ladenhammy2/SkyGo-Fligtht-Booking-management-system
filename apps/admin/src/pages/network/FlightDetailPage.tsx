@@ -12,9 +12,11 @@ import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "@/api/client";
 import {
   usePublishFlight,
+  useToggleSeatBlock,
   useUpdateFlightStatus,
   useUpdateResource,
 } from "@/api/hooks";
+import { InventoryPanel } from "./InventoryPanel";
 import { Button, Card, ErrorText, Field, Input, Select } from "@/components/ui";
 import type { Aircraft, Flight, FlightConflict, FlightSeat, FlightStatus } from "@/api/types";
 
@@ -172,6 +174,8 @@ export default function FlightDetailPage() {
   });
   const publish = usePublishFlight(flightId);
   const [publishMsg, setPublishMsg] = useState<string | null>(null);
+  const toggleBlock = useToggleSeatBlock(flightId);
+  const [blockMsg, setBlockMsg] = useState<string | null>(null);
 
   if (isLoading) return <p className="p-6 text-sm text-(--color-admin-muted)">Loading…</p>;
   if (error !== null || flight == null) {
@@ -274,29 +278,36 @@ export default function FlightDetailPage() {
         >
           <Conflicts flightId={flight.id} />
           {publishMsg && <div className="mt-2"><ErrorText>{publishMsg}</ErrorText></div>}
-          {flight.inventory !== undefined && flight.inventory.length > 0 && (
-            <div className="mt-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--color-admin-muted)">
-                Inventory
-              </p>
-              <div className="flex gap-3">
-                {flight.inventory.map((inv) => (
-                  <div key={inv.cabin} className="rounded-lg bg-(--color-app-bg) px-3 py-2 text-center">
-                    <p className="text-xs capitalize text-(--color-admin-muted)">{inv.cabin}</p>
-                    <p className="font-semibold">{inv.available}<span className="text-xs font-normal text-(--color-admin-muted)">/{inv.capacity}</span></p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </Card>
       </div>
 
       <StatusPanel flight={flight} />
 
+      {flight.published_at !== null && <InventoryPanel flightId={flight.id} />}
+
       {flight.published_at !== null && seats.length > 0 && (
         <Card title="Seat map">
-          <SeatMap seats={seats} seatState={seatState} />
+          <p className="mb-2 text-xs text-(--color-admin-muted)">
+            Click a seat to block/unblock it.
+          </p>
+          <SeatMap
+            seats={seats}
+            seatState={seatState}
+            onSeatClick={(cell) => {
+              const fs = seatsData?.data.find(
+                (s) => s.row_number === cell.row_number && s.column_index === cell.column_index,
+              );
+              if (fs !== undefined) {
+                setBlockMsg(null);
+                toggleBlock.mutate(fs.id, {
+                  onError: (e) => {
+                    setBlockMsg(e instanceof ApiError ? e.message : "Block toggle failed");
+                  },
+                });
+              }
+            }}
+          />
+          {blockMsg && <div className="mt-2"><ErrorText>{blockMsg}</ErrorText></div>}
         </Card>
       )}
     </div>

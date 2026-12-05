@@ -128,7 +128,7 @@ test('publish copies the seat map into flight_seats and inventory', function ():
     expect($flight->published_at)->not->toBeNull()
         ->and($flight->seat_map_template_id)->toBe($template->id);
     expect($flight->seats()->count())->toBe(3);
-    expect($flight->inventory()->where('cabin', 'economy')->firstOrFail()->capacity)->toBe(3);
+    expect($flight->inventory()->where('cabin', 'economy')->firstOrFail()->authorized)->toBe(3);
 
     // second publish rejected
     postJson("/api/v1/admin/flights/{$flight->id}/publish", [], $hdr)

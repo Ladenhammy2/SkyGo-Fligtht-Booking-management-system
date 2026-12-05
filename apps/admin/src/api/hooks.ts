@@ -6,9 +6,15 @@ import type {
   Branch,
   Company,
   Flight,
+  FlightAvailability,
+  FlightInventory,
+  FlightSeat,
   FlightStatus,
   GenerateResult,
+  Hold,
+  InventoryAdjustment,
   Paginated,
+  PaymentException,
   RegenPreview,
   Role,
   SeatMapSeat,
@@ -338,5 +344,103 @@ export function usePublishFlight(flightId: number) {
       void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
       void qc.invalidateQueries({ queryKey: ["/admin/flights", flightId] });
     },
+  });
+}
+
+/* ---------- Phase 5: inventory & holds ---------- */
+
+export function useFlightAvailability(flightId: number) {
+  return useQuery({
+    queryKey: ["/admin/flights", flightId, "availability"],
+    queryFn: () =>
+      api.get<FlightAvailability>(`/admin/flights/${String(flightId)}/availability`),
+  });
+}
+
+export function useFlightHolds(flightId: number) {
+  return useQuery({
+    queryKey: ["/admin/flights", flightId, "holds"],
+    queryFn: () =>
+      api.get<Paginated<Hold>>(`/admin/flights/${String(flightId)}/holds`)
+        .then((r) => r.data),
+  });
+}
+
+export function useConfirmHold() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (holdId: number) =>
+      api.post<Hold>(`/admin/holds/${String(holdId)}/confirm`, {}),
+    onSuccess: (_r, holdId) => {
+      void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/holds", holdId] });
+    },
+  });
+}
+
+export function useReleaseHold() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (holdId: number) =>
+      api.post<Hold>(`/admin/holds/${String(holdId)}/release`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
+    },
+  });
+}
+
+export function usePaymentReceived() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (holdId: number) =>
+      api.post<{ fulfilled: boolean; status: string }>(
+        `/admin/holds/${String(holdId)}/payment-received`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/payment-exceptions"] });
+    },
+  });
+}
+
+export function useAdjustInventory(inventoryId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { delta: number; reason: string; overbooking?: boolean }) =>
+      api.patch<FlightInventory>(
+        `/admin/flight-inventory/${String(inventoryId)}/adjust`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
+    },
+  });
+}
+
+export function useInventoryAdjustments(inventoryId: number | null) {
+  return useQuery({
+    queryKey: ["/admin/flight-inventory", inventoryId, "adjustments"],
+    queryFn: () =>
+      api.get<InventoryAdjustment[]>(
+        `/admin/flight-inventory/${String(inventoryId ?? 0)}/adjustments`),
+    enabled: inventoryId !== null,
+  });
+}
+
+export function useToggleSeatBlock(flightId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (seatId: number) =>
+      api.post<FlightSeat>(`/admin/flight-seats/${String(seatId)}/toggle-block`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/flights", flightId, "seats"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/flights", flightId, "availability"] });
+    },
+  });
+}
+
+export function usePaymentExceptions() {
+  return useQuery({
+    queryKey: ["/admin/payment-exceptions"],
+    queryFn: () =>
+      api.get<Paginated<PaymentException>>("/admin/payment-exceptions")
+        .then((r) => r.data),
   });
 }

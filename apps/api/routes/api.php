@@ -4,12 +4,14 @@ use App\Http\Controllers\Api\V1\Admin\AircraftController;
 use App\Http\Controllers\Api\V1\Admin\AircraftTypeController;
 use App\Http\Controllers\Api\V1\Admin\AirlineController;
 use App\Http\Controllers\Api\V1\Admin\AirportController;
+use App\Http\Controllers\Api\V1\Admin\BookingClassController;
 use App\Http\Controllers\Api\V1\Admin\CityController;
 use App\Http\Controllers\Api\V1\Admin\CountryController;
 use App\Http\Controllers\Api\V1\Admin\CurrencyController;
 use App\Http\Controllers\Api\V1\Admin\DestinationController;
 use App\Http\Controllers\Api\V1\Admin\ExchangeRateController;
 use App\Http\Controllers\Api\V1\Admin\FlightController;
+use App\Http\Controllers\Api\V1\Admin\InventoryController;
 use App\Http\Controllers\Api\V1\Admin\MediaController;
 use App\Http\Controllers\Api\V1\Admin\RouteController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController;
@@ -185,6 +187,36 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:flights.view')->name('admin.flights.conflicts');
         Route::get('/admin/flights/{flight}/seats', [FlightController::class, 'seats'])
             ->middleware('permission:flights.view')->name('admin.flights.seats');
+
+        // Inventory & holds
+        Route::apiResource('admin/booking-classes', BookingClassController::class)
+            ->middleware('permission:inventory.manage');
+        Route::get('/admin/flights/{flight}/inventory', [InventoryController::class, 'inventory'])
+            ->middleware('permission:inventory.view')->name('admin.flights.inventory');
+        Route::get('/admin/flights/{flight}/availability', [InventoryController::class, 'availability'])
+            ->middleware('permission:inventory.view')->name('admin.flights.availability');
+        Route::post('/admin/flights/{flight}/holds', [InventoryController::class, 'storeHold'])
+            ->middleware('permission:inventory.manage')->name('admin.flights.holds.store');
+        Route::get('/admin/flights/{flight}/holds', [InventoryController::class, 'holds'])
+            ->middleware('permission:inventory.view')->name('admin.flights.holds');
+        Route::post('/admin/holds/{hold}/confirm', [InventoryController::class, 'confirmHold'])
+            ->middleware('permission:inventory.manage')->name('admin.holds.confirm');
+        Route::post('/admin/holds/{hold}/release', [InventoryController::class, 'releaseHold'])
+            ->middleware('permission:inventory.manage')->name('admin.holds.release');
+        Route::post('/admin/holds/{hold}/payment-received', [InventoryController::class, 'paymentReceived'])
+            ->middleware('permission:inventory.manage')->name('admin.holds.payment-received');
+        Route::patch('/admin/flight-inventory/{flightInventory}/adjust', [InventoryController::class, 'adjust'])
+            ->middleware('permission:inventory.manage')->name('admin.inventory.adjust');
+        Route::get('/admin/flight-inventory/{flightInventory}/adjustments', [InventoryController::class, 'adjustments'])
+            ->middleware('permission:inventory.view')->name('admin.inventory.adjustments');
+        Route::post('/admin/flight-seats/{flightSeat}/toggle-block', [InventoryController::class, 'toggleSeatBlock'])
+            ->middleware('permission:inventory.manage')->name('admin.flight-seats.toggle-block');
+        Route::post('/admin/inventory/expire-holds', [InventoryController::class, 'expireNow'])
+            ->middleware('permission:inventory.manage')->name('admin.inventory.expire');
+        Route::get('/admin/payment-exceptions', [InventoryController::class, 'exceptions'])
+            ->middleware('permission:inventory.view')->name('admin.payment-exceptions');
+        Route::post('/admin/payment-exceptions/{paymentException}/resolve', [InventoryController::class, 'resolveException'])
+            ->middleware('permission:inventory.manage')->name('admin.payment-exceptions.resolve');
 
         // Media library
         Route::post('/admin/media', [MediaController::class, 'store'])

@@ -23,8 +23,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Schedule extends Model
 {
     use Auditable;
-
     use BelongsToCompany;
+
     /** @use HasFactory<ScheduleFactory> */
     use HasFactory;
 

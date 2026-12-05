@@ -24,8 +24,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Flight extends Model
 {
     use Auditable;
-
     use BelongsToCompany;
+
     /** @use HasFactory<FlightFactory> */
     use HasFactory;
 

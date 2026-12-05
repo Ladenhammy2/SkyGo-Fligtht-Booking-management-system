@@ -29,6 +29,7 @@ import FlightDetailPage from "@/pages/network/FlightDetailPage";
 import FlightsPage from "@/pages/network/FlightsPage";
 import RoutesPage from "@/pages/network/RoutesPage";
 import SchedulesPage from "@/pages/network/SchedulesPage";
+import BookingClassesPage from "@/pages/network/BookingClassesPage";
 
 const DATE_STYLE_MAP: Record<string, LocaleSettings["dateStyle"]> = {
   "d/m/Y": "short", "d-m-Y": "short", "Y-m-d": "short", "m/d/Y": "short",
@@ -231,6 +232,14 @@ export default function App() {
           element={
             <RequirePermission permission="flights.view">
               <FlightsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="network/booking-classes"
+          element={
+            <RequirePermission permission="inventory.view">
+              <BookingClassesPage />
             </RequirePermission>
           }
         />

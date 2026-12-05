@@ -354,7 +354,7 @@ export interface Flight {
   is_manual: boolean;
   notes: string | null;
   seats_count?: number;
-  inventory?: { cabin: string; capacity: number; sold: number; held: number; available: number }[];
+  inventory?: FlightInventory[];
   status_events?: FlightStatusEvent[];
   created_at: string | null;
 }
@@ -401,4 +401,92 @@ export interface RegenPreview {
   to_create: string[];
   to_remove: number[];
   protected: number[];
+}
+
+/* ---------- Phase 5: inventory, holds, concurrency ---------- */
+
+export type Cabin = "first" | "business" | "premium_economy" | "economy";
+
+export interface BookingClass {
+  id: number;
+  code: string;
+  name: string;
+  cabin: Cabin;
+  sort_order: number;
+  is_active: boolean;
+  refundable: boolean;
+  created_at: string | null;
+}
+
+export interface FlightInventory {
+  id: number;
+  cabin: Cabin;
+  booking_class_id: number | null;
+  booking_class?: BookingClass | null;
+  authorized: number;
+  sold: number;
+  held: number;
+  available: number;
+  overbooking_allowed: boolean;
+  version: number;
+}
+
+export interface AvailabilityClass {
+  id: number;
+  booking_class_id: number | null;
+  cabin: Cabin;
+  code: string | null;
+  authorized: number;
+  sold: number;
+  held: number;
+  available: number;
+  overbooking_allowed: boolean;
+}
+
+export interface FlightAvailability {
+  flight_id: number;
+  classes: AvailabilityClass[];
+  seats: { available: number; held: number; sold: number; blocked: number };
+}
+
+export type HoldStatus = "active" | "confirmed" | "released" | "expired";
+
+export interface Hold {
+  id: number;
+  flight_id: number;
+  status: HoldStatus;
+  reference: string | null;
+  passenger_name: string | null;
+  contact_email: string | null;
+  expires_at: string | null;
+  confirmed_at: string | null;
+  created_at: string | null;
+  items?: HoldItem[];
+  seats?: { id: number; flight_seat_id: number }[];
+}
+
+export interface HoldItem {
+  id: number;
+  flight_inventory_id: number;
+  qty: number;
+}
+
+export interface InventoryAdjustment {
+  id: number;
+  delta: number;
+  reason: string;
+  user?: { id: number; name: string } | null;
+  created_at: string | null;
+}
+
+export type PaymentExceptionStatus = "pending" | "resolved" | "refunded";
+
+export interface PaymentException {
+  id: number;
+  hold_id: number;
+  type: string;
+  status: PaymentExceptionStatus;
+  details: Record<string, unknown> | null;
+  resolved_at: string | null;
+  created_at: string | null;
 }

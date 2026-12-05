@@ -21,6 +21,7 @@ import {
   Rows3,
   ScrollText,
   Search,
+  Tickets,
   Users,
   Wrench,
 } from "lucide-react";
@@ -92,6 +93,7 @@ const NAV: NavGroup[] = [
       { to: "/network/routes", label: "Routes", icon: RouteIcon, permission: "routes.view" },
       { to: "/network/schedules", label: "Schedules", icon: CalendarClock, permission: "schedules.manage" },
       { to: "/network/flights", label: "Flights", icon: PlaneTakeoff, permission: "flights.view" },
+      { to: "/network/booking-classes", label: "Booking classes", icon: Tickets, permission: "inventory.view" },
     ],
   },
   {
@@ -125,6 +127,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/network/routes": "Routes",
   "/network/schedules": "Schedules",
   "/network/flights": "Flights",
+  "/network/booking-classes": "Booking Classes",
 };
 
 function CollapsibleGroup({ group }: { group: NavGroup }) {

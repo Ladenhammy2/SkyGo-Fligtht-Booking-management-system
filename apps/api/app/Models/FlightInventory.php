@@ -10,8 +10,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['flight_id', 'cabin', 'capacity', 'sold', 'held'])]
+#[Fillable([
+    'flight_id', 'booking_class_id', 'cabin', 'authorized', 'sold', 'held',
+    'version', 'overbooking_allowed',
+])]
 class FlightInventory extends Model
 {
     /** @use HasFactory<FlightInventoryFactory> */
@@ -25,15 +29,29 @@ class FlightInventory extends Model
         return $this->belongsTo(Flight::class);
     }
 
+    /** @return BelongsTo<BookingClass, $this> */
+    public function bookingClass(): BelongsTo
+    {
+        return $this->belongsTo(BookingClass::class);
+    }
+
+    /** @return HasMany<InventoryAdjustment, $this> */
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(InventoryAdjustment::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
             'cabin' => CabinClass::class,
-            'capacity' => 'integer',
+            'authorized' => 'integer',
             'sold' => 'integer',
             'held' => 'integer',
             'available' => 'integer',
+            'version' => 'integer',
+            'overbooking_allowed' => 'boolean',
         ];
     }
 }

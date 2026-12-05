@@ -79,12 +79,7 @@ final class FlightPublisher
                 ->map->count();
 
             foreach ($capacities as $cabin => $capacity) {
-                $flight->inventory()->create([
-                    'cabin' => $cabin,
-                    'capacity' => $capacity,
-                    'sold' => 0,
-                    'held' => 0,
-                ]);
+                $this->allocate($flight, (string) $cabin, (int) $capacity);
             }
 
             $flight->forceFill([
@@ -102,6 +97,74 @@ final class FlightPublisher
         });
 
         return array_values(array_filter($conflicts, fn ($c) => $c['severity'] === 'warning'));
+    }
+
+    /**
+     * Per-cabin allocation across the company's booking classes: the primary
+     * class takes the whole pool, others start at zero — admins reallocate
+     * via the audited adjust endpoint.
+     */
+    private function allocate(Flight $flight, string $cabin, int $capacity): void
+    {
+        $classes = \App\Models\BookingClass::query()
+            ->withoutGlobalScopes()
+            ->where('company_id', $flight->company_id)
+            ->where('cabin', $cabin)
+            ->where('status', 'active')
+            ->orderByDesc('is_primary')
+            ->orderBy('sort_order')
+            ->get();
+
+        if ($classes->isEmpty()) {
+            $classes = collect([$this->defaultClass($flight, $cabin)]);
+        }
+
+        $first = true;
+        foreach ($classes as $bc) {
+            $flight->inventory()->create([
+                'booking_class_id' => $bc->id,
+                'cabin' => $cabin,
+                'authorized' => $first ? $capacity : 0,
+                'sold' => 0,
+                'held' => 0,
+            ]);
+            $first = false;
+        }
+    }
+
+    private function defaultClass(Flight $flight, string $cabin): \App\Models\BookingClass
+    {
+        $candidates = match ($cabin) {
+            'first' => ['F', 'F1'],
+            'business' => ['J', 'B1'],
+            'premium_economy' => ['W', 'W1'],
+            default => ['Y', 'E1'],
+        };
+
+        foreach ($candidates as $code) {
+            $existing = \App\Models\BookingClass::query()->withoutGlobalScopes()
+                ->where('company_id', $flight->company_id)
+                ->where('code', $code)
+                ->first();
+            if ($existing === null) {
+                return \App\Models\BookingClass::query()->create([
+                    'company_id' => $flight->company_id,
+                    'code' => $code,
+                    'name' => ucfirst(str_replace('_', ' ', $cabin)),
+                    'cabin' => $cabin,
+                    'sort_order' => 1,
+                    'is_primary' => true,
+                    'status' => 'active',
+                ]);
+            }
+            if ($existing->cabin->value === $cabin) {
+                return $existing;
+            }
+        }
+
+        throw ValidationException::withMessages([
+            'cabin' => ["No usable booking-class code left for cabin {$cabin} — create one first."],
+        ]);
     }
 
     private function resolveTemplate(Flight $flight): ?SeatMapTemplate

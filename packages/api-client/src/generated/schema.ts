@@ -262,6 +262,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/admin/booking-classes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.booking-classes.index"];
+    put?: never;
+    post: operations["v1.booking-classes.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/booking-classes/{bookingClass}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.booking-classes.show"];
+    put: operations["v1.booking-classes.update"];
+    post?: never;
+    delete: operations["v1.booking-classes.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/branches": {
     parameters: {
       query?: never;
@@ -722,6 +754,199 @@ export interface paths {
     get: operations["v1.health"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/inventory": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.flights.inventory"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/availability": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.flights.availability"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/holds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.flights.holds"];
+    put?: never;
+    post: operations["v1.admin.flights.holds.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/holds/{hold}/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.holds.confirm"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/holds/{hold}/release": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.holds.release"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/holds/{hold}/payment-received": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** §6 late-payment hook — re-acquire or queue payment_received_unfulfilled */
+    post: operations["v1.admin.holds.payment-received"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flight-inventory/{flightInventory}/adjust": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations["v1.admin.inventory.adjust"];
+    trace?: never;
+  };
+  "/v1/admin/flight-inventory/{flightInventory}/adjustments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.inventory.adjustments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flight-seats/{flightSeat}/toggle-block": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.flight-seats.toggle-block"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/inventory/expire-holds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.inventory.expire"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/payment-exceptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.payment-exceptions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/payment-exceptions/{paymentException}/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.payment-exceptions.resolve"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1564,6 +1789,12 @@ export interface components {
       password: string;
       password_confirmation: string;
     };
+    /** AdjustInventoryRequest */
+    AdjustInventoryRequest: {
+      delta: number;
+      reason: string;
+      overbooking?: boolean;
+    };
     /** AircraftResource */
     AircraftResource: {
       id: number;
@@ -1664,6 +1895,18 @@ export interface components {
       ip: string | null;
       created_at: string | null;
     };
+    /** BookingClassResource */
+    BookingClassResource: {
+      id: number;
+      code: string;
+      name: string;
+      /** @enum {string} */
+      cabin: "first" | "business" | "premium_economy" | "economy";
+      sort_order: number;
+      is_primary: boolean;
+      status: string;
+      created_at: string | null;
+    };
     /** BranchResource */
     BranchResource: {
       id: number;
@@ -1711,6 +1954,16 @@ export interface components {
       status: string;
       created_at: string | null;
     };
+    /** CreateHoldRequest */
+    CreateHoldRequest: {
+      lines: {
+        flight_inventory_id: number;
+        qty: number;
+      }[];
+      seat_ids?: number[];
+      reference?: string;
+      ttl_minutes?: number;
+    };
     /** CurrencyResource */
     CurrencyResource: {
       id: number;
@@ -1752,12 +2005,17 @@ export interface components {
     /** FlightInventoryResource */
     FlightInventoryResource: {
       id: number;
+      flight_id: number;
+      booking_class_id: number | null;
+      booking_class?: components["schemas"]["BookingClassResource"] | null;
       /** @enum {string} */
       cabin: "first" | "business" | "premium_economy" | "economy";
-      capacity: number;
+      authorized: number;
       sold: number;
       held: number;
       available: number | null;
+      version: number;
+      overbooking_allowed: boolean;
     };
     /** FlightResource */
     FlightResource: {
@@ -1828,6 +2086,42 @@ export interface components {
       user?: components["schemas"]["UserResource"] | null;
       created_at: string | null;
     };
+    /** HoldResource */
+    HoldResource: {
+      id: number;
+      flight_id: number;
+      reference: string | null;
+      /** @enum {string} */
+      status:
+        | "active"
+        | "releasing"
+        | "confirmed"
+        | "expired"
+        | "released"
+        | "consumed";
+      expires_at: string | null;
+      items?: {
+        flight_inventory_id: number;
+        qty: number;
+      }[];
+      seat_ids?: {
+        [key: string]: unknown;
+      };
+      user_id: number | null;
+      created_at: string | null;
+    };
+    /** InventoryAdjustmentResource */
+    InventoryAdjustmentResource: {
+      id: number;
+      flight_inventory_id: number;
+      delta: number;
+      authorized_before: number;
+      authorized_after: number;
+      overbooking_allowed: boolean;
+      reason: string;
+      user?: string | null;
+      created_at: string | null;
+    };
     /** LoginHistory */
     LoginHistory: {
       id: number;
@@ -1884,6 +2178,20 @@ export interface components {
         response: string[];
       };
       remember?: boolean;
+    };
+    /** PaymentExceptionResource */
+    PaymentExceptionResource: {
+      id: number;
+      hold_id: number | null;
+      flight_id: number | null;
+      type: string;
+      payload: unknown[] | null;
+      /** @enum {string} */
+      status: "pending" | "resolved" | "dismissed";
+      resolved_by: number | null;
+      resolved_at: string | null;
+      resolution: string | null;
+      created_at: string | null;
     };
     /** RejectApprovalRequest */
     RejectApprovalRequest: {
@@ -2049,6 +2357,17 @@ export interface components {
       elevation_ft?: number | null;
       terminals?: number | null;
       gates?: string[] | null;
+      /** @enum {string} */
+      status?: "active" | "inactive";
+    };
+    /** StoreBookingClassRequest */
+    StoreBookingClassRequest: {
+      code: string;
+      name: string;
+      /** @enum {string} */
+      cabin: "first" | "business" | "premium_economy" | "economy";
+      sort_order?: number;
+      is_primary?: boolean;
       /** @enum {string} */
       status?: "active" | "inactive";
     };
@@ -2259,6 +2578,17 @@ export interface components {
       elevation_ft?: number | null;
       terminals?: number | null;
       gates?: string[] | null;
+      /** @enum {string} */
+      status?: "active" | "inactive";
+    };
+    /** UpdateBookingClassRequest */
+    UpdateBookingClassRequest: {
+      code?: string;
+      name?: string;
+      /** @enum {string} */
+      cabin?: "first" | "business" | "premium_economy" | "economy";
+      sort_order?: number;
+      is_primary?: boolean;
       /** @enum {string} */
       status?: "active" | "inactive";
     };
@@ -3545,6 +3875,187 @@ export interface operations {
         };
         content: {
           "application/json": Record<string, never>;
+        };
+      };
+    };
+  };
+  "v1.booking-classes.index": {
+    parameters: {
+      query?: {
+        status?: string;
+        cabin?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `BookingClassResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingClassResource"][];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.booking-classes.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StoreBookingClassRequest"];
+      };
+    };
+    responses: {
+      /** @description `BookingClassResource` */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingClassResource"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.booking-classes.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The booking class ID */
+        bookingClass: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `BookingClassResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingClassResource"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.booking-classes.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The booking class ID */
+        bookingClass: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["UpdateBookingClassRequest"];
+      };
+    };
+    responses: {
+      /** @description `BookingClassResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingClassResource"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.booking-classes.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The booking class ID */
+        bookingClass: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              deleted: boolean;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "CLASS_IN_USE";
+              /** @constant */
+              message: "Class has flight allocations — deactivate it instead.";
+            };
+          };
         };
       };
     };
@@ -5200,6 +5711,460 @@ export interface operations {
           "application/json": string;
         };
       };
+    };
+  };
+  "v1.admin.flights.inventory": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Array of `FlightInventoryResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["FlightInventoryResource"] &
+              Record<string, never>)[];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.flights.availability": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              flight_id: number;
+              classes: unknown[];
+              seats: {
+                available: number;
+                held: number;
+                sold: number;
+                blocked: number;
+              };
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.flights.holds": {
+    parameters: {
+      query?: {
+        status?: string;
+      };
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `HoldResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["HoldResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.flights.holds.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateHoldRequest"];
+      };
+    };
+    responses: {
+      /** @description `HoldResource` */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["HoldResource"] & Record<string, never>;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.holds.confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The hold ID */
+        hold: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `HoldResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["HoldResource"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.holds.release": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The hold ID */
+        hold: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `HoldResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["HoldResource"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.holds.payment-received": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The hold ID */
+        hold: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.inventory.adjust": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight inventory ID */
+        flightInventory: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdjustInventoryRequest"];
+      };
+    };
+    responses: {
+      /** @description `FlightInventoryResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FlightInventoryResource"] &
+              Record<string, never>;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.inventory.adjustments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight inventory ID */
+        flightInventory: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Array of `InventoryAdjustmentResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["InventoryAdjustmentResource"] &
+              Record<string, never>)[];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.flight-seats.toggle-block": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight seat ID */
+        flightSeat: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `FlightSeatResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FlightSeatResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      /** @description An error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example Seat cannot be toggled in its current state.
+             */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.admin.inventory.expire": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data:
+              | {
+                  claimed: number;
+                  expired: number;
+                  worker: string;
+                }
+              | {
+                  /** @constant */
+                  claimed: 0;
+                  /** @constant */
+                  expired: 0;
+                  worker: string;
+                };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.payment-exceptions": {
+    parameters: {
+      query?: {
+        status?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `PaymentExceptionResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaymentExceptionResource"][];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.payment-exceptions.resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The payment exception ID */
+        paymentException: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          resolution: string;
+          /** @enum {string} */
+          status?: "resolved" | "dismissed";
+        };
+      };
+    };
+    responses: {
+      /** @description `PaymentExceptionResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaymentExceptionResource"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
     };
   };
   "v1.me": {

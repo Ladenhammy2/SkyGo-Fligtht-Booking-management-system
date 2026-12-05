@@ -20,8 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Route extends Model
 {
     use Auditable;
-
     use BelongsToCompany;
+
     /** @use HasFactory<RouteFactory> */
     use HasFactory;
 

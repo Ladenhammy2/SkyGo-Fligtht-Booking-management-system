@@ -60,7 +60,7 @@ class RolePermissionSeeder extends Seeder
             'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel',
             'refunds.view', 'refunds.process',
             'ancillaries.view', 'ancillaries.sell',
-            'inventory.view', 'flights.view',
+            'inventory.view', 'inventory.manage', 'flights.view',
             'opsboard.view', 'disruptions.manage', 'manifests.view',
             'fleet.view', 'fleet.manage', 'seatmaps.manage',
             'routes.view', 'routes.manage', 'schedules.manage', 'flights.manage',

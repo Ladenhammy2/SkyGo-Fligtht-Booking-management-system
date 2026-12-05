@@ -11,10 +11,11 @@ class CountryFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
-        $iso3 = strtoupper(fake()->unique()->lexify('???'));
+        $iso2 = strtoupper(fake()->unique()->lexify('??'));
+        $iso3 = $iso2.strtoupper(fake()->lexify('?'));
 
         return [
-            'iso2' => substr($iso3, 0, 2),
+            'iso2' => $iso2,
             'iso3' => $iso3,
             'name' => fake()->unique()->country(),
             'phone_code' => '+'.fake()->numberBetween(1, 999),

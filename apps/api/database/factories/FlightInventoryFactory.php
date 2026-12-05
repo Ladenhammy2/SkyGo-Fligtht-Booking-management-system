@@ -2,14 +2,11 @@
 
 namespace Database\Factories;
 
-use App\Domain\Fleet\Enums\CabinClass;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * @extends Factory<FlightInventory>
- */
+/** @extends Factory<FlightInventory> */
 class FlightInventoryFactory extends Factory
 {
     protected $model = FlightInventory::class;
@@ -18,10 +15,12 @@ class FlightInventoryFactory extends Factory
     {
         return [
             'flight_id' => Flight::factory(),
-            'cabin' => CabinClass::Economy,
-            'capacity' => 150,
+            'booking_class_id' => null,
+            'cabin' => 'economy',
+            'authorized' => $this->faker->numberBetween(10, 180),
             'sold' => 0,
             'held' => 0,
+            'overbooking_allowed' => false,
         ];
     }
 }

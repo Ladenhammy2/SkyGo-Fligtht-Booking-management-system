@@ -145,7 +145,7 @@ typed client now replaces the Phase-0 stub).
 - **Gate**: multi-tz UTC tests, overnight arrivals, idempotent generation,
   each conflict type, publish prerequisites.
 
-## Phase 5 — Inventory, holds, concurrency ⚠️ HARD GATE  *(`phase-05-inventory`)*
+## Phase 5 — Inventory, holds, concurrency ⚠️ HARD GATE  *(`phase-05-inventory`)* ✅ DONE
 
 - booking_classes per cabin; per-flight allocations (bulk from template);
   seat blocking; audited `authorized` adjustments (overbooking off default).

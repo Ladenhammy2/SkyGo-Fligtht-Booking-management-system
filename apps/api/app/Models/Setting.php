@@ -34,19 +34,21 @@ class Setting extends Model
     /** Company value wins over the global default. */
     public static function get(string $key, mixed $default = null, ?int $companyId = null): mixed
     {
+        // Plain scalar map — the cache store runs with
+        // `serializable_classes=false` (no objects may be unserialized).
+        /** @var array<string, mixed> $rows */
         $rows = Cache::remember(
             "settings.{$companyId}.{$key}",
             60,
             fn () => static::query()
                 ->forScope($companyId)
                 ->where('key', $key)
-                ->get(['company_id', 'value'])
+                ->pluck('value', 'company_id')
+                ->all()
         );
 
-        $hit = $rows->firstWhere('company_id', $companyId)
-            ?? $rows->firstWhere('company_id', null);
-
-        return $hit->value ?? $default;
+        // pluck indexes NULL company_id under the '' key
+        return $rows[$companyId ?? ''] ?? $rows[''] ?? $default;
     }
 
     public static function put(string $key, mixed $value, ?int $companyId = null): static
