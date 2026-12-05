@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\AuthenticateViaSanctumOrWeb;
+use App\Http\Middleware\ResolveCompanyContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -10,6 +12,8 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Middleware\RoleMiddleware;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -24,6 +28,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(AssignRequestId::class);
         // Sanctum SPA cookie auth for /api/* (stateful domains via env).
         $middleware->statefulApi();
+        // CompanyContext must exist before any scoped query runs.
+        $middleware->api(append: [ResolveCompanyContext::class]);
+        // Fortify's protected routes (2FA, passkeys) accept bearer tokens
+        // AND the session the login flow establishes.
+        $middleware->alias([
+            'fortify.auth' => AuthenticateViaSanctumOrWeb::class,
+            'permission' => PermissionMiddleware::class,
+            'role' => RoleMiddleware::class,
+        ]);
+        // Bearer-token API clients carry no CSRF cookie; Fortify's own
+        // routes sit under the `web` group, so exempt the /api/* surface.
+        $middleware->validateCsrfTokens(except: ['api/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -3,6 +3,8 @@ includes:
 
 parameters:
     level: 8
+    # Parse casts() method bodies — models use enum + datetime casts.
+    parseModelCastsMethod: true
     paths:
         - app/
         - config/

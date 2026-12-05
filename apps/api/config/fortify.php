@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ResolveCompanyContext;
 use Laravel\Fortify\Features;
 
 return [
@@ -86,7 +87,7 @@ return [
     |
     */
 
-    'prefix' => '',
+    'prefix' => 'api/v1',
 
     'domain' => null,
 
@@ -101,7 +102,13 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    // `web` keeps sessions alive for the 2FA-challenge handshake;
+    // ResolveCompanyContext makes tenancy available to registration.
+    'middleware' => ['web', ResolveCompanyContext::class],
+
+    // Fortify's *protected* routes authenticate through this alias —
+    // bearer token first, then web session (see AuthenticateViaSanctumOrWeb).
+    'auth_middleware' => 'fortify.auth',
 
     /*
     |--------------------------------------------------------------------------
@@ -131,7 +138,7 @@ return [
     |
     */
 
-    'views' => true,
+    'views' => false,
 
     /*
     |--------------------------------------------------------------------------

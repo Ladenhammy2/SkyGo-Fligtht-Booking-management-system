@@ -2,42 +2,46 @@
 
 namespace App\Actions\Fortify;
 
+use App\Domain\Identity\Enums\UserStatus;
+use App\Domain\Identity\Enums\UserType;
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
+use App\Support\Tenancy\CompanyContext;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
+/**
+ * Public registration = customer accounts only. Staff users are created
+ * exclusively through the invite flow (StaffInviteController).
+ */
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules;
 
     /**
-     * Validate and create a newly registered user.
-     *
      * @param  array<string, string>  $input
-     *
-     * @throws ValidationException
      */
     public function create(array $input): User
     {
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
             'email' => [
-                'required',
-                'string',
-                'email',
-                'max:255',
+                'required', 'string', 'email', 'max:255',
                 Rule::unique(User::class),
             ],
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return User::create([
+        /** @var User */
+        return User::query()->create([
             'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => Hash::make($input['password']),
+            'email' => Str::lower($input['email']),
+            'password' => $input['password'],
+            'type' => UserType::Customer,
+            'status' => UserStatus::Active,
+            'company_id' => app(CompanyContext::class)->companyId(),
+            'password_changed_at' => now(),
         ]);
     }
 }

@@ -42,6 +42,9 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        // NOTE: do NOT give `sanctum` a `provider` — spatie would then
+        // resolve the active guard as `sanctum` and look for roles with
+        // guard_name='sanctum', while all seeded roles use 'web'.
     ],
 
     /*

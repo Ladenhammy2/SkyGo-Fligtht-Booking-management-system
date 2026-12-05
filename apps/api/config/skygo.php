@@ -9,11 +9,28 @@
 return [
     'brand' => 'SkyGo',
 
+    // Company that owns customer-facing activity when a request carries no
+    // company context (guests + customers). Seeded in Phase 1.
+    'default_company_code' => env('SKYGO_DEFAULT_COMPANY', 'SKYGO'),
+
+    'urls' => [
+        'admin' => env('SKYGO_ADMIN_URL', 'http://localhost:5173'),
+        'web' => env('SKYGO_WEB_URL', 'http://localhost:3000'),
+    ],
+
     'defaults' => [
         'currency' => env('SKYGO_DEFAULT_CURRENCY', 'USD'),
         'currency_precision' => (int) env('SKYGO_CURRENCY_PRECISION', 2),
         'timezone' => env('SKYGO_TIMEZONE', 'Africa/Juba'),
         'date_format' => env('SKYGO_DATE_FORMAT', 'd M Y'),
+    ],
+
+    'auth' => [
+        // Progressive lockout: N failed password attempts → timed lock.
+        'max_attempts' => (int) env('SKYGO_AUTH_MAX_ATTEMPTS', 5),
+        'lock_minutes' => (int) env('SKYGO_AUTH_LOCK_MINUTES', 15),
+        // Initial super-admin password for DatabaseSeeder (rotated on first login).
+        'seed_admin_password' => env('SKYGO_SEED_ADMIN_PASSWORD', 'ChangeMe!2026'),
     ],
 
     'booking' => [
