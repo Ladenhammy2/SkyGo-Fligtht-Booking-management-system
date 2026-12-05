@@ -47,3 +47,6 @@ Thumbs.db
 # OpenAPI artifacts — schema.ts IS committed (CI regenerates + diffs)
 apps/api/public/openapi.json
 openapi.json
+
+# Windows NUL device leaks into real file under Git Bash redirects
+NUL
