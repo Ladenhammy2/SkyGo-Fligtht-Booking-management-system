@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Domain\Identity\Events\ApprovalApproved;
+use App\Domain\Notifications\Contracts\SmsGateway;
+use App\Domain\Notifications\Services\LogSms;
+use App\Domain\Payments\Listeners\ApplyOfflinePaymentApproval;
 use App\Domain\Pricing\Listeners\ApplyPricingApproval;
 use App\Models\User;
 use App\Support\Tenancy\CompanyContext;
@@ -16,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Fresh instance per HTTP request / queue job.
         $this->app->scoped(CompanyContext::class);
+        $this->app->bind(SmsGateway::class, LogSms::class);
     }
 
     public function boot(): void
@@ -25,5 +29,6 @@ class AppServiceProvider extends ServiceProvider
 
         // maker-checker: pricing payloads execute on approval
         Event::listen(ApprovalApproved::class, ApplyPricingApproval::class);
+        Event::listen(ApprovalApproved::class, ApplyOfflinePaymentApproval::class);
     }
 }

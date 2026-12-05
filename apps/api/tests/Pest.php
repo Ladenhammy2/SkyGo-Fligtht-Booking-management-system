@@ -16,6 +16,8 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
 
+require_once __DIR__.'/Support/booking_fixtures.php';
+
 pest()->extend(TestCase::class)->in('Unit');
 
 /*

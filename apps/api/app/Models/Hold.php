@@ -22,8 +22,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Hold extends Model
 {
     use Auditable;
-
     use BelongsToCompany;
+
     /** @use HasFactory<HoldFactory> */
     use HasFactory;
 

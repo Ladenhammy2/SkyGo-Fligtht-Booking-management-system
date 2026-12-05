@@ -23,5 +23,6 @@ class DatabaseSeeder extends Seeder
         $this->call(NetworkSeeder::class);
         $this->call(BookingClassSeeder::class);
         $this->call(PricingSeeder::class);
+        $this->call(NotificationTemplateSeeder::class);
     }
 }

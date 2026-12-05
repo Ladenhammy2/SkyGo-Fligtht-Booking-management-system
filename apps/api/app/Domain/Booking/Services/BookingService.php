@@ -18,6 +18,7 @@ use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
 use App\Models\Hold;
+use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -384,6 +385,45 @@ class BookingService
         return DB::transaction(function () use ($booking, $method): Booking {
             $booking->update(['payment_method' => $method, 'payment_status' => PaymentStatus::Pending]);
             $this->transition($booking, BookingStatus::PaymentPending, $booking->user);
+
+            return $booking->refresh()->load(['segments.flight.route.origin', 'segments.flight.route.destination', 'passengers', 'ancillaries', 'segments.hold']);
+        });
+    }
+
+    /**
+     * Settlement received → confirmed. Consumes each segment's hold via
+     * the §6 inventory hook (re-acquires lapsed holds); a hold that
+     * can't be fulfilled is queued for admin without blocking the rest.
+     */
+    public function markPaid(Booking $booking, ?Payment $payment = null): Booking
+    {
+        abort_if($booking->status === BookingStatus::Confirmed, 422, 'Already confirmed.');
+
+        return DB::transaction(function () use ($booking, $payment): Booking {
+            $queued = [];
+            foreach ($booking->segments()->whereNotNull('hold_id')->with('hold')->get() as $seg) {
+                if ($seg->hold === null) {
+                    continue;
+                }
+                if (! $this->inventory->onPaymentReceived($seg->hold)) {
+                    $queued[] = $seg->hold_id;
+                }
+            }
+
+            $booking->update([
+                'payment_status' => PaymentStatus::Paid,
+                'hold_expires_at' => null,
+            ]);
+            $this->transition($booking, BookingStatus::Confirmed, $booking->user,
+                $payment !== null ? 'payment '.$payment->reference : null);
+            if ($queued !== []) {
+                BookingStatusEvent::query()->create([
+                    'booking_id' => $booking->id,
+                    'from_status' => BookingStatus::PaymentPending->value,
+                    'to_status' => BookingStatus::Confirmed->value,
+                    'reason' => 'holds queued for manual fulfilment: '.implode(',', $queued),
+                ]);
+            }
 
             return $booking->refresh()->load(['segments.flight.route.origin', 'segments.flight.route.destination', 'passengers', 'ancillaries', 'segments.hold']);
         });

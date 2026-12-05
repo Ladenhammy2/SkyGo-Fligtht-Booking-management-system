@@ -111,6 +111,17 @@ const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Finance",
+    icon: CircleDollarSign,
+    collapsible: true,
+    items: [
+      { to: "/finance/payments", label: "Payments", icon: CircleDollarSign, permission: "payments.view" },
+      { to: "/finance/reconciliation", label: "Reconciliation", icon: ClipboardCheck, permission: "reconciliation.manage" },
+      { to: "/finance/fraud", label: "Fraud queue", icon: KeyRound, permission: "payments.view" },
+      { to: "/finance/templates", label: "Notifications", icon: ScrollText, permission: "notifications.manage" },
+    ],
+  },
+  {
     label: "Governance",
     icon: ClipboardCheck,
     collapsible: true,

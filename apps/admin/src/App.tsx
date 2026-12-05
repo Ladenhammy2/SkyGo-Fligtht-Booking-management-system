@@ -31,6 +31,10 @@ import RoutesPage from "@/pages/network/RoutesPage";
 import SchedulesPage from "@/pages/network/SchedulesPage";
 import BookingClassesPage from "@/pages/network/BookingClassesPage";
 import AncillariesPage from "@/pages/pricing/AncillariesPage";
+import PaymentsPage from "@/pages/finance/PaymentsPage";
+import ReconciliationPage from "@/pages/finance/ReconciliationPage";
+import FraudPage from "@/pages/finance/FraudPage";
+import NotificationTemplatesPage from "@/pages/finance/NotificationTemplatesPage";
 import DiscountsPage from "@/pages/pricing/DiscountsPage";
 import FareFamiliesPage from "@/pages/pricing/FareFamiliesPage";
 import FaresPage from "@/pages/pricing/FaresPage";
@@ -302,6 +306,38 @@ export default function App() {
           element={
             <RequirePermission permission="ancillaries.view">
               <AncillariesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="finance/payments"
+          element={
+            <RequirePermission permission="payments.view">
+              <PaymentsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="finance/reconciliation"
+          element={
+            <RequirePermission permission="reconciliation.manage">
+              <ReconciliationPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="finance/fraud"
+          element={
+            <RequirePermission permission="payments.view">
+              <FraudPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="finance/templates"
+          element={
+            <RequirePermission permission="notifications.manage">
+              <NotificationTemplatesPage />
             </RequirePermission>
           }
         />

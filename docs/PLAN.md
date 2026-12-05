@@ -265,6 +265,22 @@ typed client now replaces the Phase-0 stub).
 - **Gate**: signature/dup/out-of-order/late-payment tests; crash-mid-
   issuance convergence; exactly-one-ticket-per-pax retry; PAN-scan test on
   logs/responses. **Run pack prompt D3 after.**
+  ✅ DONE — `PaymentProvider` + `PaymentRegistry` (offline, fake+sim,
+  momo/hosted-card scaffolds); webhook: verify→raw store→unique
+  `(provider,event_id)`→200-fast→queued process→provider status-query
+  confirm; `markPaid` conditional-flip gate → §6 `onPaymentReceived`
+  (holds consumed/confirmed) → `TicketNumberAllocator` + coupons per
+  segment → async PDFs (dompdf) → notification outbox (`NotificationLog`,
+  Mailpit/`SmsGateway` iface+fake, admin templates page) → ledger
+  double-entry (`postPaymentReceived`/`postRefund`) → daily
+  `reconciliation:run` + mismatch page + fraud queue; offline captures
+  maker-checker over `payments.offline_threshold_minor` (branch-stamped).
+  `PaymentsTest` 12/12 (sig/dup/out-of-order/late/crash-convergence/
+  one-ticket-per-pax/PAN-scan/recon/fraud); e2e `payments.spec.ts` 4/4.
+  Admin: Payments / Reconciliation / Fraud queue / Notification templates
+  pages. D3 audit landed (`docs/perf/d3-payments-audit.md`): fixed
+  `initiate` check-then-insert race (losers-read), sim-poll throttle
+  self-429 (800ms→2.5s), `/book?pnr&token` return view + async-doc poll.
 
 ## Phase 10 — Manage booking, changes, refunds  *(`phase-10-servicing`)*
 

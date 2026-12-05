@@ -63,6 +63,24 @@ class Booking extends Model
         return $this->hasMany(BookingStatusEvent::class);
     }
 
+    /** @return HasMany<Ticket, $this> */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
+    /** @return HasMany<Payment, $this> */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /** @return HasMany<Document, $this> */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
     /** @return HasManyThrough<Hold, BookingSegment, $this> */
     public function holds(): HasManyThrough
     {

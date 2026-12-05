@@ -55,7 +55,7 @@ test.describe("checkout", () => {
     // step 3 — payment method (none pre-selected)
     await expect(
       page.getByRole("heading", { name: "Payment", exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
     await page.getByText("Pay at airport").click();
     await page.getByRole("button", { name: /Confirm — / }).click();
 

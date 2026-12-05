@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Seeders;
+
+use App\Models\NotificationTemplate;
+use Illuminate\Database\Seeder;
+
+/** Global default notification templates (company_id null). */
+class NotificationTemplateSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $rows = [
+            ['booking_confirmed', 'email',
+                'Your SkyGo booking {{pnr}} is confirmed',
+                "Hello,\n\nYour booking {{pnr}} is confirmed and ticketed.\nTotal paid: {{total}}.\n\nYou can retrieve your itinerary and e-ticket any time with your PNR.\n\n— SkyGo Airways"],
+            ['booking_confirmed', 'sms',
+                null,
+                'SkyGo: booking {{pnr}} confirmed & ticketed. Total {{total}}.'],
+            ['payment_receipt', 'email',
+                'Payment received for {{pnr}}',
+                "We received your payment of {{total}} for booking {{pnr}}.\nYour receipt is attached to your booking documents.\n\n— SkyGo Airways"],
+            ['payment_refunded', 'email',
+                'Refund issued for {{pnr}}',
+                "A refund was issued against booking {{pnr}} (payment {{ref}}).\n\n— SkyGo Airways"],
+            ['hold_expiring', 'email',
+                'Your seat hold {{pnr}} expires soon',
+                "Your seats on booking {{pnr}} are held for a limited time — complete payment before the countdown ends.\n\n— SkyGo Airways"],
+        ];
+
+        foreach ($rows as [$key, $channel, $subject, $body]) {
+            NotificationTemplate::query()->withoutGlobalScopes()->firstOrCreate(
+                ['company_id' => null, 'key' => $key, 'channel' => $channel, 'locale' => 'en'],
+                ['subject' => $subject, 'body' => $body, 'active' => true],
+            );
+        }
+    }
+}

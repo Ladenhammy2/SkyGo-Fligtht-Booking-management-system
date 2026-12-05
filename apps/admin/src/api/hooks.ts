@@ -10,11 +10,15 @@ import type {
   FlightInventory,
   FlightSeat,
   FlightStatus,
+  FraudReview,
   GenerateResult,
   Hold,
   InventoryAdjustment,
+  NotificationTemplate,
   Paginated,
+  Payment,
   PaymentException,
+  ReconciliationRun,
   RegenPreview,
   Role,
   SeatMapSeat,
@@ -42,7 +46,8 @@ export interface ListParams {
 export function useUsers(params: ListParams, enabled = true) {
   return useQuery({
     queryKey: ["users", params],
-    queryFn: () => api.get<Paginated<User>>("/users", params as Record<string, string>),
+    queryFn: () =>
+      api.get<Paginated<User>>("/users", params as Record<string, string>),
     enabled,
   });
 }
@@ -50,8 +55,12 @@ export function useUsers(params: ListParams, enabled = true) {
 export function useUpdateUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: number } & Partial<Pick<User, "name" | "phone" | "status" | "branch_id" | "locale">>) =>
-      api.patch<User>(`/users/${String(id)}`, body),
+    mutationFn: ({
+      id,
+      ...body
+    }: { id: number } & Partial<
+      Pick<User, "name" | "phone" | "status" | "branch_id" | "locale">
+    >) => api.patch<User>(`/users/${String(id)}`, body),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["users"] }),
   });
 }
@@ -98,7 +107,11 @@ export function useUpdateRolePermissions() {
 export function useStaffInvites(params: ListParams = {}, enabled = true) {
   return useQuery({
     queryKey: ["staff-invites", params],
-    queryFn: () => api.get<Paginated<StaffInvite>>("/staff-invites", params as Record<string, string>),
+    queryFn: () =>
+      api.get<Paginated<StaffInvite>>(
+        "/staff-invites",
+        params as Record<string, string>,
+      ),
     enabled,
   });
 }
@@ -106,8 +119,15 @@ export function useStaffInvites(params: ListParams = {}, enabled = true) {
 export function useCreateInvite() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { email: string; role: string; branch_id?: number | null }) =>
-      api.post<{ invite: StaffInvite; invite_url: string } | StaffInvite>("/staff-invites", body),
+    mutationFn: (body: {
+      email: string;
+      role: string;
+      branch_id?: number | null;
+    }) =>
+      api.post<{ invite: StaffInvite; invite_url: string } | StaffInvite>(
+        "/staff-invites",
+        body,
+      ),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["staff-invites"] }),
   });
 }
@@ -123,7 +143,11 @@ export function useRevokeInvite() {
 export function useAuditLogs(params: ListParams, enabled = true) {
   return useQuery({
     queryKey: ["audit-logs", params],
-    queryFn: () => api.get<Paginated<AuditLog>>("/audit-logs", params as Record<string, string>),
+    queryFn: () =>
+      api.get<Paginated<AuditLog>>(
+        "/audit-logs",
+        params as Record<string, string>,
+      ),
     enabled,
   });
 }
@@ -131,7 +155,11 @@ export function useAuditLogs(params: ListParams, enabled = true) {
 export function useApprovals(params: ListParams, enabled = true) {
   return useQuery({
     queryKey: ["approvals", params],
-    queryFn: () => api.get<Paginated<ApprovalRequest>>("/approvals", params as Record<string, string>),
+    queryFn: () =>
+      api.get<Paginated<ApprovalRequest>>(
+        "/approvals",
+        params as Record<string, string>,
+      ),
     enabled,
   });
 }
@@ -147,7 +175,11 @@ export function useApprovalAction() {
       id: number;
       action: "approve" | "reject" | "cancel";
       reason?: string;
-    }) => api.post<ApprovalRequest>(`/approvals/${String(id)}/${action}`, reason ? { reason } : {}),
+    }) =>
+      api.post<ApprovalRequest>(
+        `/approvals/${String(id)}/${action}`,
+        reason ? { reason } : {},
+      ),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["approvals"] }),
   });
 }
@@ -188,7 +220,11 @@ export interface CrudListParams {
   [key: string]: string | number | boolean | undefined;
 }
 
-export function useResourceList<T>(resource: string, params: CrudListParams, enabled = true) {
+export function useResourceList<T>(
+  resource: string,
+  params: CrudListParams,
+  enabled = true,
+) {
   return useQuery({
     queryKey: [resource, params],
     queryFn: () => api.get<Paginated<T>>(resource, params),
@@ -232,8 +268,10 @@ export function useUploadMedia() {
       const tenant = getTenantSelection();
       const headers: Record<string, string> = { Accept: "application/json" };
       if (token) headers.Authorization = `Bearer ${token}`;
-      if (tenant.company_id !== null) headers["X-Company-Id"] = String(tenant.company_id);
-      if (tenant.branch_id !== null) headers["X-Branch-Id"] = String(tenant.branch_id);
+      if (tenant.company_id !== null)
+        headers["X-Company-Id"] = String(tenant.company_id);
+      if (tenant.branch_id !== null)
+        headers["X-Branch-Id"] = String(tenant.branch_id);
 
       const res = await fetch("/api/v1/admin/media", {
         method: "POST",
@@ -241,11 +279,20 @@ export function useUploadMedia() {
         credentials: "include",
         body: form,
       });
-      const json = (await res.json()) as
-        | { data?: MediaFile; error?: { message?: string; details?: { fields?: Record<string, string[]> } } }
-        | null;
+      const json = (await res.json()) as {
+        data?: MediaFile;
+        error?: {
+          message?: string;
+          details?: { fields?: Record<string, string[]> };
+        };
+      } | null;
       if (!res.ok || !json?.data) {
-        throw new ApiError(res.status, "upload_failed", json?.error?.message ?? "Upload failed.", json?.error?.details?.fields);
+        throw new ApiError(
+          res.status,
+          "upload_failed",
+          json?.error?.message ?? "Upload failed.",
+          json?.error?.details?.fields,
+        );
       }
       void qc.invalidateQueries({ queryKey: ["/admin/media"] });
       return json.data;
@@ -257,16 +304,26 @@ export function useUploadMedia() {
 export function useCloneTemplate() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post<SeatMapTemplate>(`/admin/seat-map-templates/${String(id)}/clone`, {}),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates"] }),
+    mutationFn: (id: number) =>
+      api.post<SeatMapTemplate>(
+        `/admin/seat-map-templates/${String(id)}/clone`,
+        {},
+      ),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates"] }),
   });
 }
 
 export function useActivateTemplate() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post<SeatMapTemplate>(`/admin/seat-map-templates/${String(id)}/activate`, {}),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates"] }),
+    mutationFn: (id: number) =>
+      api.post<SeatMapTemplate>(
+        `/admin/seat-map-templates/${String(id)}/activate`,
+        {},
+      ),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates"] }),
   });
 }
 
@@ -274,10 +331,15 @@ export function useSaveTemplateSeats(id: number | undefined) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (seats: SeatMapSeat[]) =>
-      api.put<SeatMapTemplate>(`/admin/seat-map-templates/${String(id)}/seats`, { seats }),
+      api.put<SeatMapTemplate>(
+        `/admin/seat-map-templates/${String(id)}/seats`,
+        { seats },
+      ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates"] });
-      void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates", id] });
+      void qc.invalidateQueries({
+        queryKey: ["/admin/seat-map-templates", id],
+      });
     },
   });
 }
@@ -287,7 +349,10 @@ export function useGenerateFlights(scheduleId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { horizon_days?: number; from?: string; to?: string }) =>
-      api.post<GenerateResult>(`/admin/schedules/${String(scheduleId)}/generate`, body),
+      api.post<GenerateResult>(
+        `/admin/schedules/${String(scheduleId)}/generate`,
+        body,
+      ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["/admin/schedules"] });
       void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
@@ -298,7 +363,10 @@ export function useGenerateFlights(scheduleId: number) {
 export function usePreviewRegenerate(scheduleId: number) {
   return useMutation({
     mutationFn: () =>
-      api.post<RegenPreview>(`/admin/schedules/${String(scheduleId)}/preview-regenerate`, {}),
+      api.post<RegenPreview>(
+        `/admin/schedules/${String(scheduleId)}/preview-regenerate`,
+        {},
+      ),
   });
 }
 
@@ -306,7 +374,10 @@ export function useRegenerateSchedule(scheduleId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () =>
-      api.post<GenerateResult>(`/admin/schedules/${String(scheduleId)}/regenerate`, {}),
+      api.post<GenerateResult>(
+        `/admin/schedules/${String(scheduleId)}/regenerate`,
+        {},
+      ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["/admin/schedules"] });
       void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
@@ -319,7 +390,8 @@ export function useGenerateAll() {
   return useMutation({
     mutationFn: (body: { horizon_days?: number }) =>
       api.post<GenerateResult>(`/admin/flights/generate`, body),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["/admin/flights"] }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ["/admin/flights"] }),
   });
 }
 
@@ -353,7 +425,9 @@ export function useFlightAvailability(flightId: number) {
   return useQuery({
     queryKey: ["/admin/flights", flightId, "availability"],
     queryFn: () =>
-      api.get<FlightAvailability>(`/admin/flights/${String(flightId)}/availability`),
+      api.get<FlightAvailability>(
+        `/admin/flights/${String(flightId)}/availability`,
+      ),
   });
 }
 
@@ -361,7 +435,8 @@ export function useFlightHolds(flightId: number) {
   return useQuery({
     queryKey: ["/admin/flights", flightId, "holds"],
     queryFn: () =>
-      api.get<Paginated<Hold>>(`/admin/flights/${String(flightId)}/holds`)
+      api
+        .get<Paginated<Hold>>(`/admin/flights/${String(flightId)}/holds`)
         .then((r) => r.data),
   });
 }
@@ -394,7 +469,9 @@ export function usePaymentReceived() {
   return useMutation({
     mutationFn: (holdId: number) =>
       api.post<{ fulfilled: boolean; status: string }>(
-        `/admin/holds/${String(holdId)}/payment-received`, {}),
+        `/admin/holds/${String(holdId)}/payment-received`,
+        {},
+      ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
       void qc.invalidateQueries({ queryKey: ["/admin/payment-exceptions"] });
@@ -405,9 +482,15 @@ export function usePaymentReceived() {
 export function useAdjustInventory(inventoryId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { delta: number; reason: string; overbooking?: boolean }) =>
+    mutationFn: (body: {
+      delta: number;
+      reason: string;
+      overbooking?: boolean;
+    }) =>
       api.patch<FlightInventory>(
-        `/admin/flight-inventory/${String(inventoryId)}/adjust`, body),
+        `/admin/flight-inventory/${String(inventoryId)}/adjust`,
+        body,
+      ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
     },
@@ -419,7 +502,8 @@ export function useInventoryAdjustments(inventoryId: number | null) {
     queryKey: ["/admin/flight-inventory", inventoryId, "adjustments"],
     queryFn: () =>
       api.get<InventoryAdjustment[]>(
-        `/admin/flight-inventory/${String(inventoryId ?? 0)}/adjustments`),
+        `/admin/flight-inventory/${String(inventoryId ?? 0)}/adjustments`,
+      ),
     enabled: inventoryId !== null,
   });
 }
@@ -428,10 +512,17 @@ export function useToggleSeatBlock(flightId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (seatId: number) =>
-      api.post<FlightSeat>(`/admin/flight-seats/${String(seatId)}/toggle-block`, {}),
+      api.post<FlightSeat>(
+        `/admin/flight-seats/${String(seatId)}/toggle-block`,
+        {},
+      ),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["/admin/flights", flightId, "seats"] });
-      void qc.invalidateQueries({ queryKey: ["/admin/flights", flightId, "availability"] });
+      void qc.invalidateQueries({
+        queryKey: ["/admin/flights", flightId, "seats"],
+      });
+      void qc.invalidateQueries({
+        queryKey: ["/admin/flights", flightId, "availability"],
+      });
     },
   });
 }
@@ -440,7 +531,8 @@ export function usePaymentExceptions() {
   return useQuery({
     queryKey: ["/admin/payment-exceptions"],
     queryFn: () =>
-      api.get<Paginated<PaymentException>>("/admin/payment-exceptions")
+      api
+        .get<Paginated<PaymentException>>("/admin/payment-exceptions")
         .then((r) => r.data),
   });
 }
@@ -455,5 +547,123 @@ export function useBulkFares() {
       void qc.invalidateQueries({ queryKey: ["/admin/fares"] });
       void qc.invalidateQueries({ queryKey: ["/admin/approvals"] });
     },
+  });
+}
+
+// --- Phase 9: payments / finance / notifications ------------------------------
+
+export function usePayments(
+  params: ListParams & { provider?: string; q?: string },
+) {
+  return useQuery({
+    queryKey: ["/admin/payments", params],
+    queryFn: () =>
+      api.get<Paginated<Payment>>(
+        "/admin/payments",
+        params as Record<string, string>,
+      ),
+  });
+}
+
+export function usePayment(id: number | null) {
+  return useQuery({
+    queryKey: ["/admin/payments", id],
+    queryFn: () =>
+      api.get<{ data: Payment }>(`/admin/payments/${String(id)}`).then((r) => r.data),
+    enabled: id !== null,
+  });
+}
+
+export function useCaptureOffline() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { booking_id: number; note?: string }) =>
+      api.post<unknown>(`/admin/bookings/${String(v.booking_id)}/payments/offline`, {
+        note: v.note,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/payments"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/bookings"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/approvals"] });
+    },
+  });
+}
+
+export function useRefundPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; reason?: string }) =>
+      api.post<unknown>(`/admin/payments/${String(v.id)}/refund`, { reason: v.reason }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ["/admin/payments"] }),
+  });
+}
+
+export function useFraudQueue(status = "open", page = 1) {
+  return useQuery({
+    queryKey: ["/admin/fraud", status, page],
+    queryFn: () =>
+      api.get<Paginated<FraudReview>>("/admin/fraud", {
+        status,
+        page: String(page),
+        per_page: "25",
+      }),
+  });
+}
+
+export function useResolveFraud() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; decision: "cleared" | "confirmed" }) =>
+      api.post<unknown>(`/admin/fraud/${String(v.id)}/resolve`, {
+        decision: v.decision,
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["/admin/fraud"] }),
+  });
+}
+
+export function useReconRuns(page = 1) {
+  return useQuery({
+    queryKey: ["/admin/reconciliation", page],
+    queryFn: () =>
+      api.get<Paginated<ReconciliationRun>>("/admin/reconciliation", {
+        page: String(page),
+        per_page: "25",
+      }),
+  });
+}
+
+export function useRunRecon() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (day?: string) =>
+      api.post<unknown>("/admin/reconciliation/run", day ? { day } : {}),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ["/admin/reconciliation"] }),
+  });
+}
+
+export function useNotificationTemplates(page = 1) {
+  return useQuery({
+    queryKey: ["/admin/notification-templates", page],
+    queryFn: () =>
+      api.get<Paginated<NotificationTemplate>>(
+        "/admin/notification-templates",
+        { page: String(page), per_page: "25" },
+      ),
+  });
+}
+
+export function useSaveTemplate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: Partial<NotificationTemplate> & { id?: number }) =>
+      v.id
+        ? api.patch<unknown>(`/admin/notification-templates/${String(v.id)}`, v)
+        : api.post<unknown>("/admin/notification-templates", v),
+    onSuccess: () =>
+      void qc.invalidateQueries({
+        queryKey: ["/admin/notification-templates"],
+      }),
   });
 }

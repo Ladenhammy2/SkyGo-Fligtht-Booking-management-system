@@ -2,14 +2,26 @@
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { Booking, Extra, Pax, SeatMap } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import type {
+  Booking,
+  BookingDocument,
+  Extra,
+  Pax,
+  PaymentMethod,
+  SeatMap,
+} from "@/lib/api";
 import {
   choosePayment,
   createBooking,
   createHold,
+  documentUrl,
   getBooking,
+  getDocuments,
   getExtras,
+  getPaymentMethods,
   getSeatMap,
+  initiatePayment,
   localTime,
   money,
   putAncillaries,
@@ -21,7 +33,13 @@ import { CheckoutSidebar } from "./sidebar";
 import { SeatPicker } from "./seat-picker";
 
 const LS_KEY = "skygo.checkout.v1";
-const STEPS = ["Review", "Travellers", "Seats & extras", "Payment", "Confirmation"];
+const STEPS = [
+  "Review",
+  "Travellers",
+  "Seats & extras",
+  "Payment",
+  "Confirmation",
+];
 const HOLD_TTL_MIN = 15;
 
 type Selection = {
@@ -51,6 +69,18 @@ export function CheckoutFlow({
       INF: Number(pick("inf") || 0),
     },
   };
+  // Provider return: /book?pnr=…&token=… — re-fetch authoritative state
+  // (the return URL itself is never trusted).
+  const retPnr = pick("pnr");
+  const retToken = pick("token");
+  if (retPnr && retToken) {
+    return (
+      <div className="mx-auto max-w-6xl px-5 pb-20">
+        <ReturnView pnr={retPnr} token={retToken} />
+      </div>
+    );
+  }
+
   const valid =
     selection.flights.length > 0 &&
     selection.flights.length === selection.families.length;
@@ -60,6 +90,46 @@ export function CheckoutFlow({
       {valid ? <CheckoutInner selection={selection} /> : <InvalidSelection />}
     </div>
   );
+}
+
+function ReturnView({ pnr, token }: { pnr: string; token: string }) {
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    getBooking(pnr, token)
+      .then((b) => {
+        if (live) setBooking(b);
+      })
+      .catch(() => {
+        if (live) setLoadError(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [pnr, token]);
+
+  if (loadError) {
+    return (
+      <div className="py-20 text-center">
+        <h1 className="font-display text-3xl font-black text-ink">
+          Booking not found
+        </h1>
+        <p className="mt-2 text-ink-soft">
+          We could not load this booking — check your confirmation email.
+        </p>
+      </div>
+    );
+  }
+  if (booking === null) {
+    return (
+      <div className="py-20 text-center text-ink-soft">
+        Confirming your payment…
+      </div>
+    );
+  }
+  return <ConfirmationStep booking={booking} />;
 }
 
 function InvalidSelection() {
@@ -82,6 +152,7 @@ function InvalidSelection() {
 }
 
 function CheckoutInner({ selection }: { selection: Selection }) {
+  const router = useRouter();
   const selKey = JSON.stringify(selection);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [step, setStep] = useState(0);
@@ -109,7 +180,9 @@ function CheckoutInner({ selection }: { selection: Selection }) {
   useEffect(() => {
     let stored: Stored | null = null;
     try {
-      stored = JSON.parse(localStorage.getItem(LS_KEY) ?? "null") as Stored | null;
+      stored = JSON.parse(
+        localStorage.getItem(LS_KEY) ?? "null",
+      ) as Stored | null;
     } catch {
       /* storage unavailable — still allow guest create */
     }
@@ -136,7 +209,10 @@ function CheckoutInner({ selection }: { selection: Selection }) {
   // ---- countdown ----
   useEffect(() => {
     if (booking?.status !== "held" || secondsLeft <= 0) return;
-    const t = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
+    const t = setInterval(
+      () => setSecondsLeft((s) => Math.max(0, s - 1)),
+      1000,
+    );
     return () => clearInterval(t);
   }, [booking?.status, secondsLeft > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -179,6 +255,19 @@ function CheckoutInner({ selection }: { selection: Selection }) {
     }
   };
 
+  const runPlain = async <T,>(fn: () => Promise<T>): Promise<T | null> => {
+    setError(null);
+    setBusy(true);
+    try {
+      return await fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onRestart = () =>
     run(async () => {
       const b = await restartBooking(booking!.pnr, booking!.access_token);
@@ -200,8 +289,9 @@ function CheckoutInner({ selection }: { selection: Selection }) {
       {terminal && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm">
           <span className="font-semibold text-amber-900">
-            This booking {status === "expired" ? "hold lapsed" : "was cancelled"}.
-            You can restart it — we&apos;ll try to re-hold your seats.
+            This booking{" "}
+            {status === "expired" ? "hold lapsed" : "was cancelled"}. You can
+            restart it — we&apos;ll try to re-hold your seats.
           </span>
           <button
             type="button"
@@ -228,10 +318,7 @@ function CheckoutInner({ selection }: { selection: Selection }) {
           ) : booking ? (
             <>
               {step === 0 && status === "draft" && (
-                <ReviewStep
-                  booking={booking}
-                  onContinue={() => setStep(1)}
-                />
+                <ReviewStep booking={booking} onContinue={() => setStep(1)} />
               )}
               {step === 1 && (
                 <TravellersStep
@@ -272,11 +359,32 @@ function CheckoutInner({ selection }: { selection: Selection }) {
                 <PaymentStep
                   booking={booking}
                   busy={busy}
-                  onSubmit={async (method) => {
+                  onSubmit={async (provider) => {
                     const b = await run(() =>
-                      choosePayment(booking.pnr, booking.access_token, method),
+                      choosePayment(
+                        booking.pnr,
+                        booking.access_token,
+                        provider.method,
+                      ),
                     );
-                    if (b) setStep(4);
+                    if (!b) return;
+                    const init = await runPlain(() =>
+                      initiatePayment(
+                        b.pnr,
+                        b.access_token,
+                        provider.key,
+                        crypto.randomUUID(),
+                      ),
+                    );
+                    if (!init) return;
+                    if (init.redirect_url) {
+                      const sep = init.redirect_url.includes("?") ? "&" : "?";
+                      router.push(
+                        `${init.redirect_url}${sep}pnr=${encodeURIComponent(b.pnr)}&token=${encodeURIComponent(b.access_token)}`,
+                      );
+                      return;
+                    }
+                    setStep(4);
                   }}
                 />
               )}
@@ -375,7 +483,9 @@ function EmailGate({
 
       <div className="mt-5 space-y-4">
         <label className="block text-sm">
-          <span className="font-semibold text-ink">Email for your booking *</span>
+          <span className="font-semibold text-ink">
+            Email for your booking *
+          </span>
           <input
             type="email"
             required
@@ -423,7 +533,9 @@ function EmailGate({
           aria-modal="true"
         >
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="font-display text-xl font-black text-ink">Sign in</h3>
+            <h3 className="font-display text-xl font-black text-ink">
+              Sign in
+            </h3>
             <p className="mt-1 text-sm text-ink-soft">
               Member accounts arrive with SkyGo Loyalty. For now, continue as a
               guest — your booking is secured by your PNR.
@@ -557,7 +669,9 @@ function TravellersStep({
   const patch = (i: number, k: keyof PaxForm, v: string) =>
     setForms((f) => f.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
 
-  const incomplete = forms.some((p) => !p.first_name.trim() || !p.last_name.trim());
+  const incomplete = forms.some(
+    (p) => !p.first_name.trim() || !p.last_name.trim(),
+  );
 
   return (
     <div className="rounded-2xl border border-line bg-white p-6">
@@ -573,7 +687,8 @@ function TravellersStep({
             className="rounded-xl border border-line p-4"
           >
             <legend className="px-1 text-xs font-black uppercase tracking-wider text-navy-700">
-              {TYPE_LABEL[p.type]} {forms.slice(0, i + 1).filter((x) => x.type === p.type).length}
+              {TYPE_LABEL[p.type]}{" "}
+              {forms.slice(0, i + 1).filter((x) => x.type === p.type).length}
             </legend>
             <div className="grid gap-3 sm:grid-cols-4">
               <select
@@ -621,7 +736,9 @@ function TravellersStep({
               </select>
               <input
                 value={p.nationality}
-                onChange={(e) => patch(i, "nationality", e.target.value.toUpperCase())}
+                onChange={(e) =>
+                  patch(i, "nationality", e.target.value.toUpperCase())
+                }
                 placeholder="Nationality (ISO)"
                 maxLength={2}
                 className="self-end rounded-lg border border-line px-3 py-2.5 text-sm"
@@ -806,7 +923,10 @@ function ExtrasStep({
                   type="button"
                   aria-label={`Remove ${x.name}`}
                   onClick={() =>
-                    setQty((q) => ({ ...q, [x.id]: Math.max(0, (q[x.id] ?? 0) - 1) }))
+                    setQty((q) => ({
+                      ...q,
+                      [x.id]: Math.max(0, (q[x.id] ?? 0) - 1),
+                    }))
                   }
                   className="grid size-8 place-items-center rounded-lg border border-line text-lg font-bold text-ink disabled:opacity-30"
                   disabled={(qty[x.id] ?? 0) === 0}
@@ -819,7 +939,9 @@ function ExtrasStep({
                 <button
                   type="button"
                   aria-label={`Add ${x.name}`}
-                  onClick={() => setQty((q) => ({ ...q, [x.id]: (q[x.id] ?? 0) + 1 }))}
+                  onClick={() =>
+                    setQty((q) => ({ ...q, [x.id]: (q[x.id] ?? 0) + 1 }))
+                  }
                   className="grid size-8 place-items-center rounded-lg border border-line text-lg font-bold text-ink"
                 >
                   +
@@ -830,13 +952,14 @@ function ExtrasStep({
         </div>
       </section>
 
-      {seatsPending.length > 0 && (picks[seatLegs[0]?.leg]?.length ?? 0) > 0 && (
-        <p className="text-sm font-semibold text-amber-700">
-          {seatsPending.length} leg(s) still need{" "}
-          {seatLegs.map((s) => maps[s.leg].seat_qty).join("/")} seat(s) picked —
-          partial selections aren&apos;t saved.
-        </p>
-      )}
+      {seatsPending.length > 0 &&
+        (picks[seatLegs[0]?.leg]?.length ?? 0) > 0 && (
+          <p className="text-sm font-semibold text-amber-700">
+            {seatsPending.length} leg(s) still need{" "}
+            {seatLegs.map((s) => maps[s.leg].seat_qty).join("/")} seat(s) picked
+            — partial selections aren&apos;t saved.
+          </p>
+        )}
 
       <button
         type="button"
@@ -851,26 +974,15 @@ function ExtrasStep({
 }
 
 // ---------------------------------------------------------------------------
-// step 3 — payment method (Phase 9 settles the transaction)
+// step 3 — payment method (provider hand-off; settlement via webhooks)
 // ---------------------------------------------------------------------------
 
-const METHODS = [
-  {
-    id: "card",
-    label: "Card",
-    note: "Visa / Mastercard — charged once the hold converts.",
-  },
-  {
-    id: "mobile_money",
-    label: "Mobile money",
-    note: "MTN / M-Gurush prompt to your phone.",
-  },
-  {
-    id: "pay_at_airport",
-    label: "Pay at airport",
-    note: "Hold the fare now, settle at the SkyGo desk.",
-  },
-];
+const METHOD_NOTES: Record<string, string> = {
+  card: "Visa / Mastercard — hosted page, card never touches SkyGo.",
+  card_fake: "Dev/test rail — simulated gateway page.",
+  mobile_money: "MoMo prompt to the payer's phone.",
+  pay_at_airport: "Hold the fare now, settle at the SkyGo desk.",
+};
 
 function PaymentStep({
   booking,
@@ -879,9 +991,26 @@ function PaymentStep({
 }: {
   booking: Booking;
   busy: boolean;
-  onSubmit: (method: string) => void;
+  onSubmit: (provider: PaymentMethod) => void;
 }) {
-  const [method, setMethod] = useState<string | null>(null);
+  const [methods, setMethods] = useState<PaymentMethod[] | null>(null);
+  const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    getPaymentMethods(booking.pnr, booking.access_token)
+      .then((m) => {
+        if (live) setMethods(m);
+      })
+      .catch((e: Error) => {
+        if (live) setLoadError(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [booking.pnr, booking.access_token]);
+
   return (
     <div className="rounded-2xl border border-line bg-white p-6">
       <h2 className="font-display text-2xl font-black text-ink">Payment</h2>
@@ -892,12 +1021,24 @@ function PaymentStep({
         </span>
         . Nothing is charged until the hold converts.
       </p>
-      <div className="mt-5 space-y-3" role="radiogroup" aria-label="Payment method">
-        {METHODS.map((m) => (
+      {loadError && (
+        <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+          {loadError}
+        </p>
+      )}
+      <div
+        className="mt-5 space-y-3"
+        role="radiogroup"
+        aria-label="Payment method"
+      >
+        {methods === null && !loadError && (
+          <p className="text-sm text-ink-soft">Loading payment methods…</p>
+        )}
+        {methods?.map((m) => (
           <label
-            key={m.id}
+            key={m.key}
             className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition ${
-              method === m.id
+              method?.key === m.key
                 ? "border-navy-600 bg-navy-50"
                 : "border-line hover:border-navy-600"
             }`}
@@ -905,14 +1046,18 @@ function PaymentStep({
             <input
               type="radio"
               name="paymethod"
-              value={m.id}
-              checked={method === m.id}
-              onChange={() => setMethod(m.id)}
+              value={m.key}
+              checked={method?.key === m.key}
+              onChange={() => setMethod(m)}
               className="mt-1"
             />
             <span>
-              <span className="block text-sm font-bold text-ink">{m.label}</span>
-              <span className="block text-xs text-ink-soft">{m.note}</span>
+              <span className="block text-sm font-bold text-ink">
+                {m.label}
+              </span>
+              <span className="block text-xs text-ink-soft">
+                {METHOD_NOTES[m.method] ?? m.method}
+              </span>
             </span>
           </label>
         ))}
@@ -923,7 +1068,9 @@ function PaymentStep({
         onClick={() => method && onSubmit(method)}
         className="mt-6 w-full rounded-xl bg-navy-900 py-3.5 text-sm font-bold text-white hover:bg-navy-700 disabled:opacity-50"
       >
-        {busy ? "Submitting…" : `Confirm — ${money(booking.total_minor, booking.currency_code)}`}
+        {busy
+          ? "Submitting…"
+          : `Confirm — ${money(booking.total_minor, booking.currency_code)}`}
       </button>
     </div>
   );
@@ -935,11 +1082,36 @@ function PaymentStep({
 
 function ConfirmationStep({ booking }: { booking: Booking }) {
   const pending = booking.payment_status === "pending";
+  const [docs, setDocs] = useState<BookingDocument[]>([]);
+
+  useEffect(() => {
+    if (booking.payment_status !== "paid") return;
+    let live = true;
+    let tries = 0;
+    const tick = () => {
+      getDocuments(booking.pnr, booking.access_token)
+        .then((d) => {
+          if (!live) return;
+          setDocs(d);
+          tries += 1;
+          // PDFs generate async on settle — keep polling briefly
+          if (d.length === 0 && tries < 15) timer = setTimeout(tick, 2000);
+        })
+        .catch(() => {});
+    };
+    let timer = setTimeout(tick, 0);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [booking.pnr, booking.access_token, booking.payment_status]);
   return (
     <div className="rounded-2xl border border-line bg-white p-8 text-center">
       <div
         className={`mx-auto grid size-14 place-items-center rounded-full text-2xl ${
-          pending ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"
+          pending
+            ? "bg-amber-100 text-amber-700"
+            : "bg-emerald-100 text-emerald-700"
         }`}
         aria-hidden
       >
@@ -981,6 +1153,24 @@ function ConfirmationStep({ booking }: { booking: Booking }) {
           </dd>
         </div>
       </dl>
+      {docs.length > 0 && (
+        <div className="mx-auto mt-6 flex max-w-sm flex-wrap justify-center gap-2">
+          {docs.map((d) => (
+            <a
+              key={d.id}
+              href={documentUrl(booking.pnr, booking.access_token, d.kind)}
+              className="rounded-lg border border-navy-600 bg-navy-50 px-4 py-2 text-xs font-bold text-navy-900 hover:bg-navy-100"
+            >
+              {d.kind === "eticket"
+                ? "E-ticket"
+                : d.kind === "itinerary"
+                  ? "Itinerary"
+                  : "Receipt"}{" "}
+              PDF
+            </a>
+          ))}
+        </div>
+      )}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link
           href="/manage"

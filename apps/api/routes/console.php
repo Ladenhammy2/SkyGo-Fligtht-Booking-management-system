@@ -18,3 +18,8 @@ Schedule::command('inventory:expire-holds --batch=200')
 Schedule::command('bookings:expire-due --batch=200')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Daily settlement reconciliation — payments vs ledger cash postings.
+Schedule::command('payments:reconcile')
+    ->dailyAt('00:30')
+    ->withoutOverlapping();

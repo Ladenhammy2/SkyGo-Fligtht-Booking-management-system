@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class BookingClass extends Model
 {
     use Auditable;
-
     use BelongsToCompany;
+
     /** @use HasFactory<BookingClassFactory> */
     use HasFactory;
 

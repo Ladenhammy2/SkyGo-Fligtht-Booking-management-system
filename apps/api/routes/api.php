@@ -1,6 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\AdminBookingController;
+use App\Http\Controllers\Api\V1\Admin\AdminFraudController;
+use App\Http\Controllers\Api\V1\Admin\AdminLedgerController;
+use App\Http\Controllers\Api\V1\Admin\AdminNotificationTemplateController;
+use App\Http\Controllers\Api\V1\Admin\AdminPaymentController;
+use App\Http\Controllers\Api\V1\Admin\AdminReconciliationController;
 use App\Http\Controllers\Api\V1\Admin\AircraftController;
 use App\Http\Controllers\Api\V1\Admin\AircraftTypeController;
 use App\Http\Controllers\Api\V1\Admin\AirlineController;
@@ -27,6 +32,7 @@ use App\Http\Controllers\Api\V1\AirportAutocompleteController;
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\BookingController;
+use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContextController;
@@ -40,6 +46,7 @@ use App\Http\Controllers\Api\V1\RoleAdminController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StaffInviteController;
 use App\Http\Controllers\Api\V1\UserAdminController;
+use App\Http\Controllers\Api\V1\WebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
@@ -87,6 +94,22 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/{pnr}/payment', [BookingController::class, 'payment'])->name('payment');
         Route::post('/{pnr}/restart', [BookingController::class, 'restart'])->name('restart');
         Route::post('/{pnr}/cancel', [BookingController::class, 'cancel'])->name('cancel');
+
+        // Phase 9 — payment initiation + polling + documents (token-gated)
+        Route::get('/{pnr}/payment-methods', [PaymentController::class, 'methods'])->name('payment-methods');
+        Route::post('/{pnr}/payments', [PaymentController::class, 'store'])->name('payments.store');
+        Route::get('/{pnr}/documents', [PaymentController::class, 'documents'])->name('documents');
+        Route::get('/{pnr}/documents/{kind}', [PaymentController::class, 'document'])->name('document');
+    });
+
+    // Provider webhooks — public, signature is the auth, 200-fast.
+    Route::post('/webhooks/{provider}', [WebhookController::class, 'store'])
+        ->middleware('throttle:120,1')->name('webhooks.store');
+
+    // Customer payment polling + the fake-provider simulator (token-gated).
+    Route::middleware('throttle:60,1')->group(function (): void {
+        Route::get('/payments/{reference}', [PaymentController::class, 'show'])->name('payments.show');
+        Route::post('/payments/{reference}/simulate', [PaymentController::class, 'simulate'])->name('payments.simulate');
     });
 
     Route::middleware('auth:sanctum')->group(function (): void {
@@ -178,6 +201,38 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:bookings.create')->name('admin.bookings.store');
         Route::post('/admin/bookings/{id}/cancel', [AdminBookingController::class, 'cancel'])
             ->middleware('permission:bookings.cancel')->name('admin.bookings.cancel');
+
+        // Payments — staff console, offline capture (maker-checker), refunds
+        Route::get('/admin/payments', [AdminPaymentController::class, 'index'])
+            ->middleware('permission:payments.view')->name('admin.payments.index');
+        Route::get('/admin/payments/{payment}', [AdminPaymentController::class, 'show'])
+            ->middleware('permission:payments.view')->name('admin.payments.show');
+        Route::post('/admin/bookings/{booking}/payments/offline', [AdminPaymentController::class, 'captureOffline'])
+            ->middleware('permission:payments.capture')->name('admin.payments.offline');
+        Route::post('/admin/payments/{payment}/refund', [AdminPaymentController::class, 'refund'])
+            ->middleware('permission:payments.refund')->name('admin.payments.refund');
+
+        // Finance — ledger, daily reconciliation, fraud queue
+        Route::get('/admin/ledger/accounts', [AdminLedgerController::class, 'accounts'])
+            ->middleware('permission:ledger.view')->name('admin.ledger.accounts');
+        Route::get('/admin/ledger/journals', [AdminLedgerController::class, 'journals'])
+            ->middleware('permission:ledger.view')->name('admin.ledger.journals');
+        Route::get('/admin/reconciliation', [AdminReconciliationController::class, 'index'])
+            ->middleware('permission:reconciliation.manage')->name('admin.recon.index');
+        Route::post('/admin/reconciliation/run', [AdminReconciliationController::class, 'run'])
+            ->middleware('permission:reconciliation.manage')->name('admin.recon.run');
+        Route::get('/admin/fraud', [AdminFraudController::class, 'index'])
+            ->middleware('permission:payments.view')->name('admin.fraud.index');
+        Route::post('/admin/fraud/{fraudReview}/resolve', [AdminFraudController::class, 'resolve'])
+            ->middleware('permission:payments.capture')->name('admin.fraud.resolve');
+
+        // Notifications — template admin
+        Route::get('/admin/notification-templates', [AdminNotificationTemplateController::class, 'index'])
+            ->middleware('permission:notifications.manage')->name('admin.notification-templates.index');
+        Route::post('/admin/notification-templates', [AdminNotificationTemplateController::class, 'store'])
+            ->middleware('permission:notifications.manage')->name('admin.notification-templates.store');
+        Route::patch('/admin/notification-templates/{notificationTemplate}', [AdminNotificationTemplateController::class, 'update'])
+            ->middleware('permission:notifications.manage')->name('admin.notification-templates.update');
 
         // Master data (global reference tables)
         Route::apiResource('admin/countries', CountryController::class)

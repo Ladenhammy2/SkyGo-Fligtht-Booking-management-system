@@ -327,8 +327,13 @@ export interface Schedule {
 }
 
 export type FlightStatus =
-  | "scheduled" | "delayed" | "boarding" | "departed"
-  | "arrived" | "cancelled" | "diverted";
+  | "scheduled"
+  | "delayed"
+  | "boarding"
+  | "departed"
+  | "arrived"
+  | "cancelled"
+  | "diverted";
 
 export interface Flight {
   id: number;
@@ -597,4 +602,79 @@ export interface Ancillary {
   status: RowStatus;
   prices?: AncillaryPrice[];
   created_at: string | null;
+}
+
+// --- Phase 9: payments, finance, notifications -------------------------------
+
+export type PaymentStatus =
+  "initiated" | "pending" | "succeeded" | "failed" | "cancelled" | "refunded";
+
+export interface Payment {
+  id: number;
+  company_id: number;
+  branch_id: number | null;
+  booking_id: number;
+  provider: string;
+  method: string;
+  reference: string;
+  status: PaymentStatus;
+  amount_minor: number;
+  currency_code: string;
+  provider_ref: string | null;
+  failure_reason: string | null;
+  meta: Record<string, unknown> | null;
+  initiated_at: string | null;
+  paid_at: string | null;
+  created_at: string | null;
+  booking?: {
+    id: number;
+    pnr: string;
+    contact_email: string;
+    total_minor: number;
+    currency_code: string;
+    status?: string;
+    passengers?: {
+      id: number;
+      first_name: string;
+      last_name: string;
+      type: string;
+    }[];
+  };
+  fraud_reviews?: FraudReview[];
+}
+
+export interface FraudReview {
+  id: number;
+  payment_id: number;
+  rule: string;
+  detail: Record<string, unknown> | null;
+  status: "open" | "cleared" | "confirmed";
+  resolved_at: string | null;
+  payment?: Pick<
+    Payment,
+    "id" | "reference" | "booking_id" | "amount_minor" | "provider" | "status"
+  >;
+}
+
+export interface ReconciliationRun {
+  id: number;
+  company_id: number;
+  day: string;
+  expected_minor: number;
+  posted_minor: number;
+  diff_minor: number;
+  status: "matched" | "mismatch";
+  detail: { unposted_payment_ids?: number[] } | null;
+  ran_at: string | null;
+}
+
+export interface NotificationTemplate {
+  id: number;
+  company_id: number | null;
+  key: string;
+  channel: "email" | "sms";
+  locale: string;
+  subject: string | null;
+  body: string;
+  active: boolean;
 }

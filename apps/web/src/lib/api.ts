@@ -299,6 +299,73 @@ export function restartBooking(pnr: string, token: string): Promise<Booking> {
   return send<Booking>(tk(pnr, token, "/restart"), "POST", {});
 }
 
+// --- Phase 9: payments + documents -------------------------------------------
+
+export interface PaymentMethod {
+  key: string;
+  method: string;
+  label: string;
+}
+
+export interface PaymentInit {
+  reference: string;
+  status: string;
+  amount_minor: number;
+  currency_code: string;
+  redirect_url: string | null;
+  instructions: string | null;
+}
+
+export interface PaymentStatus {
+  reference: string;
+  status: string;
+  amount_minor: number;
+  currency_code: string;
+  booking_status: string;
+  pnr: string;
+}
+
+export interface BookingDocument {
+  id: number;
+  kind: string;
+  bytes: number;
+  generated_at: string;
+}
+
+export function getPaymentMethods(pnr: string, token: string): Promise<PaymentMethod[]> {
+  return get<{ data: PaymentMethod[] }>(tk(pnr, token, "/payment-methods")).then((r) => r.data);
+}
+
+export function initiatePayment(
+  pnr: string,
+  token: string,
+  provider: string,
+  idempotencyKey?: string,
+): Promise<PaymentInit> {
+  return send<PaymentInit>(tk(pnr, token, "/payments"), "POST", {
+    provider,
+    idempotency_key: idempotencyKey,
+  });
+}
+
+export function getPayment(reference: string, token: string): Promise<PaymentStatus> {
+  return get<{ data: PaymentStatus }>(
+    `/payments/${encodeURIComponent(reference)}?token=${encodeURIComponent(token)}`,
+  ).then((r) => r.data);
+}
+
+export function simulatePayment(reference: string, token: string, outcome: "succeeded" | "failed"): Promise<unknown> {
+  return send(`/payments/${encodeURIComponent(reference)}/simulate?token=${encodeURIComponent(token)}`, "POST", { outcome });
+}
+
+export function getDocuments(pnr: string, token: string): Promise<BookingDocument[]> {
+  return get<{ data: BookingDocument[] }>(tk(pnr, token, "/documents")).then((r) => r.data);
+}
+
+export function documentUrl(pnr: string, token: string, kind: string): string {
+  return `${API}${tk(pnr, token, `/documents/${kind}`)}`;
+}
+
 export async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     headers: { Accept: "application/json" },
