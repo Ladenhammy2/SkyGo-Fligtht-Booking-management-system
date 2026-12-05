@@ -10,3 +10,5 @@ export type { Crumb } from "./PageHeader";
 export { EmptyState } from "./EmptyState";
 export { DataTable } from "./DataTable";
 export type { DataTableProps } from "./DataTable";
+export { SeatMap } from "./SeatMap";
+export type { SeatMapCell, SeatMapProps } from "./SeatMap";

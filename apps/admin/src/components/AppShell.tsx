@@ -15,9 +15,12 @@ import {
   LogOut,
   MapPin,
   Plane,
+  PlaneTakeoff,
+  Rows3,
   ScrollText,
   Search,
   Users,
+  Wrench,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/stores/auth";
@@ -70,6 +73,16 @@ const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Fleet",
+    icon: PlaneTakeoff,
+    collapsible: true,
+    items: [
+      { to: "/fleet/aircraft", label: "Aircraft", icon: PlaneTakeoff, permission: "fleet.view" },
+      { to: "/fleet/aircraft-types", label: "Aircraft Types", icon: Wrench, permission: "fleet.manage" },
+      { to: "/fleet/seat-maps", label: "Seat Maps", icon: Rows3, permission: "seatmaps.manage" },
+    ],
+  },
+  {
     label: "Governance",
     icon: ClipboardCheck,
     collapsible: true,
@@ -94,6 +107,9 @@ const PAGE_TITLES: Record<string, string> = {
   "/master-data/airports": "Airports",
   "/master-data/airlines": "Airlines",
   "/master-data/destinations": "Destinations",
+  "/fleet/aircraft": "Fleet",
+  "/fleet/aircraft-types": "Aircraft Types",
+  "/fleet/seat-maps": "Seat Maps",
 };
 
 function CollapsibleGroup({ group }: { group: NavGroup }) {

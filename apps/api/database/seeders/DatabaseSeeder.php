@@ -19,5 +19,6 @@ class DatabaseSeeder extends Seeder
         Artisan::call('airports:import', ['path' => database_path('data/airports.csv')]);
 
         $this->call(DestinationSeeder::class);
+        $this->call(FleetSeeder::class);
     }
 }

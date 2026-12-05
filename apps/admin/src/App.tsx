@@ -20,6 +20,11 @@ import CountriesPage from "@/pages/masterdata/CountriesPage";
 import CurrenciesPage from "@/pages/masterdata/CurrenciesPage";
 import DestinationsPage from "@/pages/masterdata/DestinationsPage";
 import ExchangeRatesPage from "@/pages/masterdata/ExchangeRatesPage";
+import AircraftDetailPage from "@/pages/fleet/AircraftDetailPage";
+import AircraftTypesPage from "@/pages/fleet/AircraftTypesPage";
+import FleetPage from "@/pages/fleet/FleetPage";
+import SeatMapDesignerPage from "@/pages/fleet/SeatMapDesignerPage";
+import SeatMapsPage from "@/pages/fleet/SeatMapsPage";
 
 const DATE_STYLE_MAP: Record<string, LocaleSettings["dateStyle"]> = {
   "d/m/Y": "short", "d-m-Y": "short", "Y-m-d": "short", "m/d/Y": "short",
@@ -158,6 +163,46 @@ export default function App() {
           element={
             <RequirePermission permission="destinations.manage">
               <DestinationsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="fleet/aircraft"
+          element={
+            <RequirePermission permission="fleet.view">
+              <FleetPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="fleet/aircraft/:id"
+          element={
+            <RequirePermission permission="fleet.view">
+              <AircraftDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="fleet/aircraft-types"
+          element={
+            <RequirePermission permission="fleet.manage">
+              <AircraftTypesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="fleet/seat-maps"
+          element={
+            <RequirePermission permission="seatmaps.manage">
+              <SeatMapsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="fleet/seat-maps/:id"
+          element={
+            <RequirePermission permission="seatmaps.manage">
+              <SeatMapDesignerPage />
             </RequirePermission>
           }
         />

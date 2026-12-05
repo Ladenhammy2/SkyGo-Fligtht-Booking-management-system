@@ -20,13 +20,21 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly fields: Record<string, string[]> | undefined;
+  readonly details: { fields?: Record<string, string[]>; errors?: string[] } | undefined;
 
-  constructor(status: number, code: string, message: string, fields?: Record<string, string[]>) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    fields?: Record<string, string[]>,
+    details?: { fields?: Record<string, string[]>; errors?: string[] },
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.fields = fields;
+    this.details = details;
   }
 }
 
@@ -91,7 +99,7 @@ async function request<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   });
 
   const json = (await res.json().catch(() => null)) as
-    | { data?: T; error?: { code?: string; message?: string; details?: { fields?: Record<string, string[]> } }; two_factor?: boolean }
+    | { data?: T; error?: { code?: string; message?: string; details?: { fields?: Record<string, string[]>; errors?: string[] } }; two_factor?: boolean }
     | null;
 
   if (!res.ok) {
@@ -101,6 +109,7 @@ async function request<T>(path: string, opts: ApiOptions = {}): Promise<T> {
       err?.code ?? "http_error",
       err?.message ?? `Request failed (${String(res.status)})`,
       err?.details?.fields,
+      err?.details,
     );
   }
 

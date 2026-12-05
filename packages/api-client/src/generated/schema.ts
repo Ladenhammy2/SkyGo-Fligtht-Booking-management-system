@@ -4,6 +4,70 @@
  */
 
 export interface paths {
+  "/v1/admin/aircraft": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.aircraft.index"];
+    put?: never;
+    post: operations["v1.aircraft.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/aircraft/{aircraft}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.aircraft.show"];
+    put: operations["v1.aircraft.update"];
+    post?: never;
+    delete: operations["v1.aircraft.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/aircraft-types": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.aircraft-types.index"];
+    put?: never;
+    post: operations["v1.aircraft-types.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/aircraft-types/{aircraftType}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.aircraft-types.show"];
+    put: operations["v1.aircraft-types.update"];
+    post?: never;
+    delete: operations["v1.aircraft-types.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/admin/airlines": {
     parameters: {
       query?: never;
@@ -475,6 +539,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/settings/display": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.settings.display"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/admin/exchange-rates": {
     parameters: {
       query?: never;
@@ -923,6 +1003,92 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/admin/seat-map-templates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.seat-map-templates.index"];
+    put?: never;
+    post: operations["v1.seat-map-templates.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/seat-map-templates/{seatMapTemplate}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.seat-map-templates.show"];
+    put: operations["v1.seat-map-templates.update"];
+    post?: never;
+    delete: operations["v1.seat-map-templates.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/seat-map-templates/{seatMapTemplate}/seats": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Replace the full seat grid (designer save). Draft + not-in-use only */
+    put: operations["v1.admin.seat-map-templates.seats.update"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/seat-map-templates/{seatMapTemplate}/clone": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Clone into a new draft version (version = max+1 for this type+scope).
+     *     This is "Reconfigure": editing a live layout never mutates it
+     */
+    post: operations["v1.admin.seat-map-templates.clone"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/seat-map-templates/{seatMapTemplate}/activate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Activate a validated draft so aircraft can be assigned to it */
+    post: operations["v1.admin.seat-map-templates.activate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/staff-invites/accept": {
     parameters: {
       query?: never;
@@ -1133,6 +1299,45 @@ export interface components {
       password: string;
       password_confirmation: string;
     };
+    /** AircraftResource */
+    AircraftResource: {
+      id: number;
+      registration: string;
+      name: string | null;
+      operator: string | null;
+      /** @enum {string} */
+      status: "active" | "maintenance" | "stored";
+      aircraft_type_id: number;
+      aircraft_type?: components["schemas"]["AircraftTypeResource"];
+      seat_map_template_id: number | null;
+      seat_map_template?:
+        components["schemas"]["SeatMapTemplateResource"] | null;
+      base_airport_id: number | null;
+      base_airport?: components["schemas"]["AirportResource"] | null;
+      branch_id: number | null;
+      serial_number: string | null;
+      manufacture_year: number | null;
+      flight_hours_total: number;
+      flight_cycles_total: number;
+      maintenance_notes: string | null;
+      cabin_totals?: string | null;
+      created_at: string | null;
+    };
+    /** AircraftTypeResource */
+    AircraftTypeResource: {
+      id: number;
+      iata_code: string;
+      icao_code: string | null;
+      manufacturer: string;
+      name: string;
+      typical_seats: number | null;
+      mtow_kg: number | null;
+      range_km: number | null;
+      cruise_speed_kmh: number | null;
+      status: string;
+      aircraft_count?: number;
+      created_at: string | null;
+    };
     /** AirlineResource */
     AirlineResource: {
       id: number;
@@ -1150,10 +1355,10 @@ export interface components {
       iata_code: string | null;
       icao_code: string | null;
       name: string;
-      municipality: string;
+      municipality: string | null;
       city_id: number | null;
       city?: components["schemas"]["CityResource"] | null;
-      timezone: string;
+      timezone: string | null;
       latitude: string | null;
       longitude: string | null;
       elevation_ft: number | null;
@@ -1348,6 +1553,49 @@ export interface components {
       users_count?: number;
       created_at: string | null;
     };
+    /** SeatMapSeatResource */
+    SeatMapSeatResource: {
+      id: number;
+      row_number: number;
+      column_index: number;
+      seat_letter: string | null;
+      seat_number: string | null;
+      /** @enum {string} */
+      kind: "seat" | "aisle" | "block";
+      /** @enum {string|null} */
+      cabin: "first" | "business" | "premium_economy" | "economy" | null;
+      /** @enum {string|null} */
+      seat_type:
+        | "regular"
+        | "preferred"
+        | "extra_legroom"
+        | "premium_twin"
+        | "premium"
+        | null;
+      is_exit: boolean;
+      is_accessible: boolean;
+      is_bassinet: boolean;
+      is_unavailable: boolean;
+      block_label: string | null;
+    };
+    /** SeatMapTemplateResource */
+    SeatMapTemplateResource: {
+      id: number;
+      aircraft_type_id: number;
+      aircraft_type?: components["schemas"]["AircraftTypeResource"];
+      name: string;
+      version: number;
+      /** @enum {string} */
+      status: "draft" | "active" | "archived";
+      in_use: boolean;
+      seat_count?: number;
+      cabin_totals?: string;
+      rows?: string;
+      columns?: string;
+      seats?: components["schemas"]["SeatMapSeatResource"][];
+      created_at: string | null;
+      updated_at: string | null;
+    };
     /** SendPasswordResetLinkRequest */
     SendPasswordResetLinkRequest: {
       /** Format: email */
@@ -1366,6 +1614,36 @@ export interface components {
       expires_at: string | null;
       accepted_at: string | null;
       created_at: string | null;
+    };
+    /** StoreAircraftRequest */
+    StoreAircraftRequest: {
+      registration: string;
+      name?: string | null;
+      operator?: string | null;
+      aircraft_type_id: number;
+      seat_map_template_id?: number | null;
+      base_airport_id?: number | null;
+      branch_id?: number | null;
+      /** @enum {string} */
+      status?: "active" | "maintenance" | "stored";
+      serial_number?: string | null;
+      manufacture_year?: number | null;
+      flight_hours_total?: number | null;
+      flight_cycles_total?: number | null;
+      maintenance_notes?: string | null;
+    };
+    /** StoreAircraftTypeRequest */
+    StoreAircraftTypeRequest: {
+      iata_code: string;
+      icao_code?: string | null;
+      manufacturer: string;
+      name: string;
+      typical_seats?: number | null;
+      mtow_kg?: number | null;
+      range_km?: number | null;
+      cruise_speed_kmh?: number | null;
+      /** @enum {string} */
+      status?: "active" | "inactive";
     };
     /** StoreAirlineRequest */
     StoreAirlineRequest: {
@@ -1458,6 +1736,33 @@ export interface components {
       /** Format: date-time */
       effective_to?: string | null;
     };
+    /** StoreSeatMapTemplateRequest */
+    StoreSeatMapTemplateRequest: {
+      aircraft_type_id: number;
+      name: string;
+      seats?: {
+        row_number?: number;
+        column_index?: number;
+        seat_letter?: string | null;
+        /** @enum {string} */
+        kind?: "seat" | "aisle" | "block";
+        /** @enum {string|null} */
+        cabin?: "first" | "business" | "premium_economy" | "economy" | null;
+        /** @enum {string|null} */
+        seat_type?:
+          | "regular"
+          | "preferred"
+          | "extra_legroom"
+          | "premium_twin"
+          | "premium"
+          | null;
+        is_exit?: boolean;
+        is_accessible?: boolean;
+        is_bassinet?: boolean;
+        is_unavailable?: boolean;
+        block_label?: string | null;
+      }[];
+    };
     /** StoreStaffInviteRequest */
     StoreStaffInviteRequest: {
       /** Format: email */
@@ -1474,6 +1779,36 @@ export interface components {
     TwoFactorLoginRequest: {
       code?: string | null;
       recovery_code?: string | null;
+    };
+    /** UpdateAircraftRequest */
+    UpdateAircraftRequest: {
+      registration?: string;
+      name?: string | null;
+      operator?: string | null;
+      aircraft_type_id?: number;
+      seat_map_template_id?: number | null;
+      base_airport_id?: number | null;
+      branch_id?: number | null;
+      /** @enum {string} */
+      status?: "active" | "maintenance" | "stored";
+      serial_number?: string | null;
+      manufacture_year?: number | null;
+      flight_hours_total?: number | null;
+      flight_cycles_total?: number | null;
+      maintenance_notes?: string | null;
+    };
+    /** UpdateAircraftTypeRequest */
+    UpdateAircraftTypeRequest: {
+      iata_code?: string;
+      icao_code?: string | null;
+      manufacturer?: string;
+      name?: string;
+      typical_seats?: number | null;
+      mtow_kg?: number | null;
+      range_km?: number | null;
+      cruise_speed_kmh?: number | null;
+      /** @enum {string} */
+      status?: "active" | "inactive";
     };
     /** UpdateAirlineRequest */
     UpdateAirlineRequest: {
@@ -1558,6 +1893,35 @@ export interface components {
       effective_from?: string;
       /** Format: date-time */
       effective_to?: string | null;
+    };
+    /** UpdateSeatMapSeatsRequest */
+    UpdateSeatMapSeatsRequest: {
+      seats: {
+        row_number: number;
+        column_index: number;
+        seat_letter?: string | null;
+        /** @enum {string} */
+        kind: "seat" | "aisle" | "block";
+        /** @enum {string|null} */
+        cabin?: "first" | "business" | "premium_economy" | "economy" | null;
+        /** @enum {string|null} */
+        seat_type?:
+          | "regular"
+          | "preferred"
+          | "extra_legroom"
+          | "premium_twin"
+          | "premium"
+          | null;
+        is_exit?: boolean;
+        is_accessible?: boolean;
+        is_bassinet?: boolean;
+        is_unavailable?: boolean;
+        block_label?: string | null;
+      }[];
+    };
+    /** UpdateSeatMapTemplateRequest */
+    UpdateSeatMapTemplateRequest: {
+      name?: string;
     };
     /** UpdateUserRequest */
     UpdateUserRequest: {
@@ -1694,6 +2058,360 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  "v1.aircraft.index": {
+    parameters: {
+      query?: {
+        status?: string;
+        aircraft_type_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `AircraftResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["AircraftResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.aircraft.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StoreAircraftRequest"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.aircraft.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The aircraft ID */
+        aircraft: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `AircraftResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AircraftResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.aircraft.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The aircraft ID */
+        aircraft: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["UpdateAircraftRequest"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.aircraft.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The aircraft ID */
+        aircraft: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              deleted: boolean;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.aircraft-types.index": {
+    parameters: {
+      query?: {
+        status?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `AircraftTypeResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AircraftTypeResource"][];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.aircraft-types.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StoreAircraftTypeRequest"];
+      };
+    };
+    responses: {
+      /** @description `AircraftTypeResource` */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AircraftTypeResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.aircraft-types.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The aircraft type ID */
+        aircraftType: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `AircraftTypeResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AircraftTypeResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.aircraft-types.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The aircraft type ID */
+        aircraftType: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["UpdateAircraftTypeRequest"];
+      };
+    };
+    responses: {
+      /** @description `AircraftTypeResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AircraftTypeResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.aircraft-types.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The aircraft type ID */
+        aircraftType: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              deleted: boolean;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "AIRCRAFT_TYPE_IN_USE";
+              /** @constant */
+              message: "Aircraft type is assigned to one or more aircraft.";
+            };
+          };
+        };
+      };
+    };
+  };
   "v1.airlines.index": {
     parameters: {
       query?: {
@@ -3481,6 +4199,37 @@ export interface operations {
       404: components["responses"]["ModelNotFoundException"];
     };
   };
+  "v1.settings.display": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              currency: unknown;
+              currency_precision: number;
+              timezone: unknown;
+              date_format: unknown;
+              locale: unknown;
+            };
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
   "v1.exchange-rates.index": {
     parameters: {
       query?: never;
@@ -4510,6 +5259,322 @@ export interface operations {
       403: components["responses"]["AuthorizationException"];
       404: components["responses"]["ModelNotFoundException"];
       422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.seat-map-templates.index": {
+    parameters: {
+      query?: {
+        aircraft_type_id?: string;
+        status?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `SeatMapTemplateResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["SeatMapTemplateResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.seat-map-templates.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StoreSeatMapTemplateRequest"];
+      };
+    };
+    responses: {
+      /** @description `SeatMapTemplateResource` */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SeatMapTemplateResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.seat-map-templates.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The seat map template ID */
+        seatMapTemplate: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `SeatMapTemplateResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SeatMapTemplateResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.seat-map-templates.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The seat map template ID */
+        seatMapTemplate: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["UpdateSeatMapTemplateRequest"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.seat-map-templates.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The seat map template ID */
+        seatMapTemplate: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              deleted: boolean;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "TEMPLATE_IN_USE";
+              /** @constant */
+              message: "Seat map template is assigned to aircraft and cannot be deleted.";
+            };
+          };
+        };
+      };
+    };
+  };
+  "v1.admin.seat-map-templates.seats.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The seat map template ID */
+        seatMapTemplate: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateSeatMapSeatsRequest"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.seat-map-templates.clone": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The seat map template ID */
+        seatMapTemplate: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `SeatMapTemplateResource` */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SeatMapTemplateResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.seat-map-templates.activate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The seat map template ID */
+        seatMapTemplate: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /**
+       * @description `SeatMapTemplateResource`
+       *
+       *     `SeatMapTemplateResource`
+       */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                data: components["schemas"]["SeatMapTemplateResource"] &
+                  Record<string, never>;
+                meta: {
+                  request_id: string;
+                };
+              }
+            | {
+                data: components["schemas"]["SeatMapTemplateResource"];
+                meta: {
+                  request_id: string;
+                };
+              };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                error: {
+                  /** @constant */
+                  code: "SEAT_MAP_INVALID";
+                  /** @constant */
+                  message: "Seat map failed validation.";
+                  details: {
+                    errors: unknown[];
+                  };
+                };
+              }
+            | {
+                error: {
+                  /** @constant */
+                  code: "TEMPLATE_ARCHIVED";
+                  /** @constant */
+                  message: "Archived templates cannot be reactivated.";
+                };
+              };
+        };
+      };
     };
   };
   "v1.staff-invites.accept": {

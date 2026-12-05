@@ -222,3 +222,73 @@ export interface Destination {
   featured_order: number;
   created_at: string | null;
 }
+
+export interface AircraftType {
+  id: number;
+  iata_code: string;
+  icao_code: string | null;
+  manufacturer: string;
+  name: string;
+  typical_seats: number | null;
+  mtow_kg: number | null;
+  range_km: number | null;
+  cruise_speed_kmh: number | null;
+  status: "active" | "inactive";
+  aircraft_count?: number;
+  created_at: string | null;
+}
+
+export interface Aircraft {
+  id: number;
+  registration: string;
+  name: string | null;
+  operator: string | null;
+  status: "active" | "maintenance" | "stored";
+  aircraft_type_id: number;
+  aircraft_type?: AircraftType | null;
+  seat_map_template_id: number | null;
+  seat_map_template?: SeatMapTemplate | null;
+  base_airport_id: number | null;
+  base_airport?: Airport | null;
+  branch_id: number | null;
+  serial_number: string | null;
+  manufacture_year: number | null;
+  flight_hours_total: number;
+  flight_cycles_total: number;
+  maintenance_notes: string | null;
+  cabin_totals?: Record<string, number>;
+  created_at: string | null;
+}
+
+export interface SeatMapSeat {
+  id?: number;
+  row_number: number;
+  column_index: number;
+  seat_letter: string | null;
+  seat_number?: string | null;
+  kind: "seat" | "aisle" | "block";
+  cabin: string | null;
+  seat_type: string | null;
+  is_exit: boolean;
+  is_accessible: boolean;
+  is_bassinet: boolean;
+  is_unavailable: boolean;
+  block_label: string | null;
+}
+
+export interface SeatMapTemplate {
+  id: number;
+  aircraft_type_id: number;
+  aircraft_type?: AircraftType | null;
+  name: string;
+  version: number;
+  status: "draft" | "active" | "archived";
+  in_use?: boolean;
+  seat_count?: number;
+  cabin_totals?: Record<string, number>;
+  rows?: number;
+  columns?: number;
+  seats?: SeatMapSeat[];
+  created_at: string | null;
+  updated_at: string | null;
+}

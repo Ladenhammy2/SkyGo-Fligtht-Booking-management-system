@@ -110,7 +110,7 @@ typed client now replaces the Phase-0 stub).
 - **Gate**: validation/uniqueness/auth tests; published-only public API;
   OpenAPI + regenerated client used by screens.
 
-## Phase 3 — Fleet & seat maps  *(`phase-03-fleet`)*
+## Phase 3 — Fleet & seat maps  *(`phase-03-fleet`)* ✅ DONE
 
 - aircraft_types, aircraft (unique registration, status), cabin configs,
   seat_map_templates + seat_map_seats (flags per pack).

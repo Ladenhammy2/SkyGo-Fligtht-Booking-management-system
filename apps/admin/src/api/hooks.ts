@@ -7,6 +7,8 @@ import type {
   Company,
   Paginated,
   Role,
+  SeatMapSeat,
+  SeatMapTemplate,
   StaffInvite,
   User,
 } from "./types";
@@ -237,6 +239,35 @@ export function useUploadMedia() {
       }
       void qc.invalidateQueries({ queryKey: ["/admin/media"] });
       return json.data;
+    },
+  });
+}
+
+/** Seat-map template lifecycle actions. */
+export function useCloneTemplate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.post<SeatMapTemplate>(`/admin/seat-map-templates/${String(id)}/clone`, {}),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates"] }),
+  });
+}
+
+export function useActivateTemplate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.post<SeatMapTemplate>(`/admin/seat-map-templates/${String(id)}/activate`, {}),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates"] }),
+  });
+}
+
+export function useSaveTemplateSeats(id: number | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (seats: SeatMapSeat[]) =>
+      api.put<SeatMapTemplate>(`/admin/seat-map-templates/${String(id)}/seats`, { seats }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates", id] });
     },
   });
 }

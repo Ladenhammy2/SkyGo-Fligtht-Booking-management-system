@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AircraftController;
+use App\Http\Controllers\Api\V1\Admin\AircraftTypeController;
 use App\Http\Controllers\Api\V1\Admin\AirlineController;
 use App\Http\Controllers\Api\V1\Admin\AirportController;
 use App\Http\Controllers\Api\V1\Admin\CityController;
@@ -8,6 +10,7 @@ use App\Http\Controllers\Api\V1\Admin\CurrencyController;
 use App\Http\Controllers\Api\V1\Admin\DestinationController;
 use App\Http\Controllers\Api\V1\Admin\ExchangeRateController;
 use App\Http\Controllers\Api\V1\Admin\MediaController;
+use App\Http\Controllers\Api\V1\Admin\SeatMapTemplateController;
 use App\Http\Controllers\Api\V1\AirportAutocompleteController;
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuditLogController;
@@ -134,6 +137,23 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:airlines.manage');
         Route::apiResource('admin/destinations', DestinationController::class)
             ->middleware('permission:destinations.manage');
+
+        // Fleet & seat maps
+        Route::apiResource('admin/aircraft-types', AircraftTypeController::class)
+            ->middleware('permission:fleet.manage');
+        Route::apiResource('admin/aircraft', AircraftController::class)
+            ->middleware('permission:fleet.manage');
+        Route::apiResource('admin/seat-map-templates', SeatMapTemplateController::class)
+            ->middleware('permission:seatmaps.manage');
+        Route::put('/admin/seat-map-templates/{seat_map_template}/seats',
+            [SeatMapTemplateController::class, 'updateSeats'])
+            ->middleware('permission:seatmaps.manage')->name('admin.seat-map-templates.seats.update');
+        Route::post('/admin/seat-map-templates/{seat_map_template}/clone',
+            [SeatMapTemplateController::class, 'clone'])
+            ->middleware('permission:seatmaps.manage')->name('admin.seat-map-templates.clone');
+        Route::post('/admin/seat-map-templates/{seat_map_template}/activate',
+            [SeatMapTemplateController::class, 'activate'])
+            ->middleware('permission:seatmaps.manage')->name('admin.seat-map-templates.activate');
 
         // Media library
         Route::post('/admin/media', [MediaController::class, 'store'])
