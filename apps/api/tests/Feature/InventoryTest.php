@@ -5,6 +5,7 @@ use App\Domain\Inventory\Actions\ReserveInventory;
 use App\Domain\Inventory\Services\InventoryService;
 use App\Models\AircraftType;
 use App\Models\Airport;
+use App\Models\ApprovalRequest;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
@@ -259,6 +260,85 @@ test('authorized adjustment is audited and cabin-capped without overbooking', fu
         ->assertOk()->assertJsonPath('data.0.delta', 3)
         ->assertJsonPath('data.0.reason', 'authorized oversell');
 });
+
+// ---- D2 audit: lifecycle races -------------------------------------------
+
+test('parallel approve on one request: exactly one resolver wins', function (): void {
+    $r = worker(['approval-setup']);
+    $f = $this->contentionFixture = json_decode($r['out'], true);
+    expect($f)->toHaveKeys(['request_id', 'approver_id', 'company_id']);
+
+    $res = parallelWorkers(10, ['approve', (string) $f['request_id'], (string) $f['approver_id']]);
+
+    expect(collect($res['codes'])->filter(fn ($c) => $c === 0)->count())->toBe(1)
+        ->and(collect($res['codes'])->filter(fn ($c) => $c === 1)->count())->toBe(9);
+    expect(ApprovalRequest::withoutGlobalScopes()->find($f['request_id'])
+        ->status->value)->toBe('approved');
+    // exactly one approval audit row — the event fired once
+    expect(DB::table('audit_logs')->where('event', 'approval.approved')->count())->toBe(1);
+})->group('concurrency');
+
+test('parallel late-payment fulfil: sold counted exactly once', function (): void {
+    $f = $this->contentionFixture = contentionFixture();
+    $fh = worker(['fulfil-setup', 'b64:'.base64_encode(json_encode($f))]);
+    $hold = json_decode($fh['out'], true);
+    expect($hold)->toHaveKeys(['hold_id', 'inventory_id']);
+
+    $r = parallelWorkers(2, ['fulfil', (string) $hold['hold_id']]);
+
+    // both report fulfilled (the loser sees the winner's committed confirm)
+    foreach ($r['out'] as $o) {
+        expect(json_decode($o, true)['fulfilled'] ?? null)->toBeTrue();
+    }
+    $inv = FlightInventory::withoutGlobalScopes()->find($hold['inventory_id']);
+    // qty=2 re-acquired + confirmed exactly once — not 4
+    expect($inv->sold)->toBe(2)->and($inv->held)->toBe(0);
+    expect(Hold::withoutGlobalScopes()->find($hold['hold_id'])->status->value)->toBe('confirmed');
+
+    DB::beginTransaction();
+})->group('concurrency');
+
+test('parallel publish on one flight: one publishes, loser gets clean 422', function (): void {
+    $f = $this->contentionFixture = contentionFixture();
+    $fp = worker(['publish-setup', 'b64:'.base64_encode(json_encode($f))]);
+    $pub = array_merge($f, json_decode($fp['out'], true));
+    $this->contentionFixture = $pub;
+
+    $r = parallelWorkers(2, ['publish', (string) $pub['flight_id']]);
+
+    expect(collect($r['codes'])->filter(fn ($c) => $c === 0)->count())->toBe(1)
+        ->and(collect($r['codes'])->filter(fn ($c) => $c === 1)->count())->toBe(1)
+        // no crashes (unique violations / double seat copy)
+        ->and(collect($r['codes'])->filter(fn ($c) => $c === 2)->count())->toBe(0);
+    expect(DB::table('flight_seats')->where('flight_id', $pub['flight_id'])->count())->toBe(2);
+
+    DB::beginTransaction();
+})->group('concurrency');
+
+test('parallel cabin-cap adjusts: capacity sum never exceeded', function (): void {
+    $f = $this->contentionFixture = contentionFixture();
+    DB::table('flight_seats')->insert(
+        collect(range(1, 4))->map(fn ($i) => [
+            'flight_id' => $f['flight_id'], 'kind' => 'seat', 'cabin' => 'economy',
+            'status' => 'available', 'row_number' => $i, 'column_index' => 1,
+            'seat_letter' => 'A', 'created_at' => now(), 'updated_at' => now(),
+        ])->all(),
+    );
+    $inv = FlightInventory::factory()->create([
+        'flight_id' => $f['flight_id'], 'cabin' => 'economy',
+        'authorized' => 2, 'sold' => 0, 'held' => 0,
+    ]);
+    DB::commit();
+
+    $r = parallelWorkers(2, ['adjust', (string) $inv->id, '2']);
+
+    // 4 seats: +2 then +2 — only the first fits under the serialized cap
+    expect(collect($r['codes'])->filter(fn ($c) => $c === 0)->count())->toBe(1)
+        ->and(collect($r['codes'])->filter(fn ($c) => $c === 1)->count())->toBe(1);
+    expect($inv->refresh()->authorized)->toBe(4);
+
+    DB::beginTransaction();
+})->group('concurrency');
 
 test('availability read model exposes per-class availability', function (): void {
     seedIdentity();

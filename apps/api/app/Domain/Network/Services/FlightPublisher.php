@@ -7,6 +7,8 @@ namespace App\Domain\Network\Services;
 use App\Domain\Fleet\Enums\SeatKind;
 use App\Domain\Network\Enums\FlightSeatStatus;
 use App\Domain\Network\Enums\FlightStatus;
+use App\Models\Aircraft;
+use App\Models\BookingClass;
 use App\Models\Flight;
 use App\Models\FlightStatusEvent;
 use App\Models\SeatMapTemplate;
@@ -40,18 +42,37 @@ final class FlightPublisher
             ]);
         }
 
-        $conflicts = app(ConflictDetector::class)->check($flight);
-        $errors = array_filter($conflicts, fn ($c) => $c['severity'] === 'error');
-        if ($errors !== []) {
-            throw ValidationException::withMessages([
-                'conflicts' => array_column($errors, 'message'),
-            ]);
-        }
+        $warnings = DB::transaction(function () use ($flight, $userId): array {
+            // §6 serialize-then-check: lock the flight row AND the aircraft
+            // row, then re-verify everything under the locks. A second
+            // publish waits at the lock and re-checks published_at; two
+            // publishes sharing an aircraft serialize on the aircraft row —
+            // the loser sees the committed overlap and aborts.
+            $locked = $flight->newQuery()->whereKey($flight->id)->lockForUpdate()->firstOrFail();
+            if ($locked->published_at !== null) {
+                throw ValidationException::withMessages([
+                    'flight' => ['Flight is already published.'],
+                ]);
+            }
+            if ($flight->aircraft_id !== null) {
+                Aircraft::query()->whereKey($flight->aircraft_id)
+                    ->lockForUpdate()->firstOrFail();
+            }
 
-        DB::transaction(function () use ($flight, $template, $userId): void {
-            // Lock the flight row for this publish — double-publish is a no-op
-            // guarded above; the lock makes it atomic vs. seat writes.
-            $flight->newQuery()->whereKey($flight->id)->lockForUpdate()->firstOrFail();
+            $conflicts = app(ConflictDetector::class)->check($flight);
+            $errors = array_filter($conflicts, fn ($c) => $c['severity'] === 'error');
+            if ($errors !== []) {
+                throw ValidationException::withMessages([
+                    'conflicts' => array_column($errors, 'message'),
+                ]);
+            }
+
+            $template = $this->resolveTemplate($flight);
+            if ($template === null) {
+                throw ValidationException::withMessages([
+                    'aircraft_id' => ['Assign an aircraft with a seat map template (or a template directly) before publishing.'],
+                ]);
+            }
 
             $template->load('seats');
             $flight->seats()->createMany(
@@ -94,9 +115,11 @@ final class FlightPublisher
                 'reason' => 'published',
                 'user_id' => $userId,
             ]);
+
+            return array_values(array_filter($conflicts, fn ($c) => $c['severity'] === 'warning'));
         });
 
-        return array_values(array_filter($conflicts, fn ($c) => $c['severity'] === 'warning'));
+        return $warnings;
     }
 
     /**
@@ -106,7 +129,7 @@ final class FlightPublisher
      */
     private function allocate(Flight $flight, string $cabin, int $capacity): void
     {
-        $classes = \App\Models\BookingClass::query()
+        $classes = BookingClass::query()
             ->withoutGlobalScopes()
             ->where('company_id', $flight->company_id)
             ->where('cabin', $cabin)
@@ -132,7 +155,7 @@ final class FlightPublisher
         }
     }
 
-    private function defaultClass(Flight $flight, string $cabin): \App\Models\BookingClass
+    private function defaultClass(Flight $flight, string $cabin): BookingClass
     {
         $candidates = match ($cabin) {
             'first' => ['F', 'F1'],
@@ -142,12 +165,12 @@ final class FlightPublisher
         };
 
         foreach ($candidates as $code) {
-            $existing = \App\Models\BookingClass::query()->withoutGlobalScopes()
+            $existing = BookingClass::query()->withoutGlobalScopes()
                 ->where('company_id', $flight->company_id)
                 ->where('code', $code)
                 ->first();
             if ($existing === null) {
-                return \App\Models\BookingClass::query()->create([
+                return BookingClass::query()->create([
                     'company_id' => $flight->company_id,
                     'code' => $code,
                     'name' => ucfirst(str_replace('_', ' ', $cabin)),

@@ -11,6 +11,7 @@ use App\Domain\Inventory\Actions\ReserveInventory;
 use App\Domain\Inventory\Actions\ReserveSeat;
 use App\Domain\Inventory\Enums\HoldStatus;
 use App\Domain\Inventory\Events\SeatAvailabilityChanged;
+use App\Domain\Inventory\Exceptions\ConcurrentFulfilmentWon;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
@@ -194,67 +195,108 @@ final class InventoryService
 
     /**
      * §6 late-payment hook: payment arrived after the hold lapsed.
-     * Re-acquire each inventory line atomically; on any failure record a
-     * `payment_received_unfulfilled` exception for the admin queue.
+     * The hold's status is claimed FIRST inside one transaction — a racing
+     * fulfiller gets 0 rows and backs out — then inventory is re-acquired
+     * and seats re-occupied atomically; any failure rolls everything back
+     * (including the claim) and the hold is queued for admin.
      *
      * @return bool true when fulfilled, false when queued for admin
      */
     public function onPaymentReceived(Hold $hold): bool
     {
         $hold->refresh();
-        if ($hold->status === HoldStatus::Confirmed) {
-            return true;
-        }
-        if ($hold->status === HoldStatus::Active) {
+
+        return match ($hold->status) {
+            HoldStatus::Confirmed => true,
+            HoldStatus::Active => $this->confirmActiveHold($hold),
+            default => $this->fulfilLapsedHold($hold),
+        };
+    }
+
+    private function confirmActiveHold(Hold $hold): bool
+    {
+        try {
             $this->confirmHold($hold);
 
             return true;
+        } catch (ValidationException) {
+            // Status moved under us — already confirmed is still fulfilled.
+            return $this->resolveOrQueue($hold);
         }
-        if (! in_array($hold->status, [HoldStatus::Expired, HoldStatus::Released], true)) {
-            return false;
-        }
+    }
 
+    private function fulfilLapsedHold(Hold $hold): bool
+    {
         $hold->loadMissing(['items', 'seats']);
-        $ok = DB::transaction(function () use ($hold): bool {
-            foreach ($hold->items as $item) {
-                if (! $this->reserveInventory->run($item->flight_inventory_id, $item->qty)) {
-                    return false;
+
+        try {
+            DB::transaction(function () use ($hold): void {
+                $flipped = DB::table('holds')
+                    ->where('id', $hold->id)
+                    ->whereIn('status', ['expired', 'released'])
+                    ->update(['status' => 'confirmed', 'updated_at' => now('UTC')]);
+
+                if ($flipped === 0) {
+                    throw new ConcurrentFulfilmentWon;
                 }
-                if (! $this->confirmInventory->run($item->flight_inventory_id, $item->qty)) {
-                    return false;
+
+                foreach ($hold->items as $item) {
+                    if (! $this->reserveInventory->run($item->flight_inventory_id, $item->qty)
+                        || ! $this->confirmInventory->run($item->flight_inventory_id, $item->qty)) {
+                        throw ValidationException::withMessages([
+                            'hold' => ['Inventory is no longer available to fulfil this late payment.'],
+                        ]);
+                    }
                 }
-            }
-            DB::table('holds')
-                ->where('id', $hold->id)
-                ->whereIn('status', ['expired', 'released'])
-                ->update(['status' => 'confirmed', 'updated_at' => now('UTC')]);
 
-            return true;
-        });
-
-        if (! $ok) {
-            PaymentException::query()->create([
-                'company_id' => $hold->company_id,
-                'hold_id' => $hold->id,
-                'flight_id' => $hold->flight_id,
-                'type' => 'payment_received_unfulfilled',
-                'payload' => [
-                    'reference' => $hold->reference,
-                    'items' => $hold->items->map(fn ($i) => [
-                        'flight_inventory_id' => $i->flight_inventory_id,
-                        'qty' => $i->qty,
-                    ])->all(),
-                    'seat_ids' => $hold->seats->pluck('id')->all(),
-                ],
-                'status' => 'pending',
-            ]);
-
-            return false;
+                // Seats freed at expiry may have been re-sold — only occupy
+                // seats that are still free; a shortfall aborts the fulfil.
+                if ($hold->seats->isNotEmpty()) {
+                    $occupied = DB::table('flight_seats')
+                        ->whereIn('id', $hold->seats->pluck('id'))
+                        ->where('status', 'available')
+                        ->update(['status' => 'occupied', 'updated_at' => now('UTC')]);
+                    if ($occupied !== $hold->seats->count()) {
+                        throw ValidationException::withMessages([
+                            'seats' => ['One or more previously-held seats have been re-sold.'],
+                        ]);
+                    }
+                }
+            });
+        } catch (ConcurrentFulfilmentWon|ValidationException) {
+            return $this->resolveOrQueue($hold);
         }
 
         $this->broadcast($hold->flight_id);
 
         return true;
+    }
+
+    /** Confirmed means someone fulfilled; anything else goes to the queue. */
+    private function resolveOrQueue(Hold $hold): bool
+    {
+        if ($hold->refresh()->status === HoldStatus::Confirmed) {
+            return true;
+        }
+
+        $hold->loadMissing(['items', 'seats']);
+        PaymentException::query()->create([
+            'company_id' => $hold->company_id,
+            'hold_id' => $hold->id,
+            'flight_id' => $hold->flight_id,
+            'type' => 'payment_received_unfulfilled',
+            'payload' => [
+                'reference' => $hold->reference,
+                'items' => $hold->items->map(fn ($i) => [
+                    'flight_inventory_id' => $i->flight_inventory_id,
+                    'qty' => $i->qty,
+                ])->all(),
+                'seat_ids' => $hold->seats->pluck('id')->all(),
+            ],
+            'status' => 'pending',
+        ]);
+
+        return false;
     }
 
     /**
@@ -269,14 +311,19 @@ final class InventoryService
         ?User $user = null,
         bool $overbooking = false,
     ): FlightInventory {
-        if ($overbooking && ! $inventory->overbooking_allowed) {
-            DB::table('flight_inventory')
-                ->where('id', $inventory->id)
-                ->update(['overbooking_allowed' => true]);
-            $inventory->overbooking_allowed = true;
-        }
+        return DB::transaction(function () use ($inventory, $delta, $reason, $user, $overbooking): FlightInventory {
+            // Serialize per flight — the cabin-capacity SUM() below must not
+            // interleave with a concurrent adjustment on a sibling row.
+            Flight::query()->whereKey($inventory->flight_id)->lockForUpdate()->firstOrFail();
+            $inventory->refresh();
 
-        return DB::transaction(function () use ($inventory, $delta, $reason, $user): FlightInventory {
+            if ($overbooking && ! $inventory->overbooking_allowed) {
+                DB::table('flight_inventory')
+                    ->where('id', $inventory->id)
+                    ->update(['overbooking_allowed' => true]);
+                $inventory->overbooking_allowed = true;
+            }
+
             // Cabin-capacity validation against physical seats.
             if ($delta > 0 && ! $inventory->overbooking_allowed) {
                 $seats = (int) DB::table('flight_seats')

@@ -42,12 +42,10 @@ class ApprovalService
 
     public function approve(ApprovalRequest $request, User $approver): ApprovalRequest
     {
-        $this->guardResolution($request, $approver);
-
-        $request->update([
-            'status' => ApprovalStatus::Approved,
+        $this->guardMakerChecker($request, $approver);
+        $this->claimResolution($request, [
+            'status' => ApprovalStatus::Approved->value,
             'approved_by' => $approver->id,
-            'resolved_at' => now(),
         ]);
         AuditWriter::record('approval.approved', $request);
         ApprovalApproved::dispatch($request, $approver);
@@ -57,13 +55,11 @@ class ApprovalService
 
     public function reject(ApprovalRequest $request, User $approver, string $reason): ApprovalRequest
     {
-        $this->guardResolution($request, $approver);
-
-        $request->update([
-            'status' => ApprovalStatus::Rejected,
+        $this->guardMakerChecker($request, $approver);
+        $this->claimResolution($request, [
+            'status' => ApprovalStatus::Rejected->value,
             'approved_by' => $approver->id,
             'reason' => $reason,
-            'resolved_at' => now(),
         ]);
         AuditWriter::record('approval.rejected', $request);
 
@@ -79,29 +75,38 @@ class ApprovalService
             ]);
         }
 
-        if (! $request->isPending()) {
-            throw ValidationException::withMessages([
-                'status' => ['This request has already been resolved.'],
-            ]);
-        }
-
-        $request->update([
-            'status' => ApprovalStatus::Cancelled,
-            'resolved_at' => now(),
+        $this->claimResolution($request, [
+            'status' => ApprovalStatus::Cancelled->value,
         ]);
         AuditWriter::record('approval.cancelled', $request);
 
         return $request;
     }
 
-    private function guardResolution(ApprovalRequest $request, User $approver): void
+    /**
+     * Atomic pending→resolved claim — the conditional UPDATE decides the
+     * single winner; concurrent resolvers get 0 rows affected.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function claimResolution(ApprovalRequest $request, array $values): void
     {
-        if (! $request->isPending()) {
+        $flipped = $request->newQuery()
+            ->whereKey($request->getKey())
+            ->where('status', ApprovalStatus::Pending->value)
+            ->update($values + ['resolved_at' => now('UTC')]);
+
+        if ($flipped === 0) {
             throw ValidationException::withMessages([
                 'status' => ['This request has already been resolved.'],
             ]);
         }
 
+        $request->refresh();
+    }
+
+    private function guardMakerChecker(ApprovalRequest $request, User $approver): void
+    {
         if ($request->requested_by === $approver->id) {
             throw ValidationException::withMessages([
                 'approver' => ['Maker-checker: the requester cannot resolve their own request.'],

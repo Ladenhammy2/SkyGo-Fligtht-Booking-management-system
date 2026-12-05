@@ -134,7 +134,19 @@ class FlightController extends Controller
             ]);
         }
 
-        $flight->update(['status' => $to]);
+        // Atomic transition — a concurrent status change loses its claim
+        // instead of silently overwriting (plus a phantom history row).
+        $flipped = $flight->newQuery()
+            ->whereKey($flight->getKey())
+            ->where('status', $from->value)
+            ->update(['status' => $to->value]);
+
+        if ($flipped === 0) {
+            throw ValidationException::withMessages([
+                'status' => ['Flight status changed concurrently — refresh and retry.'],
+            ]);
+        }
+        $flight->refresh();
         FlightStatusEvent::query()->create([
             'flight_id' => $flight->id,
             'from_status' => $from->value,

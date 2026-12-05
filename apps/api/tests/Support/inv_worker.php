@@ -1,18 +1,27 @@
 <?php
 
+use App\Domain\Identity\Services\ApprovalService;
 use App\Domain\Inventory\Actions\ExpireHolds;
 use App\Domain\Inventory\Actions\ReserveInventory;
 use App\Domain\Inventory\Actions\ReserveSeat;
 use App\Domain\Inventory\Services\InventoryService;
+use App\Domain\Network\Services\FlightPublisher;
+use App\Models\Aircraft;
 use App\Models\AircraftType;
 use App\Models\Airport;
+use App\Models\ApprovalRequest;
 use App\Models\Company;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
 use App\Models\Hold;
 use App\Models\Route;
+use App\Models\SeatMapSeat;
+use App\Models\SeatMapTemplate;
+use App\Models\User;
+use App\Support\Tenancy\CompanyContext;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Parallel-contention worker for the Phase 5 hard gate.
@@ -90,6 +99,18 @@ switch ($cmd) {
         Route::withoutGlobalScopes()->where('id', $f['route_id'] ?? 0)->delete();
         Airport::withoutGlobalScopes()->whereIn('id', $f['airport_ids'] ?? [])->delete();
         AircraftType::where('id', $f['aircraft_type_id'] ?? 0)->delete();
+        // approval-setup / publish-setup extras
+        DB::table('approval_requests')->where('company_id', $f['company_id'] ?? 0)->delete();
+        DB::table('users')->whereIn('id', array_filter([
+            $f['requester_id'] ?? null, $f['approver_id'] ?? null,
+        ]))->delete();
+        if (isset($f['aircraft_id'])) {
+            Aircraft::withoutGlobalScopes()->where('id', $f['aircraft_id'])->delete();
+        }
+        if (isset($f['template_id'])) {
+            SeatMapSeat::where('seat_map_template_id', $f['template_id'])->delete();
+            SeatMapTemplate::withoutGlobalScopes()->where('id', $f['template_id'])->delete();
+        }
         Company::withoutGlobalScopes()->where('id', $f['company_id'] ?? 0)->delete();
         DB::table('cities')->whereIn('id', $f['city_ids'] ?? [])->delete();
         DB::table('countries')->whereIn('id', $f['country_ids'] ?? [])->delete();
@@ -126,6 +147,117 @@ switch ($cmd) {
             ->run((int) ($argv[2] ?? 50), 'worker-'.getmypid());
         echo json_encode($r);
         exit(0);
+
+        // ---- D2 audit races -------------------------------------------------
+
+    case 'approval-setup':
+        // one pending approval + requester/approver pair
+        $company = Company::factory()->create();
+        $requester = User::factory()->create();
+        $approver = User::factory()->create();
+        $apr = ApprovalRequest::factory()->create([
+            'company_id' => $company->id,
+            'requested_by' => $requester->id,
+        ]);
+        echo json_encode([
+            'company_id' => $company->id,
+            'request_id' => $apr->id,
+            'requester_id' => $requester->id,
+            'approver_id' => $approver->id,
+        ]);
+        exit(0);
+
+    case 'approve':
+        // approve <request_id> <approver_id> — 0 resolved, 1 lost the claim
+        $apr = ApprovalRequest::query()->withoutGlobalScopes()
+            ->findOrFail((int) $argv[2]);
+        app(CompanyContext::class)->setCompanyId($apr->company_id);
+        try {
+            app(ApprovalService::class)
+                ->approve($apr, User::withoutGlobalScopes()
+                    ->findOrFail((int) $argv[3]));
+            exit(0);
+        } catch (ValidationException) {
+            exit(1);
+        }
+
+    case 'fulfil-setup':
+        // expired hold (committed) — the double-fulfil race target
+        $f = $decode($argv[2]); // reuse an existing setup fixture
+        $inv = FlightInventory::factory()->create([
+            'flight_id' => $f['flight_id'], 'cabin' => 'economy',
+            'authorized' => 5, 'sold' => 0, 'held' => 0,
+        ]);
+        $svc = app(InventoryService::class);
+        $flight = Flight::withoutGlobalScopes()->find($f['flight_id']);
+        $h = $svc->createHold($flight,
+            [['flight_inventory_id' => $inv->id, 'qty' => 2]], [], null, null);
+        $h->forceFill(['expires_at' => now()->subMinute()])->save();
+        app(ExpireHolds::class)->run(10, 'setup-'.getmypid());
+        echo json_encode(['hold_id' => $h->id, 'inventory_id' => $inv->id]);
+        exit(0);
+
+    case 'fulfil':
+        // fulfil <hold_id> — print fulfilled flag; DB sold is the assertion
+        $svc = app(InventoryService::class);
+        $h = Hold::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+        echo json_encode(['fulfilled' => $svc->onPaymentReceived($h)]);
+        exit(0);
+
+    case 'adjust':
+        // adjust <inventory_id> <delta> — 0 adjusted, 1 rejected, 2 crash
+        try {
+            $inv = FlightInventory::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+            app(CompanyContext::class)->setCompanyId(
+                $inv->flight->company_id,
+            );
+            app(InventoryService::class)->adjustAuthorized($inv, (int) $argv[3], 'race');
+            exit(0);
+        } catch (ValidationException) {
+            exit(1);
+        } catch (Throwable) {
+            exit(2);
+        }
+
+    case 'publish-setup':
+        // unpublished flight w/ aircraft+template — the double-publish target
+        $f = $decode($argv[2]);
+        $tpl = SeatMapTemplate::factory()->create([
+            'aircraft_type_id' => $f['aircraft_type_id'],
+        ]);
+        foreach ([['1', '1', 'A'], ['1', '2', 'B']] as [$r, $c, $l]) {
+            SeatMapSeat::factory()->create([
+                'seat_map_template_id' => $tpl->id,
+                'row_number' => (int) $r, 'column_index' => (int) $c,
+                'seat_letter' => $l, 'cabin' => 'economy',
+            ]);
+        }
+        $aircraft = Aircraft::factory()->create([
+            'company_id' => $f['company_id'],
+            'aircraft_type_id' => $f['aircraft_type_id'],
+            'seat_map_template_id' => $tpl->id,
+        ]);
+        $flight = Flight::withoutGlobalScopes()->find($f['flight_id']);
+        $flight->forceFill(['aircraft_id' => $aircraft->id, 'published_at' => null])->save();
+        echo json_encode([
+            'flight_id' => $flight->id,
+            'aircraft_id' => $aircraft->id,
+            'template_id' => $tpl->id,
+        ]);
+        exit(0);
+
+    case 'publish':
+        // publish <flight_id> — 0 published, 1 clean validation, 2 crash
+        try {
+            $flight = Flight::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+            app(CompanyContext::class)->setCompanyId($flight->company_id);
+            app(FlightPublisher::class)->publish($flight);
+            exit(0);
+        } catch (ValidationException) {
+            exit(1);
+        } catch (Throwable) {
+            exit(2);
+        }
 
     default:
         fwrite(STDERR, "unknown command: {$cmd}\n");
