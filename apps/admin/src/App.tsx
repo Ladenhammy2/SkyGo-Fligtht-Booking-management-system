@@ -1,6 +1,9 @@
+import { useMemo, type ReactNode } from "react";
 import { Route, Routes } from "react-router-dom";
+import { LocaleProvider, type LocaleSettings } from "@skygo/ui";
 import { AppShell } from "@/components/AppShell";
 import { RequireAuth, RequirePermission } from "@/components/guards";
+import { useDisplaySettings } from "@/api/hooks";
 import { TenantProvider } from "@/stores/tenant";
 import ApprovalsPage from "@/pages/ApprovalsPage";
 import AuditLogsPage from "@/pages/AuditLogsPage";
@@ -10,6 +13,40 @@ import LoginPage from "@/pages/LoginPage";
 import RolesPage from "@/pages/RolesPage";
 import TenancyPage from "@/pages/TenancyPage";
 import UsersPage from "@/pages/UsersPage";
+import AirlinesPage from "@/pages/masterdata/AirlinesPage";
+import AirportsPage from "@/pages/masterdata/AirportsPage";
+import CitiesPage from "@/pages/masterdata/CitiesPage";
+import CountriesPage from "@/pages/masterdata/CountriesPage";
+import CurrenciesPage from "@/pages/masterdata/CurrenciesPage";
+import DestinationsPage from "@/pages/masterdata/DestinationsPage";
+import ExchangeRatesPage from "@/pages/masterdata/ExchangeRatesPage";
+
+const DATE_STYLE_MAP: Record<string, LocaleSettings["dateStyle"]> = {
+  "d/m/Y": "short", "d-m-Y": "short", "Y-m-d": "short", "m/d/Y": "short",
+  "d M Y": "medium", "j M Y": "medium", "d.m.Y": "short",
+  "F j, Y": "long", "j F Y": "long",
+  "l, F j, Y": "full",
+};
+
+/** Feeds the API's display settings into the shared locale provider — every
+ *  MoneyText/DateTimeText across pages then honours the company defaults. */
+function LocaleBridge({ children }: { children: ReactNode }) {
+  const { data } = useDisplaySettings();
+  const settings = useMemo<Partial<LocaleSettings> | undefined>(
+    () =>
+      data
+        ? {
+            currency: data.currency,
+            precision: data.currency_precision,
+            timezone: data.timezone,
+            dateStyle: DATE_STYLE_MAP[data.date_format] ?? "medium",
+            locale: data.locale,
+          }
+        : undefined,
+    [data],
+  );
+  return <LocaleProvider settings={settings}>{children}</LocaleProvider>;
+}
 
 export default function App() {
   return (
@@ -19,9 +56,11 @@ export default function App() {
       <Route
         element={
           <RequireAuth>
-            <TenantProvider>
-              <AppShell />
-            </TenantProvider>
+            <LocaleBridge>
+              <TenantProvider>
+                <AppShell />
+              </TenantProvider>
+            </LocaleBridge>
           </RequireAuth>
         }
       >
@@ -63,6 +102,62 @@ export default function App() {
           element={
             <RequirePermission permission="audit.view">
               <AuditLogsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="master-data/countries"
+          element={
+            <RequirePermission permission="countries.manage">
+              <CountriesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="master-data/currencies"
+          element={
+            <RequirePermission permission="currencies.manage">
+              <CurrenciesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="master-data/exchange-rates"
+          element={
+            <RequirePermission permission="exchange_rates.manage">
+              <ExchangeRatesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="master-data/cities"
+          element={
+            <RequirePermission permission="cities.manage">
+              <CitiesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="master-data/airports"
+          element={
+            <RequirePermission permission="airports.manage">
+              <AirportsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="master-data/airlines"
+          element={
+            <RequirePermission permission="airlines.manage">
+              <AirlinesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="master-data/destinations"
+          element={
+            <RequirePermission permission="destinations.manage">
+              <DestinationsPage />
             </RequirePermission>
           }
         />

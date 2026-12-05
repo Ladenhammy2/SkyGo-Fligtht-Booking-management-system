@@ -1,12 +1,23 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AirlineController;
+use App\Http\Controllers\Api\V1\Admin\AirportController;
+use App\Http\Controllers\Api\V1\Admin\CityController;
+use App\Http\Controllers\Api\V1\Admin\CountryController;
+use App\Http\Controllers\Api\V1\Admin\CurrencyController;
+use App\Http\Controllers\Api\V1\Admin\DestinationController;
+use App\Http\Controllers\Api\V1\Admin\ExchangeRateController;
+use App\Http\Controllers\Api\V1\Admin\MediaController;
+use App\Http\Controllers\Api\V1\AirportAutocompleteController;
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContextController;
+use App\Http\Controllers\Api\V1\DisplaySettingsController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\PublicDestinationController;
 use App\Http\Controllers\Api\V1\RoleAdminController;
 use App\Http\Controllers\Api\V1\StaffInviteController;
 use App\Http\Controllers\Api\V1\UserAdminController;
@@ -19,6 +30,14 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     // the token IS the authorization).
     Route::post('/staff-invites/accept', [StaffInviteController::class, 'accept'])
         ->name('staff-invites.accept');
+
+    // Public master data (booking search + marketing site)
+    Route::get('/airports/autocomplete', AirportAutocompleteController::class)
+        ->name('airports.autocomplete');
+    Route::get('/destinations', [PublicDestinationController::class, 'index'])
+        ->name('destinations.public.index');
+    Route::get('/destinations/{slug}', [PublicDestinationController::class, 'show'])
+        ->name('destinations.public.show');
 
     Route::middleware('auth:sanctum')->group(function (): void {
         // Self
@@ -34,6 +53,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->name('context.options');
         Route::post('/context/switch', [ContextController::class, 'switch'])
             ->name('context.switch');
+        Route::get('/settings/display', DisplaySettingsController::class)
+            ->name('settings.display');
 
         // Staff invites
         Route::middleware('permission:staff.invite')->group(function (): void {
@@ -97,5 +118,29 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:approvals.act')->name('approvals.reject');
         Route::post('/approvals/{approval}/cancel', [ApprovalController::class, 'cancel'])
             ->middleware('permission:approvals.request')->name('approvals.cancel');
+
+        // Master data (global reference tables)
+        Route::apiResource('admin/countries', CountryController::class)
+            ->middleware('permission:countries.manage');
+        Route::apiResource('admin/currencies', CurrencyController::class)
+            ->middleware('permission:currencies.manage');
+        Route::apiResource('admin/exchange-rates', ExchangeRateController::class)
+            ->middleware('permission:exchange_rates.manage');
+        Route::apiResource('admin/cities', CityController::class)
+            ->middleware('permission:cities.manage');
+        Route::apiResource('admin/airports', AirportController::class)
+            ->middleware('permission:airports.manage');
+        Route::apiResource('admin/airlines', AirlineController::class)
+            ->middleware('permission:airlines.manage');
+        Route::apiResource('admin/destinations', DestinationController::class)
+            ->middleware('permission:destinations.manage');
+
+        // Media library
+        Route::post('/admin/media', [MediaController::class, 'store'])
+            ->middleware('permission:media.upload')->name('admin.media.store');
+        Route::get('/admin/media/{mediaFile}', [MediaController::class, 'show'])
+            ->middleware('permission:media.upload')->name('admin.media.show');
+        Route::delete('/admin/media/{mediaFile}', [MediaController::class, 'destroy'])
+            ->middleware('permission:media.upload')->name('admin.media.destroy');
     });
 });

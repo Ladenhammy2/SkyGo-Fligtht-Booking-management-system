@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, ApiError, getTenantSelection, getToken } from "./client";
 import type {
   ApprovalRequest,
   AuditLog,
@@ -153,5 +153,90 @@ export function useBranches(enabled = true) {
     queryKey: ["branches"],
     queryFn: () => api.get<Branch[] | Paginated<Branch>>("/branches"),
     enabled,
+  });
+}
+
+/* ---- Phase 2: generic master-data CRUD ---- */
+
+import type { DisplaySettings, MediaFile } from "./types";
+
+export function useDisplaySettings() {
+  return useQuery({
+    queryKey: ["settings", "display"],
+    queryFn: () => api.get<DisplaySettings>("/settings/display"),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export interface CrudListParams {
+  page?: number;
+  per_page?: number;
+  search?: string;
+  status?: string;
+  [key: string]: string | number | boolean | undefined;
+}
+
+export function useResourceList<T>(resource: string, params: CrudListParams, enabled = true) {
+  return useQuery({
+    queryKey: [resource, params],
+    queryFn: () => api.get<Paginated<T>>(resource, params),
+    enabled,
+  });
+}
+
+export function useCreateResource<T>(resource: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) => api.post<T>(resource, body),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [resource] }),
+  });
+}
+
+export function useUpdateResource<T>(resource: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: number } & Record<string, unknown>) =>
+      api.patch<T>(`${resource}/${String(id)}`, body),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [resource] }),
+  });
+}
+
+export function useDeleteResource(resource: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.delete(`${resource}/${String(id)}`),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [resource] }),
+  });
+}
+
+/** File upload — multipart, not the JSON body path. */
+export function useUploadMedia() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File): Promise<MediaFile> => {
+      const form = new FormData();
+      form.append("file", file);
+      const token = getToken();
+      const tenant = getTenantSelection();
+      const headers: Record<string, string> = { Accept: "application/json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      if (tenant.company_id !== null) headers["X-Company-Id"] = String(tenant.company_id);
+      if (tenant.branch_id !== null) headers["X-Branch-Id"] = String(tenant.branch_id);
+
+      const res = await fetch("/api/v1/admin/media", {
+        method: "POST",
+        headers,
+        credentials: "include",
+        body: form,
+      });
+      const json = (await res.json()) as
+        | { data?: MediaFile; error?: { message?: string; details?: { fields?: Record<string, string[]> } } }
+        | null;
+      if (!res.ok || !json?.data) {
+        throw new ApiError(res.status, "upload_failed", json?.error?.message ?? "Upload failed.", json?.error?.details?.fields);
+      }
+      void qc.invalidateQueries({ queryKey: ["/admin/media"] });
+      return json.data;
+    },
   });
 }

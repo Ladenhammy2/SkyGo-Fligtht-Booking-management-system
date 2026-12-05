@@ -81,7 +81,23 @@ Branches, Approvals queue, Audit Log viewer — all lists on shared DataTable.
 - **Gate**: auth/lockout/2FA/permission tests; route-coverage test (every
   route authorized or explicitly public); audit + cross-company isolation.
 
-## Phase 2 — Master data & destinations  *(`phase-02-masterdata`)*
+## Phase 2 — Master data & destinations  *(`phase-02-masterdata`)* ✅ DONE 2026-12-05
+
+Shipped: 8 global reference tables (`TracksCompany` provenance, no read
+scope) — countries/currencies/exchange_rates(effective-dated)/cities/
+airports(IATA/ICAO/IANA-tz, FULLTEXT+prefix autocomplete)/airlines/
+destinations(slug/hero/SEO/published)/media_files(GD sm-md-lg variants,
+`public` disk, presigned-ready `MediaService`). `airports:import` CSV
+command (72 Africa+hubs airports) + seeders (52 countries, 20 currencies
+incl. SSP, USD-quoted rates, 15 airlines, 12 published destinations).
+`GET /settings/display` feeds `LocaleProvider` → all `MoneyText`/
+`DateTimeText` honour company currency/precision/timezone/date_format.
+Public: `/airports/autocomplete` + `/destinations` (published-only).
+Admin: config-driven `CrudPage` (RHF+Zod, shared `DataTable`, drawer
+forms, `SearchSelect` FK pickers, `MediaField` upload+preview) — 7
+screens under Master Data nav. Gates: 60/61 Pest (1 Windows-skipped
+perf), phpstan 0, scramble → regenerated `schema.ts` (4876 lines, real
+typed client now replaces the Phase-0 stub).
 
 - countries, currencies, exchange_rates (effective-dated), cities, airports
   (IATA/ICAO/IANA-tz validated, terminals/gates), destinations (slug, hero,

@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreDestinationRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'airport_id' => ['required', Rule::exists('airports', 'id')],
+            'city_id' => ['nullable', Rule::exists('cities', 'id')],
+            'slug' => ['required', 'string', 'max:160', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('destinations', 'slug')],
+            'name' => ['required', 'string', 'max:160'],
+            'summary' => ['nullable', 'string', 'max:2000'],
+            'hero_media_id' => ['nullable', Rule::exists('media_files', 'id')],
+            'seo_title' => ['nullable', 'string', 'max:160'],
+            'seo_description' => ['nullable', 'string', 'max:255'],
+            'published' => ['sometimes', 'boolean'],
+            'featured_order' => ['sometimes', 'integer', 'min:0'],
+        ];
+    }
+}

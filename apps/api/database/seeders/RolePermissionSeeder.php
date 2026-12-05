@@ -29,6 +29,7 @@ class RolePermissionSeeder extends Seeder
         'approvals.view', 'approvals.request', 'approvals.act',
         // master data
         'airports.manage', 'destinations.manage', 'countries.manage', 'currencies.manage',
+        'cities.manage', 'exchange_rates.manage', 'airlines.manage', 'media.upload',
         // fleet & network
         'fleet.view', 'fleet.manage', 'seatmaps.manage',
         'routes.view', 'routes.manage', 'schedules.manage',

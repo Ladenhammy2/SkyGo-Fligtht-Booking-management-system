@@ -110,3 +110,115 @@ export interface AuthTokens {
   access_token: string;
   user: User;
 }
+
+/* ---- Phase 2: master data ---- */
+
+export interface DisplaySettings {
+  currency: string;
+  currency_precision: number;
+  timezone: string;
+  date_format: string;
+  locale: string;
+}
+
+export interface Country {
+  id: number;
+  iso2: string;
+  iso3: string;
+  name: string;
+  phone_code: string | null;
+  status: "active" | "inactive";
+  created_at: string | null;
+}
+
+export interface Currency {
+  id: number;
+  code: string;
+  name: string;
+  symbol: string | null;
+  precision: number;
+  status: "active" | "inactive";
+  created_at: string | null;
+}
+
+export interface ExchangeRate {
+  id: number;
+  base_code: string;
+  quote_code: string;
+  rate: string;
+  effective_from: string;
+  effective_to: string | null;
+  created_at: string | null;
+}
+
+export interface City {
+  id: number;
+  country_id: number;
+  country?: Country | null;
+  name: string;
+  timezone: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  status: "active" | "inactive";
+  created_at: string | null;
+}
+
+export interface Airport {
+  id: number;
+  iata_code: string;
+  icao_code: string | null;
+  name: string;
+  municipality: string | null;
+  city_id: number | null;
+  city?: City | null;
+  timezone: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  elevation_ft: number | null;
+  terminals: number | null;
+  gates: string[] | null;
+  status: "active" | "inactive";
+  created_at: string | null;
+}
+
+export interface MediaFile {
+  id: number;
+  uuid: string;
+  url: string;
+  urls: { original: string; sm: string; md: string; lg: string };
+  original_name: string;
+  mime: string;
+  size_bytes: number;
+  width: number | null;
+  height: number | null;
+  created_at: string | null;
+}
+
+export interface Airline {
+  id: number;
+  iata_code: string;
+  icao_code: string | null;
+  name: string;
+  logo_media_id: number | null;
+  logo?: MediaFile | null;
+  status: "active" | "inactive";
+  created_at: string | null;
+}
+
+export interface Destination {
+  id: number;
+  slug: string;
+  name: string;
+  summary: string | null;
+  airport_id: number;
+  airport?: Airport | null;
+  city_id: number | null;
+  city?: City | null;
+  hero_media_id: number | null;
+  hero?: MediaFile | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  published: boolean;
+  featured_order: number;
+  created_at: string | null;
+}

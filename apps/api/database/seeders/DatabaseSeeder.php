@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,6 +13,11 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             TenantSeeder::class,
             SuperAdminSeeder::class,
+            MasterDataSeeder::class,
         ]);
+
+        Artisan::call('airports:import', ['path' => database_path('data/airports.csv')]);
+
+        $this->call(DestinationSeeder::class);
     }
 }
