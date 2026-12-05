@@ -63,6 +63,7 @@ class RolePermissionSeeder extends Seeder
             'inventory.view', 'flights.view',
             'opsboard.view', 'disruptions.manage', 'manifests.view',
             'fleet.view', 'fleet.manage', 'seatmaps.manage',
+            'routes.view', 'routes.manage', 'schedules.manage', 'flights.manage',
             'checkin.desk', 'checkin.gate',
             'reports.view',
             'approvals.view', 'approvals.request',

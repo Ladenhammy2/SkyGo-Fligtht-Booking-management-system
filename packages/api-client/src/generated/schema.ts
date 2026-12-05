@@ -587,6 +587,131 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/admin/flights/generate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Horizon generation for the whole company */
+    post: operations["v1.admin.flights.generate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.flights.index"];
+    put?: never;
+    /** Ad-hoc manual flight (no schedule) — times resolved via airport tz */
+    post: operations["v1.flights.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.flights.show"];
+    /**
+     * Editable fields (aircraft assign/swap, terminals, times, notes).
+     *     Marks the flight as manually edited — generation never clobbers it
+     */
+    put: operations["v1.flights.update"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Status transition with history — audited via flight_status_events */
+    post: operations["v1.admin.flights.status"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish: conflict check → snapshot seat map → flight_seats +
+     *     flight_inventory rows + published_at stamp
+     */
+    post: operations["v1.admin.flights.publish"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/conflicts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pre-publish conflict report — non-destructive */
+    get: operations["v1.admin.flights.conflicts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/seats": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Flight seat map — the snapshot used by ops and (Phase 7) customers */
+    get: operations["v1.admin.flights.seats"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/health": {
     parameters: {
       query?: never;
@@ -919,6 +1044,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/timetable": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.timetable.public"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/user/two-factor-recovery-codes": {
     parameters: {
       query?: never;
@@ -997,6 +1138,130 @@ export interface paths {
     get?: never;
     put: operations["v1.roles.permissions.update"];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/routes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.routes.index"];
+    put?: never;
+    post: operations["v1.routes.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/routes/{route}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.routes.show"];
+    put: operations["v1.routes.update"];
+    post?: never;
+    delete: operations["v1.routes.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/schedules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.schedules.index"];
+    put?: never;
+    post: operations["v1.schedules.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/schedules/{schedule}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.schedules.show"];
+    put: operations["v1.schedules.update"];
+    post?: never;
+    delete: operations["v1.schedules.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/schedules/{schedule}/generate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Generate dated flights for this schedule over the horizon window.
+     *     Idempotent — only fills dates with no existing flight
+     */
+    post: operations["v1.admin.schedules.generate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/schedules/{schedule}/preview-regenerate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview a regeneration — what would be created and which generated
+     *     (non-manual, unpublished) flights would be removed
+     */
+    post: operations["v1.admin.schedules.preview-regenerate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/schedules/{schedule}/regenerate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply a regeneration — delete generated unpublished flights no longer
+     *     served, fill gaps. Manual + published flights are protected
+     */
+    post: operations["v1.admin.schedules.regenerate"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1484,6 +1749,85 @@ export interface components {
       effective_to: string | null;
       created_at: string | null;
     };
+    /** FlightInventoryResource */
+    FlightInventoryResource: {
+      id: number;
+      /** @enum {string} */
+      cabin: "first" | "business" | "premium_economy" | "economy";
+      capacity: number;
+      sold: number;
+      held: number;
+      available: number | null;
+    };
+    /** FlightResource */
+    FlightResource: {
+      id: number;
+      route_id: number;
+      route?: components["schemas"]["RouteResource"] & Record<string, never>;
+      schedule_id: number | null;
+      flight_number: string;
+      flight_date: string;
+      dep_at_utc: string | null;
+      arr_at_utc: string | null;
+      dep_terminal: string | null;
+      dep_gate: string | null;
+      arr_terminal: string | null;
+      arr_gate: string | null;
+      aircraft_type_id: number;
+      aircraft_type?: components["schemas"]["AircraftTypeResource"];
+      aircraft_id: number | null;
+      aircraft?: components["schemas"]["AircraftResource"] | null;
+      seat_map_template_id: number | null;
+      /** @enum {string} */
+      status:
+        | "scheduled"
+        | "delayed"
+        | "boarding"
+        | "departed"
+        | "arrived"
+        | "cancelled";
+      published_at: string | null;
+      is_manual: boolean;
+      notes: string | null;
+      inventory?: components["schemas"]["FlightInventoryResource"][];
+      status_events?: components["schemas"]["FlightStatusEventResource"][];
+      created_at: string | null;
+    };
+    /** FlightSeatResource */
+    FlightSeatResource: {
+      id: number;
+      row_number: number;
+      column_index: number;
+      seat_letter: string | null;
+      seat_number: string | null;
+      /** @enum {string} */
+      kind: "seat" | "aisle" | "block";
+      /** @enum {string|null} */
+      cabin: "first" | "business" | "premium_economy" | "economy" | null;
+      /** @enum {string|null} */
+      seat_type:
+        | "regular"
+        | "preferred"
+        | "extra_legroom"
+        | "premium_twin"
+        | "premium"
+        | null;
+      is_exit: boolean;
+      is_accessible: boolean;
+      is_bassinet: boolean;
+      /** @enum {string} */
+      status: "available" | "blocked" | "held" | "occupied";
+      block_label: string | null;
+    };
+    /** FlightStatusEventResource */
+    FlightStatusEventResource: {
+      id: number;
+      from_status: string | null;
+      to_status: string;
+      reason: string | null;
+      user?: components["schemas"]["UserResource"] | null;
+      created_at: string | null;
+    };
     /** LoginHistory */
     LoginHistory: {
       id: number;
@@ -1552,6 +1896,44 @@ export interface components {
       permissions?: unknown[];
       users_count?: number;
       created_at: string | null;
+    };
+    /** RouteResource */
+    RouteResource: {
+      id: number;
+      origin_airport_id: number;
+      origin?: components["schemas"]["AirportResource"];
+      destination_airport_id: number;
+      destination?: components["schemas"]["AirportResource"];
+      airline_id: number | null;
+      airline?: components["schemas"]["AirlineResource"] | null;
+      distance_nm: number | null;
+      status: string;
+      notes: string | null;
+      schedules_count?: number;
+      created_at: string | null;
+    };
+    /** ScheduleResource */
+    ScheduleResource: {
+      id: number;
+      route_id: number;
+      route?: components["schemas"]["RouteResource"] & Record<string, never>;
+      flight_number: string;
+      aircraft_type_id: number;
+      aircraft_type?: components["schemas"]["AircraftTypeResource"];
+      aircraft_id: number | null;
+      aircraft?: components["schemas"]["AircraftResource"] | null;
+      days_of_week: unknown[];
+      valid_from: string;
+      valid_to: string;
+      dep_time_local: string;
+      arr_time_local: string;
+      arr_day_offset: number;
+      turnaround_minutes: number;
+      /** @enum {string} */
+      status: "draft" | "active" | "suspended";
+      flights_count?: number;
+      created_at: string | null;
+      updated_at: string | null;
     };
     /** SeatMapSeatResource */
     SeatMapSeatResource: {
@@ -1736,6 +2118,51 @@ export interface components {
       /** Format: date-time */
       effective_to?: string | null;
     };
+    /** StoreFlightRequest */
+    StoreFlightRequest: {
+      route_id: number;
+      flight_number: string;
+      /** Format: date-time */
+      flight_date: string;
+      dep_time_local: string;
+      arr_time_local: string;
+      arr_day_offset?: number;
+      aircraft_type_id: number;
+      aircraft_id?: number | null;
+      dep_terminal?: string | null;
+      dep_gate?: string | null;
+      arr_terminal?: string | null;
+      arr_gate?: string | null;
+      notes?: string | null;
+    };
+    /** StoreRouteRequest */
+    StoreRouteRequest: {
+      origin_airport_id: number;
+      destination_airport_id: number;
+      airline_id?: number | null;
+      distance_nm?: number | null;
+      /** @enum {string} */
+      status?: "active" | "inactive";
+      notes?: string | null;
+    };
+    /** StoreScheduleRequest */
+    StoreScheduleRequest: {
+      route_id: number;
+      flight_number: string;
+      aircraft_type_id: number;
+      aircraft_id?: number | null;
+      days_of_week: number[];
+      /** Format: date-time */
+      valid_from: string;
+      /** Format: date-time */
+      valid_to: string;
+      dep_time_local: string;
+      arr_time_local: string;
+      arr_day_offset?: number;
+      turnaround_minutes?: number;
+      /** @enum {string} */
+      status?: "draft" | "active" | "suspended";
+    };
     /** StoreSeatMapTemplateRequest */
     StoreSeatMapTemplateRequest: {
       aircraft_type_id: number;
@@ -1893,6 +2320,54 @@ export interface components {
       effective_from?: string;
       /** Format: date-time */
       effective_to?: string | null;
+    };
+    /** UpdateFlightRequest */
+    UpdateFlightRequest: {
+      aircraft_id?: number | null;
+      aircraft_type_id?: number;
+      dep_terminal?: string | null;
+      dep_gate?: string | null;
+      arr_terminal?: string | null;
+      arr_gate?: string | null;
+      /** Format: date-time */
+      dep_at_utc?: string;
+      /** Format: date-time */
+      arr_at_utc?: string;
+      notes?: string | null;
+    };
+    /** UpdateFlightStatusRequest */
+    UpdateFlightStatusRequest: {
+      /** @enum {string} */
+      status: "delayed" | "boarding" | "departed" | "arrived" | "cancelled";
+      reason?: string | null;
+    };
+    /** UpdateRouteRequest */
+    UpdateRouteRequest: {
+      origin_airport_id?: number;
+      destination_airport_id?: number;
+      airline_id?: number | null;
+      distance_nm?: number | null;
+      /** @enum {string} */
+      status?: "active" | "inactive";
+      notes?: string | null;
+    };
+    /** UpdateScheduleRequest */
+    UpdateScheduleRequest: {
+      route_id?: number;
+      flight_number?: string;
+      aircraft_type_id?: number;
+      aircraft_id?: number | null;
+      days_of_week?: number[];
+      /** Format: date-time */
+      valid_from?: string;
+      /** Format: date-time */
+      valid_to?: string;
+      dep_time_local?: string;
+      arr_time_local?: string;
+      arr_day_offset?: number;
+      turnaround_minutes?: number;
+      /** @enum {string} */
+      status?: "draft" | "active" | "suspended";
     };
     /** UpdateSeatMapSeatsRequest */
     UpdateSeatMapSeatsRequest: {
@@ -4400,6 +4875,314 @@ export interface operations {
       404: components["responses"]["ModelNotFoundException"];
     };
   };
+  "v1.admin.flights.generate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              schedules: number;
+              /** @constant */
+              created: 0;
+              /** @constant */
+              skipped: 0;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "SELECT_COMPANY";
+              /** @constant */
+              message: "Select a company (X-Company-Id) to generate flights.";
+            };
+          };
+        };
+      };
+    };
+  };
+  "v1.flights.index": {
+    parameters: {
+      query?: {
+        status?: string;
+        date?: string;
+        from?: string;
+        to?: string;
+        route_id?: string;
+        aircraft_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `FlightResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["FlightResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.flights.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StoreFlightRequest"];
+      };
+    };
+    responses: {
+      /** @description `FlightResource` */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FlightResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.flights.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `FlightResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FlightResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.flights.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["UpdateFlightRequest"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.flights.status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateFlightStatusRequest"];
+      };
+    };
+    responses: {
+      /** @description `FlightResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FlightResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.flights.publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.flights.conflicts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              conflicts: string;
+              errors: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.flights.seats": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Array of `FlightSeatResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FlightSeatResource"][];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
   "v1.health": {
     parameters: {
       query?: never;
@@ -5044,6 +5827,59 @@ export interface operations {
       };
     };
   };
+  "v1.timetable.public": {
+    parameters: {
+      query?: {
+        origin?: string;
+        destination?: string;
+        from?: string;
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: number | string;
+              flight_number: string;
+              status:
+                | string
+                | (
+                    | "scheduled"
+                    | "delayed"
+                    | "boarding"
+                    | "departed"
+                    | "arrived"
+                    | "cancelled"
+                  );
+              origin: string | null;
+              destination: string | null;
+              dep_local: string;
+              arr_local: string;
+              dep_at_utc: string | null;
+              arr_at_utc: string | null;
+              aircraft_type: string | null;
+            }[];
+            meta: {
+              current_page: number;
+              last_page: number;
+              per_page: number;
+              total: number;
+            };
+          };
+        };
+      };
+      422: components["responses"]["ValidationException"];
+    };
+  };
   "two-factor.recovery-codes": {
     parameters: {
       query?: never;
@@ -5259,6 +6095,485 @@ export interface operations {
       403: components["responses"]["AuthorizationException"];
       404: components["responses"]["ModelNotFoundException"];
       422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.routes.index": {
+    parameters: {
+      query?: {
+        status?: string;
+        origin_airport_id?: string;
+        destination_airport_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `RouteResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["RouteResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.routes.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StoreRouteRequest"];
+      };
+    };
+    responses: {
+      /** @description `RouteResource` */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RouteResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.routes.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The route ID */
+        route: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `RouteResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RouteResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.routes.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The route ID */
+        route: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["UpdateRouteRequest"];
+      };
+    };
+    responses: {
+      /** @description `RouteResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RouteResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.routes.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The route ID */
+        route: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              deleted: boolean;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "ROUTE_HAS_FLIGHTS";
+              /** @constant */
+              message: "Route has flights and cannot be deleted.";
+            };
+          };
+        };
+      };
+    };
+  };
+  "v1.schedules.index": {
+    parameters: {
+      query?: {
+        status?: string;
+        route_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `ScheduleResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["ScheduleResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.schedules.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StoreScheduleRequest"];
+      };
+    };
+    responses: {
+      /** @description `ScheduleResource` */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ScheduleResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.schedules.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The schedule ID */
+        schedule: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `ScheduleResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ScheduleResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.schedules.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The schedule ID */
+        schedule: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["UpdateScheduleRequest"];
+      };
+    };
+    responses: {
+      /** @description `ScheduleResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ScheduleResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.schedules.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The schedule ID */
+        schedule: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              deleted: boolean;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: {
+              /** @constant */
+              code: "SCHEDULE_HAS_FLIGHTS";
+              /** @constant */
+              message: "Schedule has generated flights — suspend it instead of deleting.";
+            };
+          };
+        };
+      };
+    };
+  };
+  "v1.admin.schedules.generate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The schedule ID */
+        schedule: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              created: number;
+              skipped: number;
+              dates: string[];
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.schedules.preview-regenerate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The schedule ID */
+        schedule: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              to_create: unknown[];
+              to_remove: string[];
+              protected: string[];
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.schedules.regenerate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The schedule ID */
+        schedule: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              created: number;
+              skipped: number;
+              removed: unknown;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
     };
   };
   "v1.seat-map-templates.index": {

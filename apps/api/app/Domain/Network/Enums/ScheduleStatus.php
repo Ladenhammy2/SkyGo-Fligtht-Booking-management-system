@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Network\Enums;
+
+enum ScheduleStatus: string
+{
+    case Draft = 'draft';
+    case Active = 'active';
+    case Suspended = 'suspended';
+}

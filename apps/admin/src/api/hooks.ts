@@ -5,7 +5,11 @@ import type {
   AuditLog,
   Branch,
   Company,
+  Flight,
+  FlightStatus,
+  GenerateResult,
   Paginated,
+  RegenPreview,
   Role,
   SeatMapSeat,
   SeatMapTemplate,
@@ -268,6 +272,71 @@ export function useSaveTemplateSeats(id: number | undefined) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates"] });
       void qc.invalidateQueries({ queryKey: ["/admin/seat-map-templates", id] });
+    },
+  });
+}
+
+/** Network: schedule generation + flight lifecycle actions. */
+export function useGenerateFlights(scheduleId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { horizon_days?: number; from?: string; to?: string }) =>
+      api.post<GenerateResult>(`/admin/schedules/${String(scheduleId)}/generate`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/schedules"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
+    },
+  });
+}
+
+export function usePreviewRegenerate(scheduleId: number) {
+  return useMutation({
+    mutationFn: () =>
+      api.post<RegenPreview>(`/admin/schedules/${String(scheduleId)}/preview-regenerate`, {}),
+  });
+}
+
+export function useRegenerateSchedule(scheduleId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api.post<GenerateResult>(`/admin/schedules/${String(scheduleId)}/regenerate`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/schedules"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
+    },
+  });
+}
+
+export function useGenerateAll() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { horizon_days?: number }) =>
+      api.post<GenerateResult>(`/admin/flights/generate`, body),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["/admin/flights"] }),
+  });
+}
+
+export function useUpdateFlightStatus(flightId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { status: FlightStatus; reason?: string }) =>
+      api.post<Flight>(`/admin/flights/${String(flightId)}/status`, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/flights", flightId] });
+    },
+  });
+}
+
+export function usePublishFlight(flightId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api.post<Flight>(`/admin/flights/${String(flightId)}/publish`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/flights"] });
+      void qc.invalidateQueries({ queryKey: ["/admin/flights", flightId] });
     },
   });
 }

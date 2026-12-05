@@ -26,4 +26,10 @@ class Company extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    /** @return HasMany<Schedule, $this> */
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(Schedule::class);
+    }
 }

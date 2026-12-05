@@ -25,6 +25,10 @@ import AircraftTypesPage from "@/pages/fleet/AircraftTypesPage";
 import FleetPage from "@/pages/fleet/FleetPage";
 import SeatMapDesignerPage from "@/pages/fleet/SeatMapDesignerPage";
 import SeatMapsPage from "@/pages/fleet/SeatMapsPage";
+import FlightDetailPage from "@/pages/network/FlightDetailPage";
+import FlightsPage from "@/pages/network/FlightsPage";
+import RoutesPage from "@/pages/network/RoutesPage";
+import SchedulesPage from "@/pages/network/SchedulesPage";
 
 const DATE_STYLE_MAP: Record<string, LocaleSettings["dateStyle"]> = {
   "d/m/Y": "short", "d-m-Y": "short", "Y-m-d": "short", "m/d/Y": "short",
@@ -203,6 +207,38 @@ export default function App() {
           element={
             <RequirePermission permission="seatmaps.manage">
               <SeatMapDesignerPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="network/routes"
+          element={
+            <RequirePermission permission="routes.view">
+              <RoutesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="network/schedules"
+          element={
+            <RequirePermission permission="schedules.manage">
+              <SchedulesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="network/flights"
+          element={
+            <RequirePermission permission="flights.view">
+              <FlightsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="network/flights/:id"
+          element={
+            <RequirePermission permission="flights.view">
+              <FlightDetailPage />
             </RequirePermission>
           }
         />

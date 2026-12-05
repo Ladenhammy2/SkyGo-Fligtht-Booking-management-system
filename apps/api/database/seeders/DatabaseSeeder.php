@@ -20,5 +20,6 @@ class DatabaseSeeder extends Seeder
 
         $this->call(DestinationSeeder::class);
         $this->call(FleetSeeder::class);
+        $this->call(NetworkSeeder::class);
     }
 }

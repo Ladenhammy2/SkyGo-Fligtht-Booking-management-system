@@ -129,7 +129,7 @@ typed client now replaces the Phase-0 stub).
 - **Gate**: designer validation tests; template-in-use protected; shared
   `SeatMap` component renders identically designer ↔ customer view.
 
-## Phase 4 — Routes, schedules, flights  *(`phase-04-network`)*
+## Phase 4 — Routes, schedules, flights  *(`phase-04-network`)* ✅ DONE
 
 - routes, schedules (days-of-week, validity, arr_day_offset); generation
   command/admin action: local→UTC via airport tz; idempotent horizon job

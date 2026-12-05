@@ -9,7 +9,10 @@ use App\Http\Controllers\Api\V1\Admin\CountryController;
 use App\Http\Controllers\Api\V1\Admin\CurrencyController;
 use App\Http\Controllers\Api\V1\Admin\DestinationController;
 use App\Http\Controllers\Api\V1\Admin\ExchangeRateController;
+use App\Http\Controllers\Api\V1\Admin\FlightController;
 use App\Http\Controllers\Api\V1\Admin\MediaController;
+use App\Http\Controllers\Api\V1\Admin\RouteController;
+use App\Http\Controllers\Api\V1\Admin\ScheduleController;
 use App\Http\Controllers\Api\V1\Admin\SeatMapTemplateController;
 use App\Http\Controllers\Api\V1\AirportAutocompleteController;
 use App\Http\Controllers\Api\V1\ApprovalController;
@@ -21,6 +24,7 @@ use App\Http\Controllers\Api\V1\DisplaySettingsController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PublicDestinationController;
+use App\Http\Controllers\Api\V1\PublicTimetableController;
 use App\Http\Controllers\Api\V1\RoleAdminController;
 use App\Http\Controllers\Api\V1\StaffInviteController;
 use App\Http\Controllers\Api\V1\UserAdminController;
@@ -41,6 +45,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->name('destinations.public.index');
     Route::get('/destinations/{slug}', [PublicDestinationController::class, 'show'])
         ->name('destinations.public.show');
+    Route::get('/timetable', PublicTimetableController::class)
+        ->name('timetable.public');
 
     Route::middleware('auth:sanctum')->group(function (): void {
         // Self
@@ -154,6 +160,31 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/admin/seat-map-templates/{seat_map_template}/activate',
             [SeatMapTemplateController::class, 'activate'])
             ->middleware('permission:seatmaps.manage')->name('admin.seat-map-templates.activate');
+
+        // Network: routes, schedules, flights
+        Route::apiResource('admin/routes', RouteController::class)
+            ->middleware('permission:routes.manage');
+        Route::apiResource('admin/schedules', ScheduleController::class)
+            ->middleware('permission:schedules.manage');
+        Route::post('/admin/schedules/{schedule}/generate', [ScheduleController::class, 'generate'])
+            ->middleware('permission:schedules.manage')->name('admin.schedules.generate');
+        Route::post('/admin/schedules/{schedule}/preview-regenerate', [ScheduleController::class, 'previewRegenerate'])
+            ->middleware('permission:schedules.manage')->name('admin.schedules.preview-regenerate');
+        Route::post('/admin/schedules/{schedule}/regenerate', [ScheduleController::class, 'regenerate'])
+            ->middleware('permission:schedules.manage')->name('admin.schedules.regenerate');
+        Route::post('/admin/flights/generate', [FlightController::class, 'generateAll'])
+            ->middleware('permission:flights.manage')->name('admin.flights.generate');
+        Route::apiResource('admin/flights', FlightController::class)
+            ->except('destroy')
+            ->middleware('permission:flights.view');
+        Route::post('/admin/flights/{flight}/status', [FlightController::class, 'updateStatus'])
+            ->middleware('permission:flights.manage')->name('admin.flights.status');
+        Route::post('/admin/flights/{flight}/publish', [FlightController::class, 'publish'])
+            ->middleware('permission:flights.manage')->name('admin.flights.publish');
+        Route::get('/admin/flights/{flight}/conflicts', [FlightController::class, 'conflicts'])
+            ->middleware('permission:flights.view')->name('admin.flights.conflicts');
+        Route::get('/admin/flights/{flight}/seats', [FlightController::class, 'seats'])
+            ->middleware('permission:flights.view')->name('admin.flights.seats');
 
         // Media library
         Route::post('/admin/media', [MediaController::class, 'store'])

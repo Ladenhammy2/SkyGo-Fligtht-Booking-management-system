@@ -292,3 +292,113 @@ export interface SeatMapTemplate {
   created_at: string | null;
   updated_at: string | null;
 }
+
+export interface NetworkRoute {
+  id: number;
+  origin_airport_id: number;
+  destination_airport_id: number;
+  origin?: Airport | null;
+  destination?: Airport | null;
+  distance_nm: number | null;
+  status: "active" | "inactive";
+  schedules_count?: number;
+  created_at: string | null;
+}
+
+export interface Schedule {
+  id: number;
+  route_id: number;
+  route?: NetworkRoute | null;
+  aircraft_type_id: number;
+  aircraft_type?: AircraftType | null;
+  aircraft_id: number | null;
+  aircraft?: Aircraft | null;
+  flight_number: string;
+  days_of_week: number[];
+  valid_from: string;
+  valid_to: string;
+  dep_time_local: string;
+  arr_time_local: string;
+  arr_day_offset: number;
+  turnaround_minutes: number;
+  status: "draft" | "active" | "suspended";
+  flights_count?: number;
+  created_at: string | null;
+}
+
+export type FlightStatus =
+  | "scheduled" | "delayed" | "boarding" | "departed"
+  | "arrived" | "cancelled" | "diverted";
+
+export interface Flight {
+  id: number;
+  route_id: number;
+  route?: NetworkRoute | null;
+  schedule_id: number | null;
+  schedule?: Schedule | null;
+  flight_number: string;
+  flight_date: string;
+  dep_at_utc: string;
+  arr_at_utc: string;
+  dep_terminal: string | null;
+  dep_gate: string | null;
+  arr_terminal: string | null;
+  arr_gate: string | null;
+  aircraft_type_id: number;
+  aircraft_type?: AircraftType | null;
+  aircraft_id: number | null;
+  aircraft?: Aircraft | null;
+  seat_map_template_id: number | null;
+  status: FlightStatus;
+  published_at: string | null;
+  is_manual: boolean;
+  notes: string | null;
+  seats_count?: number;
+  inventory?: { cabin: string; capacity: number; sold: number; held: number; available: number }[];
+  status_events?: FlightStatusEvent[];
+  created_at: string | null;
+}
+
+export interface FlightStatusEvent {
+  id: number;
+  from_status: FlightStatus | null;
+  to_status: FlightStatus;
+  reason: string | null;
+  user_id: number | null;
+  created_at: string;
+}
+
+export interface FlightConflict {
+  code: string;
+  severity: "error" | "warning";
+  message: string;
+}
+
+export interface FlightSeat {
+  id: number;
+  seat_map_seat_id: number | null;
+  row_number: number;
+  column_index: number;
+  seat_letter: string | null;
+  kind: "seat" | "aisle" | "block";
+  cabin: string | null;
+  seat_type: string | null;
+  is_exit: boolean;
+  is_accessible: boolean;
+  is_bassinet: boolean;
+  status: string;
+  block_label: string | null;
+}
+
+export interface GenerateResult {
+  created: number;
+  skipped: number;
+  dates?: string[];
+  schedules?: number;
+}
+
+export interface RegenPreview {
+  to_create: string[];
+  to_remove: number[];
+  protected: number[];
+}

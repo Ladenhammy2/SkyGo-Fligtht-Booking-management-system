@@ -22,8 +22,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Aircraft extends Model
 {
     use BelongsToBranch;
-
     use BelongsToCompany;
+
     /** @use HasFactory<AircraftFactory> */
     use HasFactory;
 

@@ -53,6 +53,7 @@ class AircraftController extends Controller
         }
 
         $aircraft = Aircraft::query()->create($data);
+        $aircraft->refresh();
         $aircraft->load(['aircraftType', 'baseAirport', 'seatMapTemplate.seats']);
 
         return (new AircraftResource($aircraft))->response()->setStatusCode(201);

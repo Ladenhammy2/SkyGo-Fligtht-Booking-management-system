@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
   Building2,
+  CalendarClock,
   ChevronDown,
   CircleDollarSign,
   ClipboardCheck,
@@ -16,6 +17,7 @@ import {
   MapPin,
   Plane,
   PlaneTakeoff,
+  Route as RouteIcon,
   Rows3,
   ScrollText,
   Search,
@@ -83,6 +85,16 @@ const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Network",
+    icon: CalendarClock,
+    collapsible: true,
+    items: [
+      { to: "/network/routes", label: "Routes", icon: RouteIcon, permission: "routes.view" },
+      { to: "/network/schedules", label: "Schedules", icon: CalendarClock, permission: "schedules.manage" },
+      { to: "/network/flights", label: "Flights", icon: PlaneTakeoff, permission: "flights.view" },
+    ],
+  },
+  {
     label: "Governance",
     icon: ClipboardCheck,
     collapsible: true,
@@ -110,6 +122,9 @@ const PAGE_TITLES: Record<string, string> = {
   "/fleet/aircraft": "Fleet",
   "/fleet/aircraft-types": "Aircraft Types",
   "/fleet/seat-maps": "Seat Maps",
+  "/network/routes": "Routes",
+  "/network/schedules": "Schedules",
+  "/network/flights": "Flights",
 };
 
 function CollapsibleGroup({ group }: { group: NavGroup }) {
