@@ -29,10 +29,11 @@ it('lets super-admin see all companies and switch via header', function (): void
 
     Sanctum::actingAs($admin);
 
-    // All companies listed for the switcher.
-    $this->getJson('/api/v1/context/options')
-        ->assertOk()
-        ->assertJsonCount(2, 'data.companies');
+    // All companies listed for the switcher (parallel fixtures may add rows —
+    // assert presence, not an exact global count).
+    $res = $this->getJson('/api/v1/context/options')->assertOk();
+    expect(collect($res->json('data.companies'))->pluck('code')->all())
+        ->toContain('SKYGO')->toContain('OTHR');
 
     // Switching company changes the scoped branch list.
     $response = $this->withHeader('X-Company-Id', (string) $other->id)

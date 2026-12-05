@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AdminBookingController;
 use App\Http\Controllers\Api\V1\Admin\AircraftController;
 use App\Http\Controllers\Api\V1\Admin\AircraftTypeController;
 use App\Http\Controllers\Api\V1\Admin\AirlineController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Api\V1\Admin\TaxRuleController;
 use App\Http\Controllers\Api\V1\AirportAutocompleteController;
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuditLogController;
+use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContextController;
@@ -32,10 +34,10 @@ use App\Http\Controllers\Api\V1\DisplaySettingsController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PricingController;
-use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\PublicDestinationController;
 use App\Http\Controllers\Api\V1\PublicTimetableController;
 use App\Http\Controllers\Api\V1\RoleAdminController;
+use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StaffInviteController;
 use App\Http\Controllers\Api\V1\UserAdminController;
 use Illuminate\Support\Facades\Route;
@@ -69,6 +71,22 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->name('pricing.calendar');
         Route::get('/pricing/matrix', [PricingController::class, 'matrix'])
             ->name('pricing.matrix');
+    });
+
+    // Booking engine — guest checkout; pnr + access_token authorises reads
+    // and mutations. Rate-limited per AI_CONTEXT §10.
+    Route::middleware('throttle:60,1')->prefix('bookings')->name('bookings.')->group(function (): void {
+        Route::post('/', [BookingController::class, 'store'])->name('store');
+        Route::get('/{pnr}', [BookingController::class, 'show'])->name('show');
+        Route::put('/{pnr}/travellers', [BookingController::class, 'travellers'])->name('travellers');
+        Route::post('/{pnr}/hold', [BookingController::class, 'hold'])->name('hold');
+        Route::put('/{pnr}/seats', [BookingController::class, 'seats'])->name('seats');
+        Route::get('/{pnr}/seat-map', [BookingController::class, 'seatMap'])->name('seat-map');
+        Route::get('/{pnr}/extras', [BookingController::class, 'extras'])->name('extras');
+        Route::put('/{pnr}/ancillaries', [BookingController::class, 'ancillaries'])->name('ancillaries');
+        Route::post('/{pnr}/payment', [BookingController::class, 'payment'])->name('payment');
+        Route::post('/{pnr}/restart', [BookingController::class, 'restart'])->name('restart');
+        Route::post('/{pnr}/cancel', [BookingController::class, 'cancel'])->name('cancel');
     });
 
     Route::middleware('auth:sanctum')->group(function (): void {
@@ -150,6 +168,16 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:approvals.act')->name('approvals.reject');
         Route::post('/approvals/{approval}/cancel', [ApprovalController::class, 'cancel'])
             ->middleware('permission:approvals.request')->name('approvals.cancel');
+
+        // Booking engine — staff search/detail/create-on-behalf/cancel
+        Route::get('/admin/bookings', [AdminBookingController::class, 'index'])
+            ->middleware('permission:bookings.view')->name('admin.bookings.index');
+        Route::get('/admin/bookings/{id}', [AdminBookingController::class, 'show'])
+            ->middleware('permission:bookings.view')->name('admin.bookings.show');
+        Route::post('/admin/bookings', [AdminBookingController::class, 'store'])
+            ->middleware('permission:bookings.create')->name('admin.bookings.store');
+        Route::post('/admin/bookings/{id}/cancel', [AdminBookingController::class, 'cancel'])
+            ->middleware('permission:bookings.cancel')->name('admin.bookings.cancel');
 
         // Master data (global reference tables)
         Route::apiResource('admin/countries', CountryController::class)

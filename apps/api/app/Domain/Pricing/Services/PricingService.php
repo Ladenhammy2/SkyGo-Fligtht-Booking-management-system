@@ -16,6 +16,7 @@ use App\Models\PriceQuote;
 use App\Models\PromoCode;
 use App\Models\Setting;
 use App\Models\TaxRule;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -45,7 +46,7 @@ class PricingService
         ?int $fareFamilyId = null,
     ): PriceQuote {
         [$adt, $chd, $inf, $legs, $companyId, $trip] = $this->resolveLegs($flightIds, $pax);
-        $flightIds = $legs->pluck('id')->all();
+        $flightIds = array_values(array_map('intval', $legs->pluck('id')->all()));
         $quoteKey = $this->quoteKey($companyId, $flightIds, $pax, $promoCode, $fareFamilyId);
 
         // Idempotent under concurrency — the unique key wins; losers read.
@@ -61,13 +62,25 @@ class PricingService
 
         $computed = $this->compute($legs, $adt, $chd, $inf, $trip, $fareFamilyId, $promoCode, $companyId);
 
-        return PriceQuote::query()->withoutGlobalScopes()
-            ->create($computed + [
-                'company_id' => $companyId,
-                'quote_key' => $quoteKey,
-                'expires_at' => now('UTC')
-                    ->addMinutes((int) Setting::get('pricing.quote_ttl_minutes', 15, $companyId)),
-            ]);
+        try {
+            return PriceQuote::query()->withoutGlobalScopes()
+                ->create($computed + [
+                    'company_id' => $companyId,
+                    'quote_key' => $quoteKey,
+                    'expires_at' => now('UTC')
+                        ->addMinutes((int) Setting::get('pricing.quote_ttl_minutes', 15, $companyId)),
+                ]);
+        } catch (QueryException $e) {
+            // lost the insert race — the unique key wins; read the winner
+            if (str_contains($e->getMessage(), '1062')) {
+                $winner = PriceQuote::query()->withoutGlobalScopes()
+                    ->where('company_id', $companyId)->where('quote_key', $quoteKey)->first();
+                if ($winner !== null && ! $winner->isExpired()) {
+                    return $winner;
+                }
+            }
+            throw $e;
+        }
     }
 
     /**

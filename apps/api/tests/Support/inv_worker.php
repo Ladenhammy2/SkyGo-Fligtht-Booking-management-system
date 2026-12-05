@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Booking\Services\BookingService;
 use App\Domain\Identity\Services\ApprovalService;
 use App\Domain\Inventory\Actions\ExpireHolds;
 use App\Domain\Inventory\Actions\ReserveInventory;
@@ -10,7 +11,12 @@ use App\Models\Aircraft;
 use App\Models\AircraftType;
 use App\Models\Airport;
 use App\Models\ApprovalRequest;
+use App\Models\Booking;
+use App\Models\BookingClass;
 use App\Models\Company;
+use App\Models\Currency;
+use App\Models\Fare;
+use App\Models\FareFamily;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
@@ -111,6 +117,18 @@ switch ($cmd) {
             SeatMapSeat::where('seat_map_template_id', $f['template_id'])->delete();
             SeatMapTemplate::withoutGlobalScopes()->where('id', $f['template_id'])->delete();
         }
+        // booking fixture extras (bksetup)
+        $bookingIds = Booking::withoutGlobalScopes()
+            ->where('company_id', $f['company_id'] ?? 0)->pluck('id');
+        DB::table('booking_status_events')->whereIn('booking_id', $bookingIds)->delete();
+        DB::table('booking_ancillaries')->whereIn('booking_id', $bookingIds)->delete();
+        DB::table('booking_passengers')->whereIn('booking_id', $bookingIds)->delete();
+        DB::table('booking_segments')->whereIn('booking_id', $bookingIds)->delete();
+        Booking::withoutGlobalScopes()->whereIn('id', $bookingIds)->delete();
+        DB::table('price_quotes')->where('company_id', $f['company_id'] ?? 0)->delete();
+        Fare::withoutGlobalScopes()->where('company_id', $f['company_id'] ?? 0)->delete();
+        FareFamily::withoutGlobalScopes()->where('company_id', $f['company_id'] ?? 0)->delete();
+        BookingClass::withoutGlobalScopes()->where('company_id', $f['company_id'] ?? 0)->delete();
         Company::withoutGlobalScopes()->where('id', $f['company_id'] ?? 0)->delete();
         DB::table('cities')->whereIn('id', $f['city_ids'] ?? [])->delete();
         DB::table('countries')->whereIn('id', $f['country_ids'] ?? [])->delete();
@@ -256,6 +274,74 @@ switch ($cmd) {
         } catch (ValidationException) {
             exit(1);
         } catch (Throwable) {
+            exit(2);
+        }
+
+        // ---- Phase 8 booking races ----------------------------------------------
+
+    case 'bksetup':
+        // full bookable fixture: company + route + published flight +
+        // family(booking_class) + ADT fare + inventory + currency
+        $company = Company::factory()->create();
+        Currency::firstOrCreate(['code' => 'USD'], [
+            'name' => 'US Dollar', 'symbol' => '$', 'precision' => 2, 'status' => 'active',
+        ]);
+        $airports = Airport::factory()->count(2)->create();
+        $route = Route::factory()->create([
+            'company_id' => $company->id,
+            'origin_airport_id' => $airports[0]->id,
+            'destination_airport_id' => $airports[1]->id,
+        ]);
+        $flight = Flight::factory()->published()->create([
+            'company_id' => $company->id,
+            'route_id' => $route->id,
+            'flight_date' => '2027-05-01',
+            'status' => 'scheduled',
+        ]);
+        $cls = BookingClass::factory()->create([
+            'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
+        ]);
+        $family = FareFamily::factory()->create([
+            'company_id' => $company->id, 'code' => 'FLEX',
+            'booking_class_id' => $cls->id,
+        ]);
+        Fare::factory()->create([
+            'company_id' => $company->id, 'route_id' => $route->id,
+            'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+            'pax_type' => 'ADT', 'amount_minor' => 10000,
+        ]);
+        $inv = FlightInventory::factory()->create([
+            'flight_id' => $flight->id, 'booking_class_id' => $cls->id,
+            'cabin' => 'economy', 'authorized' => 50, 'sold' => 0, 'held' => 0,
+        ]);
+        echo json_encode([
+            'company_id' => $company->id,
+            'airport_ids' => $airports->pluck('id')->all(),
+            'country_ids' => $airports->map(fn ($a) => $a->city?->country_id)->all(),
+            'city_ids' => $airports->pluck('city_id')->all(),
+            'route_id' => $route->id,
+            'flight_id' => $flight->id,
+            'family_id' => $family->id,
+            'inventory_id' => $inv->id,
+        ]);
+        exit(0);
+
+    case 'bkcreate':
+        // bkcreate <flight_id> <family_id> <email> — 0 ok (prints pnr), 1 validation, 2 crash
+        try {
+            $flight = Flight::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+            app(CompanyContext::class)->setCompanyId($flight->company_id);
+            $b = app(BookingService::class)->createDraft(
+                [(int) $argv[2]], [(int) $argv[3]],
+                ['ADT' => 1, 'CHD' => 0, 'INF' => 0],
+                (string) ($argv[4] ?? 'race@test.dev'),
+            );
+            echo json_encode(['pnr' => $b->pnr, 'id' => $b->id]);
+            exit(0);
+        } catch (ValidationException) {
+            exit(1);
+        } catch (Throwable $e) {
+            fwrite(STDERR, $e->getMessage()."\n");
             exit(2);
         }
 

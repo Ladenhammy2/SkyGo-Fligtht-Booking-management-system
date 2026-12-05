@@ -13,3 +13,8 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('inventory:expire-holds --batch=200')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Booking-level sweep: lapsed hold → booking expired + seats released.
+Schedule::command('bookings:expire-due --batch=200')
+    ->everyMinute()
+    ->withoutOverlapping();

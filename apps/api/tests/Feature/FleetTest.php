@@ -67,8 +67,8 @@ test('aircraft type CRUD with uniqueness', function (): void {
     ])->assertUnprocessable()
         ->assertJsonStructure(['error' => ['details' => ['fields' => ['iata_code']]]]);
 
-    getJson('/api/v1/admin/aircraft-types')->assertOk()
-        ->assertJsonPath('data.0.iata_code', 'TST');
+    $res = getJson('/api/v1/admin/aircraft-types?per_page=100')->assertOk();
+    expect(collect($res->json('data'))->pluck('iata_code')->all())->toContain('TST');
 });
 
 test('aircraft CRUD + company scoping', function (): void {

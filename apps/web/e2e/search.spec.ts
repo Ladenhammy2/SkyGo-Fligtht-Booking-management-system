@@ -34,7 +34,7 @@ test.describe("search → fare select", () => {
       timeout: 30_000,
     });
     await expect(
-      page.getByRole("heading", { name: "Almost there" }),
+      page.getByRole("heading", { name: "Review", exact: true }),
     ).toBeVisible();
   });
 

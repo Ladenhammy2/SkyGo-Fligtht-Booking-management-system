@@ -525,7 +525,8 @@ test('same inputs return the identical persisted quote row', function (): void {
 
     expect($b->id)->toBe($a->id)
         ->and($b->quote_key)->toBe($a->quote_key)
-        ->and(PriceQuote::query()->withoutGlobalScopes()->count())->toBe(1);
+        ->and(PriceQuote::query()->withoutGlobalScopes()
+            ->where('company_id', $ctx['company']->id)->count())->toBe(1);
 });
 
 test('pax order in request does not change the quote key', function (): void {
@@ -562,7 +563,8 @@ test('expired quote is replaced by a fresh row, never mutated', function (): voi
 
     expect($b->id)->not->toBe($aId)
         ->and(PriceQuote::query()->withoutGlobalScopes()->find($aId))->toBeNull()
-        ->and(PriceQuote::query()->withoutGlobalScopes()->count())->toBe(1);
+        ->and(PriceQuote::query()->withoutGlobalScopes()
+            ->where('company_id', $ctx['company']->id)->count())->toBe(1);
 
     Carbon::setTestNow();
 });

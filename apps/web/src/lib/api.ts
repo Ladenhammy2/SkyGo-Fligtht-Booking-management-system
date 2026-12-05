@@ -76,6 +76,229 @@ export type Destination = {
 
 export type Pax = { ADT: number; CHD: number; INF: number };
 
+// ---------------------------------------------------------------------------
+// Booking engine (guest checkout — pnr + access_token)
+// ---------------------------------------------------------------------------
+
+export type BookingStatus =
+  | "draft"
+  | "held"
+  | "payment_pending"
+  | "confirmed"
+  | "expired"
+  | "cancelled";
+
+export type BookingPassenger = {
+  seq: number;
+  type: "ADT" | "CHD" | "INF";
+  title: string | null;
+  first_name: string;
+  last_name: string;
+  dob: string | null;
+  document_no: string | null;
+};
+
+export type BookingSegment = {
+  id: number;
+  leg: number;
+  flight: {
+    id: number;
+    flight_number: string;
+    flight_date: string;
+    dep_at_utc: string;
+    arr_at_utc: string;
+    dep_terminal: string | null;
+    route: {
+      origin: { iata_code: string; municipality: string | null; timezone: string | null };
+      destination: { iata_code: string; municipality: string | null; timezone: string | null };
+    };
+  };
+  fare_family: {
+    id: number;
+    code: string;
+    name: string;
+    rules: FareFamilyOffer["family"]["rules"];
+  } | null;
+  fare_minor: number;
+  hold: {
+    id: number;
+    status: string;
+    expires_at: string;
+    seats: { id: number; number: string; cabin: string; seat_type: string | null }[];
+  } | null;
+};
+
+export type BookingAncillary = {
+  id: number;
+  ancillary_id: number;
+  name: string | null;
+  code: string | null;
+  qty: number;
+  unit_minor: number;
+  total_minor: number;
+  meta: { seat?: string; flight_seat_id?: number } | null;
+};
+
+export type Booking = {
+  id: number;
+  pnr: string;
+  access_token: string;
+  status: BookingStatus;
+  payment_status: "unpaid" | "pending" | "paid" | "refunded";
+  payment_method: string | null;
+  contact_email: string;
+  contact_phone: string | null;
+  pax: Pax;
+  currency_code: string;
+  total_minor: number;
+  hold_expires_at: string | null;
+  hold_seconds_left: number;
+  passengers: BookingPassenger[];
+  segments: BookingSegment[];
+  ancillaries: BookingAncillary[];
+};
+
+export type SeatMapSeat = {
+  id: number;
+  row: number;
+  column: number;
+  letter: string | null;
+  number: string;
+  kind: string;
+  cabin: string | null;
+  seat_type: string | null;
+  status: string;
+  is_exit: boolean;
+  price_minor: number | null;
+};
+
+export type SeatMap = {
+  leg: number;
+  flight_id: number;
+  seat_rule: "free" | "paid" | "none";
+  seat_qty: number;
+  selected: number[];
+  seats: SeatMapSeat[];
+};
+
+export type Extra = {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  category: string;
+  unit_minor: number;
+};
+
+async function send<T>(
+  path: string,
+  method: "POST" | "PUT",
+  body: unknown,
+): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json().catch(() => null)) as
+    | ({ data: T } & { error?: { message?: string; details?: { fields?: Record<string, string[]> } } })
+    | null;
+  if (!res.ok) {
+    const fields = json?.error?.details?.fields;
+    const first = fields ? Object.values(fields)[0]?.[0] : null;
+    throw new Error(first ?? json?.error?.message ?? `API ${res.status}`);
+  }
+  return (json as { data: T }).data;
+}
+
+const tk = (pnr: string, token: string, suffix = "") =>
+  `/bookings/${encodeURIComponent(pnr)}${suffix}?token=${encodeURIComponent(token)}`;
+
+export function createBooking(v: {
+  flights: number[];
+  families: number[];
+  pax: Pax;
+  contact_email: string;
+  contact_phone?: string;
+  reference?: string;
+}): Promise<Booking> {
+  return send<Booking>("/bookings", "POST", v);
+}
+
+export async function getBooking(pnr: string, token: string): Promise<Booking> {
+  const r = await get<{ data: Booking }>(tk(pnr, token));
+  return r.data;
+}
+
+export function putTravellers(
+  pnr: string,
+  token: string,
+  v: {
+    passengers: {
+      type: string;
+      title?: string;
+      first_name: string;
+      last_name: string;
+      dob?: string;
+      gender?: string;
+      nationality?: string;
+      document_no?: string;
+    }[];
+    contact_email: string;
+    contact_phone?: string;
+  },
+): Promise<Booking> {
+  return send<Booking>(tk(pnr, token, "/travellers"), "PUT", v);
+}
+
+export function createHold(
+  pnr: string,
+  token: string,
+  ttlMinutes?: number,
+): Promise<Booking> {
+  return send<Booking>(tk(pnr, token, "/hold"), "POST", ttlMinutes ? { ttl_minutes: ttlMinutes } : {});
+}
+
+export function getSeatMap(pnr: string, token: string, leg: number): Promise<SeatMap> {
+  return get<{ data: SeatMap }>(`${tk(pnr, token, "/seat-map")}&leg=${leg}`).then((r) => r.data);
+}
+
+export function putSeats(
+  pnr: string,
+  token: string,
+  leg: number,
+  flightSeatIds: number[],
+): Promise<Booking> {
+  return send<Booking>(tk(pnr, token, "/seats"), "PUT", {
+    leg,
+    flight_seat_ids: flightSeatIds,
+  });
+}
+
+export function getExtras(pnr: string, token: string): Promise<Extra[]> {
+  return get<{ data: Extra[] }>(tk(pnr, token, "/extras")).then((r) => r.data);
+}
+
+export function putAncillaries(
+  pnr: string,
+  token: string,
+  items: { ancillary_id: number; qty: number }[],
+): Promise<Booking> {
+  return send<Booking>(tk(pnr, token, "/ancillaries"), "PUT", { items });
+}
+
+export function choosePayment(
+  pnr: string,
+  token: string,
+  method: string,
+): Promise<Booking> {
+  return send<Booking>(tk(pnr, token, "/payment"), "POST", { method });
+}
+
+export function restartBooking(pnr: string, token: string): Promise<Booking> {
+  return send<Booking>(tk(pnr, token, "/restart"), "POST", {});
+}
+
 export async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     headers: { Accept: "application/json" },

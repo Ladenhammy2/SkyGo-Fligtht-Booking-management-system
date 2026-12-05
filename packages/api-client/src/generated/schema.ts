@@ -4,6 +4,55 @@
  */
 
 export interface paths {
+  "/v1/admin/bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.bookings.index"];
+    put?: never;
+    /** create-on-behalf — staff's branch attributed automatically */
+    post: operations["v1.admin.bookings.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/bookings/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.bookings.show"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/bookings/{id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.bookings.cancel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/admin/aircraft": {
     parameters: {
       query?: never;
@@ -288,6 +337,188 @@ export interface paths {
     put?: never;
     /** Destroy an authenticated session */
     post: operations["logout"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** quote → draft (idempotent on reference) */
+    post: operations["v1.bookings.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings/{pnr}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** reload recovery — pnr + token */
+    get: operations["v1.bookings.show"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings/{pnr}/travellers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["v1.bookings.travellers"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings/{pnr}/hold": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** hold create — starts the countdown */
+    post: operations["v1.bookings.hold"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings/{pnr}/seats": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["v1.bookings.seats"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings/{pnr}/seat-map": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** seat grid for a leg — priced per the segment's fare family rules */
+    get: operations["v1.bookings.seat-map"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings/{pnr}/extras": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** purchasable extras for the booking's routes — seat fees excluded */
+    get: operations["v1.bookings.extras"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings/{pnr}/ancillaries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["v1.bookings.ancillaries"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings/{pnr}/payment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.bookings.payment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings/{pnr}/restart": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** restart a lapsed/expired hold → draft */
+    post: operations["v1.bookings.restart"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bookings/{pnr}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.bookings.cancel"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2202,6 +2433,14 @@ export interface components {
       ip: string | null;
       created_at: string | null;
     };
+    /** BookingAncillariesRequest */
+    BookingAncillariesRequest: {
+      items: {
+        ancillary_id: number;
+        qty?: number | null;
+        booking_segment_id?: number | null;
+      }[];
+    };
     /** BookingClassResource */
     BookingClassResource: {
       id: number;
@@ -2213,6 +2452,128 @@ export interface components {
       is_primary: boolean;
       status: string;
       created_at: string | null;
+    };
+    /** BookingCreateRequest */
+    BookingCreateRequest: {
+      flights: number[];
+      families: number[];
+      pax: {
+        ADT: number;
+        CHD?: number | null;
+        INF?: number | null;
+      };
+      /** Format: email */
+      contact_email: string;
+      contact_phone?: string | null;
+      reference?: string | null;
+    };
+    /** BookingResource */
+    BookingResource: {
+      id: number;
+      pnr: string;
+      access_token?: string;
+      /** @enum {string} */
+      status:
+        | "draft"
+        | "held"
+        | "payment_pending"
+        | "confirmed"
+        | "expired"
+        | "cancelled";
+      /** @enum {string} */
+      payment_status: "unpaid" | "pending" | "paid" | "failed" | "refunded";
+      payment_method: string | null;
+      contact_email: string;
+      contact_phone: string | null;
+      pax: unknown[];
+      currency_code: string;
+      total_minor: number;
+      hold_expires_at: string | null;
+      hold_seconds_left: unknown;
+      passengers?: {
+        seq: number;
+        /** @enum {string} */
+        type: "ADT" | "CHD" | "INF";
+        title: string | null;
+        first_name: string;
+        last_name: string;
+        dob: string | null;
+        document_no: string | null;
+      }[];
+      segments?: {
+        id: number;
+        leg: number;
+        flight: components["schemas"]["FlightResource"];
+        fare_family: components["schemas"]["FareFamilyResource"];
+        fare_minor: number;
+        hold: {
+          id: number;
+          /** @enum {string} */
+          status:
+            | "active"
+            | "releasing"
+            | "confirmed"
+            | "expired"
+            | "released"
+            | "consumed";
+          expires_at: string | null;
+          seats: {
+            id: number;
+            number: string | null;
+            /** @enum {string|null} */
+            cabin: "first" | "business" | "premium_economy" | "economy" | null;
+            /** @enum {string|null} */
+            seat_type:
+              | "regular"
+              | "preferred"
+              | "extra_legroom"
+              | "premium_twin"
+              | "premium"
+              | null;
+          }[];
+        } | null;
+      }[];
+      ancillaries?: {
+        id: number;
+        ancillary_id: number;
+        name: string;
+        code: string;
+        booking_segment_id: number | null;
+        qty: number;
+        unit_minor: number;
+        total_minor: number;
+        meta: unknown[] | null;
+      }[];
+      status_events?: {
+        from: string | null;
+        to: string;
+        reason: string | null;
+        at: string | null;
+      }[];
+      branch_id: number | null;
+      created_at: string | null;
+    };
+    /** BookingSeatsRequest */
+    BookingSeatsRequest: {
+      /** @enum {integer} */
+      leg: "0" | "1";
+      flight_seat_ids: number[];
+    };
+    /** BookingTravellersRequest */
+    BookingTravellersRequest: {
+      /** Format: email */
+      contact_email: string;
+      contact_phone?: string | null;
+      passengers: {
+        /** @enum {string} */
+        type: "ADT" | "CHD" | "INF";
+        title?: string | null;
+        first_name: string;
+        last_name: string;
+        /** Format: date */
+        dob?: string | null;
+        document_no?: string | null;
+      }[];
     };
     /** BranchResource */
     BranchResource: {
@@ -2230,6 +2591,11 @@ export interface components {
      * @enum {string}
      */
     BranchType: "hq" | "office" | "airport_counter";
+    /**
+     * CabinClass
+     * @enum {string}
+     */
+    CabinClass: "first" | "business" | "premium_economy" | "economy";
     /** CityResource */
     CityResource: {
       id: number;
@@ -2445,7 +2811,7 @@ export interface components {
     FlightResource: {
       id: number;
       route_id: number;
-      route?: components["schemas"]["RouteResource"] & Record<string, never>;
+      route?: components["schemas"]["RouteResource"];
       schedule_id: number | null;
       flight_number: string;
       flight_date: string;
@@ -2501,6 +2867,11 @@ export interface components {
       status: "available" | "blocked" | "held" | "occupied";
       block_label: string | null;
     };
+    /**
+     * FlightSeatStatus
+     * @enum {string}
+     */
+    FlightSeatStatus: "available" | "blocked" | "held" | "occupied";
     /** FlightStatusEventResource */
     FlightStatusEventResource: {
       id: number;
@@ -2719,6 +3090,11 @@ export interface components {
       created_at: string | null;
       updated_at: string | null;
     };
+    /**
+     * SeatKind
+     * @enum {string}
+     */
+    SeatKind: "seat" | "aisle" | "block";
     /** SeatMapSeatResource */
     SeatMapSeatResource: {
       id: number;
@@ -2762,6 +3138,12 @@ export interface components {
       created_at: string | null;
       updated_at: string | null;
     };
+    /**
+     * SeatType
+     * @enum {string}
+     */
+    SeatType:
+      "regular" | "preferred" | "extra_legroom" | "premium_twin" | "premium";
     /** SendPasswordResetLinkRequest */
     SendPasswordResetLinkRequest: {
       /** Format: email */
@@ -3370,6 +3752,154 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  "v1.admin.bookings.index": {
+    parameters: {
+      query?: {
+        per_page?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated set of `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (components["schemas"]["BookingResource"] &
+              Record<string, never>)[];
+            links: {
+              first: string | null;
+              last: string | null;
+              prev: string | null;
+              next: string | null;
+            };
+            meta: {
+              current_page: number;
+              from: number | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.bookings.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BookingCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.bookings.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.bookings.cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          reason?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
   "v1.aircraft.index": {
     parameters: {
       query?: {
@@ -4570,6 +5100,503 @@ export interface operations {
         };
         content: {
           "application/json": Record<string, never>;
+        };
+      };
+    };
+  };
+  "v1.bookings.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BookingCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      422: components["responses"]["ValidationException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.bookings.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.bookings.travellers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BookingTravellersRequest"];
+      };
+    };
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      422: components["responses"]["ValidationException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.bookings.hold": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.bookings.seats": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BookingSeatsRequest"];
+      };
+    };
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      422: components["responses"]["ValidationException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.bookings.seat-map": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              leg: number;
+              flight_id: number;
+              seat_rule: unknown;
+              seat_qty: number;
+              selected: unknown[] | string[];
+              seats: {
+                id: number;
+                row: number;
+                column: number;
+                letter: string | null;
+                number: string | null;
+                kind: components["schemas"]["SeatKind"];
+                cabin: components["schemas"]["CabinClass"] | null;
+                seat_type: components["schemas"]["SeatType"] | null;
+                status: components["schemas"]["FlightSeatStatus"];
+                is_exit: boolean;
+                price_minor: number | null;
+              }[];
+            };
+          };
+        };
+      };
+      /** @description An error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example Unknown leg.
+             */
+            message: string;
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.bookings.extras": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: string;
+              code: string;
+              name: string;
+              category: string;
+              unit_minor: string | null;
+            }[];
+            meta: {
+              currency_code: string;
+            };
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.bookings.ancillaries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BookingAncillariesRequest"];
+      };
+    };
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      422: components["responses"]["ValidationException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.bookings.payment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          method: string;
+        };
+      };
+    };
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      422: components["responses"]["ValidationException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.bookings.restart": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.bookings.cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description `BookingResource` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"];
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
         };
       };
     };
@@ -9192,7 +10219,7 @@ export interface operations {
                   flight_date: string;
                   dep_at_utc: string;
                   arr_at_utc: string;
-                  duration_minutes: number | null;
+                  duration_minutes: number;
                   origin: {
                     iata: string | null;
                     city: string | null;
@@ -9232,7 +10259,7 @@ export interface operations {
                       flight_date: string;
                       dep_at_utc: string;
                       arr_at_utc: string;
-                      duration_minutes: number | null;
+                      duration_minutes: number;
                       origin: {
                         iata: string | null;
                         city: string | null;

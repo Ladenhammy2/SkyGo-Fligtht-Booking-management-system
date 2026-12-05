@@ -207,21 +207,41 @@ typed client now replaces the Phase-0 stub).
   → `e2e/search.spec.ts` 8/8 (desktop Chrome + mobile-emulated Chrome via
   system `channel: chrome`).
 
-## Phase 8 — Booking engine  *(`phase-08-booking`)*
+## Phase 8 — Booking engine  *(`phase-08-booking`)* ✅ DONE
 
 - Endpoints: quote→draft (idempotent), pax+contacts, hold create (§6),
   seat select (free/paid per fare rules → reprice), review, hold restart.
+  → 13 routes (`BookingController` + `AdminBookingController`); draft create
+  idempotent on `reference`; guest auth = pnr + `access_token`
+  (`?token=`/`X-Booking-Token`); token-gated `seat-map` + `extras` reads
+  added for the checkout UI.
 - PNR: crypto-random, unambiguous alphabet, unique+retry.
+  → `PnrAllocator` (30-char alphabet, 6 chars, per-company unique index;
+  insert-race losers redraw via `isPnrCollision`).
 - 3 state machines + history + events (BookingHeld/Expired/...).
+  → `BookingStatus`/`HoldStatus`/`PaymentStatus` transitions recorded in
+  `booking_status_events` w/ actor; `bookings:expire-due` every minute.
 - Customer per screenshot 3: stepper Review→Travellers→Extras/Seats→Payment
   →Confirmation; persistent itinerary+price summary; guest checkout +
   optional sign-in modal; essentials-only pax form; visible countdown;
   reload recovery; **no pre-selected paid add-ons**.
+  → `/book` orchestrator + seat-picker grid (seat-map API, taken dimmed,
+  exit rows), countdown off `hold_seconds_left`, localStorage resume,
+  expired-flash + restart; extras ship qty-0.
 - Admin: create-on-behalf (branch-scoped), booking search (PNR/name/email/
   phone/flight), detail w/ 3-status timeline + per-state actions.
+  → `AdminBookingController` index/show/store(branch via
+  `CompanyContext`)/cancel under `permission:bookings.*`.
 - Expiry auto-releases; notifications queued.
+  → expiry releases holds + marks `expired`; notification outbox lands
+  with Phase 9.
 - **Gate**: every transition tested; idempotent create; pax-rule violations;
   parallel PNR uniqueness; E2E to review + countdown + reload.
+  → `BookingTest` 22/22 incl. 8-process PNR/quote race; `checkout.spec.ts`
+  4/4 (full flow + reload-resume, desktop+mobile system Chrome).
+  Also fixed: `bookings.price_quote_id` → `nullOnDelete` (expired-quote
+  purge 500'd on referenced rows); `PricingService::quote` quote_key
+  losers-read fallback (real 1062 under parallel create).
 
 ## Phase 9 — Payments, ticketing, documents, notifications  *(`phase-09-payments`)*
 
