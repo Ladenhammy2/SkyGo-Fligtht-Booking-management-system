@@ -1,57 +1,72 @@
-import { useQuery } from "@tanstack/react-query";
-import { PageHeader } from "@skygo/ui";
+import { Route, Routes } from "react-router-dom";
+import { AppShell } from "@/components/AppShell";
+import { RequireAuth, RequirePermission } from "@/components/guards";
+import { TenantProvider } from "@/stores/tenant";
+import ApprovalsPage from "@/pages/ApprovalsPage";
+import AuditLogsPage from "@/pages/AuditLogsPage";
+import DashboardPage from "@/pages/DashboardPage";
+import InviteAcceptPage from "@/pages/InviteAcceptPage";
+import LoginPage from "@/pages/LoginPage";
+import RolesPage from "@/pages/RolesPage";
+import TenancyPage from "@/pages/TenancyPage";
+import UsersPage from "@/pages/UsersPage";
 
-interface HealthResponse {
-  status: string;
-  checks: Record<string, string>;
-}
-
-/**
- * Phase-0 smoke screen — proves the admin→API path works.
- * Replaced by the real shell (sidebar/topbar, RBAC nav) in Phase 1.
- */
 export default function App() {
-  const { data, isPending, error } = useQuery<HealthResponse>({
-    queryKey: ["health"],
-    queryFn: async () => {
-      const res = await fetch("/api/v1/health", {
-        headers: { Accept: "application/json" },
-      });
-      if (!res.ok) {
-        throw new Error(`Health check failed: ${String(res.status)}`);
-      }
-      return res.json() as Promise<HealthResponse>;
-    },
-    retry: false,
-  });
-
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <PageHeader
-        title="SkyGo Admin"
-        breadcrumbs={[{ label: "System" }, { label: "Health" }]}
-      />
-      <div className="rounded-lg border border-[--color-border] bg-[--color-surface] p-6">
-        {isPending && <p className="text-[--color-text-muted]">Checking API…</p>}
-        {error && (
-          <p className="text-[--color-danger]">
-            API unreachable — start it with{" "}
-            <code>php apps/api/artisan serve</code>
-          </p>
-        )}
-        {data && (
-          <dl className="grid grid-cols-2 gap-2 text-sm">
-            <dt className="text-[--color-text-muted]">Status</dt>
-            <dd className="font-medium">{data.status}</dd>
-            {Object.entries(data.checks).map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt className="text-[--color-text-muted]">{k}</dt>
-                <dd className="font-medium">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </div>
-    </main>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/invite/:token" element={<InviteAcceptPage />} />
+      <Route
+        element={
+          <RequireAuth>
+            <TenantProvider>
+              <AppShell />
+            </TenantProvider>
+          </RequireAuth>
+        }
+      >
+        <Route index element={<DashboardPage />} />
+        <Route
+          path="users"
+          element={
+            <RequirePermission permission="users.view">
+              <UsersPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="roles"
+          element={
+            <RequirePermission permission="roles.view">
+              <RolesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="tenancy"
+          element={
+            <RequirePermission permission="companies.view">
+              <TenancyPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="approvals"
+          element={
+            <RequirePermission permission="approvals.view">
+              <ApprovalsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="audit"
+          element={
+            <RequirePermission permission="audit.view">
+              <AuditLogsPage />
+            </RequirePermission>
+          }
+        />
+      </Route>
+    </Routes>
   );
 }

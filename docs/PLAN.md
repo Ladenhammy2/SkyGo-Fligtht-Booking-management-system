@@ -51,7 +51,20 @@ openapi.json export artifact wiring in CI (scramble:export works).
   envelope, request-id middleware, JSON logs.
 - **Gate**: fresh clone → running <10 min; CI green; health reports deps.
 
-## Phase 1 — Identity, tenancy, RBAC, audit  *(`phase-01-identity`)*
+## Phase 1 — Identity, tenancy, RBAC, audit  *(`phase-01-identity`)* ✅ DONE 2026-12-05
+
+Quality green: pest 45/45 on real MariaDB (148 assertions), Larastan level 8,
+Pint, admin SPA tsc + eslint clean + vite build. Deltas from spec: 6 seeded
+roles (super-admin, company-admin, manager, finance, agent, support) covering
+the 17-role catalog's union of 65 permissions — finer roles deferred until
+modules needing them exist; topbar notifications deferred to Phase 14 (no
+notification source yet); DB-role REVOKE N/A — app enforces, MariaDB grants
+are deployment-managed. Auth is bearer-token first (Sanctum); Fortify under
+`web` middleware keeps its transient session only for the 2FA challenge.
+Admin SPA: login + inline 2FA step, invite acceptance page, navy grouped
+sidebar with permission-hiding (screenshot 4), company/branch switcher in
+topbar, Dashboard KPIs, Users+Invites, Roles permission matrix, Companies &
+Branches, Approvals queue, Audit Log viewer — all lists on shared DataTable.
 
 - `companies`, `branches`, `settings` (currency, precision, tz, date format)
   seeded first — they gate everything else.
