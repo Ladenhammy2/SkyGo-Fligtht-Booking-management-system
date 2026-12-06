@@ -15,6 +15,7 @@ import {
 } from "@/lib/api";
 import { money, localTime } from "@/lib/api";
 import ExtrasCatalogue from "@/components/extras-catalogue";
+import CheckinSection from "@/components/checkin-section";
 
 const SENSITIVE = "A verification code is required — confirm it with the code we emailed you.";
 
@@ -327,6 +328,11 @@ function Manage() {
               {/* documents */}
               <Documents pnr={booking.pnr} token={token} />
             </section>
+
+            {/* check-in */}
+            {confirmed && (
+              <CheckinSection pnr={booking.pnr} token={token} />
+            )}
 
             {/* passengers */}
             <section className="rounded-2xl border border-line bg-white p-6 shadow-sm">

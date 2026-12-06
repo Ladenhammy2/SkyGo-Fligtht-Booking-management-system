@@ -401,6 +401,37 @@ channel authz incl. context isolation, OTP-gated manage flow); e2e
 - **Gate**: window, dup check-in, invalid ticket, seat conflicts, dup scan,
   closure reconciliation; E2E mobile check-in → gate scan → manifest.
 
+DONE 2026-12-13. `flight_checkins` (per-flight desk session, race-safe
+open) + `pax_checkins` (status checked_in/docs_incomplete/boarded/
+offloaded/no_show, seat, INF `linked_adult_id`, checklist flags, override
+audit) + `boarding_passes` (pass_no `BP`+id, `bcbp` payload, void) +
+`boarding_scans` (result + `client_event_id` dedup, raw-code journal).
+`CheckinService` — window guard (`config/checkin.php` open 24h/close 60m),
+ticket+coupon guard, per-pax seat claim (available→occupied atomic, or
+booking-held seat via `hold_seats` pivot DELETE as claim token — seats are
+`occupied` post-confirm, not `held`), auto-assign prefers own holds, INF
+seat-less on adult, offload frees seat + voids pass (no-show keeps), seat
+override audited + BCBP regen, `complete()` conditional close + recon.
+`BcbpBuilder` — Reso 792 M-type payload, spec-exact unit test (carrier
+from `route.airline`, Julian dep date, cabin/seat/seq); PDF417 is the
+printed symbology — dev renders QR of the same payload (doc'd). `GateScanService`
+— pass found by pass_no/BCBP then ALL authority from DB: invalid/voided,
+wrong-flight, dup-board, conditional checked_in→boarded flip + coupon
+flown; replays idempotent via unique (pass, client_event_id). `ManifestService`
+rows+csv+pdf + recon. `CheckinUpdated` on `private-ops.{companyId}`.
+Admin `ops/checkin` (flight picker, pax desk, seat mini-grid w/ override,
+checklist, recon footer, manifest PDF/CSV) + `ops/gate` (scanner input,
+result feed, offline queue w/ batch flush) under `checkin.desk|gate` +
+`manifests.view`. Manage `/checkin` segment cards: eligibility window,
+seat mini-grid, doc capture, pass cards w/ QR svg + PDF link —
+token-gated like the rest of `/manage`. `PnrExporter` iface bound to
+`NullPnrExporter`. `CheckinTest` 26/26 (window/dup/invalid-ticket, seat
+conflict + real-process race via `cksetup`/`ckcheckin` workers, held-seat
+consumption, INF link, docs gate, offload/no-show, override audit,
+spec-exact BCBP, scan matrix + offline replay, close + recon, manifest,
+perm + token gates); e2e `checkin.spec.ts` 4/4 (book→manage→seat pick→
+BCBP QR pass→gate boards / auto-assign). `Card` gained `className`.
+
 ## Phase 14 — Reports, dashboard, CMS, settings  *(`phase-14-admin-complete`)*
 
 - Dashboard KPIs (bookings, revenue, load factor, departures, delays,

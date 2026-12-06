@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Checkin\Services\NullPnrExporter;
+use App\Domain\Checkin\Services\PnrExporter;
 use App\Domain\Identity\Events\ApprovalApproved;
 use App\Domain\Notifications\Contracts\SmsGateway;
 use App\Domain\Notifications\Services\LogSms;
@@ -21,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
         // Fresh instance per HTTP request / queue job.
         $this->app->scoped(CompanyContext::class);
         $this->app->bind(SmsGateway::class, LogSms::class);
+        $this->app->bind(PnrExporter::class, NullPnrExporter::class);
     }
 
     public function boot(): void

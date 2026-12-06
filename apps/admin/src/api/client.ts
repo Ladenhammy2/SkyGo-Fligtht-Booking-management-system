@@ -136,3 +136,25 @@ export const api = {
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: "PATCH", body }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
 };
+
+/** Authenticated file download — same headers as `request`, saved as `filename`. */
+export async function apiDownload(path: string, filename: string): Promise<void> {
+  const url = new URL(`/api/v1${path}`, window.location.origin);
+  const headers: Record<string, string> = { "X-Requested-With": "XMLHttpRequest" };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const tenant = getTenantSelection();
+  if (tenant.company_id !== null) headers["X-Company-Id"] = String(tenant.company_id);
+  if (tenant.branch_id !== null) headers["X-Branch-Id"] = String(tenant.branch_id);
+
+  const res = await fetch(url.toString(), { headers, credentials: "include" });
+  if (!res.ok) {
+    throw new ApiError(res.status, "http_error", `Download failed (${String(res.status)})`);
+  }
+  const blob = await res.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}

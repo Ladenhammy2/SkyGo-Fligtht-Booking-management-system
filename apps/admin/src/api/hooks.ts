@@ -794,11 +794,16 @@ export function useRenamePassenger(id: number) {
 // --- Phase 12: operations board, disruptions, alerts -------------------------
 
 import type {
+  CheckinDesk,
+  CheckinSeatCell,
+  CheckinSummary,
   DisruptionDetail,
   DisruptionSummary,
+  ManifestRow,
   OpsAlert,
   OpsBoard,
   RebookOption,
+  ScanResult,
 } from "./types";
 import { useEffect } from "react";
 import { getEcho } from "./echo";
@@ -940,4 +945,168 @@ export function useOpsChannel() {
       conn.leaveChannel(`private-ops.${String(companyId)}`);
     };
   }, [qc, companyId]);
+}
+
+// ─── Phase 13 — check-in & boarding (DCS) ──────────────────────────
+
+function invalidateCheckin(qc: ReturnType<typeof useQueryClient>, flightId?: number) {
+  if (flightId !== undefined) {
+    void qc.invalidateQueries({ queryKey: ["/admin/flights", flightId, "checkin"] });
+    void qc.invalidateQueries({ queryKey: ["/admin/flights", flightId, "manifest"] });
+  }
+  void qc.invalidateQueries({ queryKey: ["checkin"] });
+}
+
+export function useCheckinDesk(flightId: number | null) {
+  return useQuery({
+    queryKey: ["/admin/flights", flightId, "checkin"],
+    queryFn: () =>
+      api.get<{ data: CheckinDesk }>(`/admin/flights/${String(flightId)}/checkin`)
+        .then((r) => r.data),
+    enabled: flightId !== null,
+    refetchInterval: 30_000,
+  });
+}
+
+export function useCheckinGrid(flightId: number | null, segmentId: number | null) {
+  return useQuery({
+    queryKey: ["checkin", "grid", flightId, segmentId],
+    queryFn: () =>
+      api.get<{ data: CheckinSeatCell[] }>(
+        `/admin/flights/${String(flightId)}/checkin/grid`,
+        segmentId !== null ? { segment: String(segmentId) } : {},
+      ).then((r) => r.data),
+    enabled: flightId !== null,
+  });
+}
+
+export function useOpenCheckin(flightId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api.post<unknown>(`/admin/flights/${String(flightId)}/checkin/open`, {}),
+    onSuccess: () => { invalidateCheckin(qc, flightId); },
+  });
+}
+
+export function useCheckinPax(flightId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: {
+      booking_segment_id: number;
+      booking_passenger_id: number;
+      flight_seat_id?: number;
+      baggage_count?: number;
+      id_verified?: boolean;
+    }) =>
+      api.post<{ data: { id: number } }>(`/admin/flights/${String(flightId)}/checkin`, v),
+    onSuccess: () => { invalidateCheckin(qc, flightId); },
+  });
+}
+
+export function useAssignCheckinSeat(flightId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { checkin: number; flight_seat_id: number; reason?: string }) =>
+      api.post<unknown>(`/admin/checkins/${String(v.checkin)}/seat`, {
+        flight_seat_id: v.flight_seat_id,
+        reason: v.reason,
+      }),
+    onSuccess: () => { invalidateCheckin(qc, flightId); },
+  });
+}
+
+export function useCheckinChecklist(flightId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { checkin: number; id_verified?: boolean; bag_added?: boolean; baggage_count?: number }) =>
+      api.post<unknown>(`/admin/checkins/${String(v.checkin)}/checklist`, {
+        id_verified: v.id_verified,
+        bag_added: v.bag_added,
+        baggage_count: v.baggage_count,
+      }),
+    onSuccess: () => { invalidateCheckin(qc, flightId); },
+  });
+}
+
+function useCheckinAction(flightId: number, action: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (checkin: number) =>
+      api.post<unknown>(`/admin/checkins/${String(checkin)}/${action}`, {}),
+    onSuccess: () => { invalidateCheckin(qc, flightId); },
+  });
+}
+
+export function useOffloadCheckin(flightId: number) {
+  return useCheckinAction(flightId, "offload");
+}
+
+export function useNoShowCheckin(flightId: number) {
+  return useCheckinAction(flightId, "no-show");
+}
+
+export function useIssuePass(flightId: number) {
+  return useCheckinAction(flightId, "issue-pass");
+}
+
+export function useCompleteCheckin(flightId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: number) =>
+      api.post<CheckinSummary>(`/admin/checkin-sessions/${String(sessionId)}/complete`, {}),
+    onSuccess: () => { invalidateCheckin(qc, flightId); },
+  });
+}
+
+export function useGateScan(flightId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { code: string; gate?: string; client_event_id?: string }) =>
+      api.post<{ data: ScanResult }>(`/admin/flights/${String(flightId)}/scan`, v)
+        .then((r) => r.data),
+    onSuccess: () => { invalidateCheckin(qc, flightId); },
+  });
+}
+
+export function useGateScanBatch(flightId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (scans: { code: string; gate?: string; client_event_id?: string }[]) =>
+      api.post<{ data: ScanResult[] }>(`/admin/flights/${String(flightId)}/scan-batch`, { scans })
+        .then((r) => r.data),
+    onSuccess: () => { invalidateCheckin(qc, flightId); },
+  });
+}
+
+export function useManifest(flightId: number | null) {
+  return useQuery({
+    queryKey: ["/admin/flights", flightId, "manifest"],
+    queryFn: () =>
+      api.get<{ data: { rows: ManifestRow[]; reconciliation: CheckinSummary } }>(
+        `/admin/flights/${String(flightId)}/manifest`,
+      ).then((r) => r.data),
+    enabled: flightId !== null,
+  });
+}
+
+/**
+ * Live desk feed — `private-flight.{id}` carries CheckinUpdated (and the
+ * seat feed). Revalidates the desk + manifest on each pulse.
+ */
+export function useFlightCheckinChannel(flightId: number | null) {
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    if (flightId === null) return;
+    const conn = getEcho();
+    if (conn === null) return;
+    const channel = conn.private(`flight.${String(flightId)}`);
+    const bump = () => { invalidateCheckin(qc, flightId); };
+    channel.listen("CheckinUpdated", bump);
+
+    return () => {
+      conn.leaveChannel(`private-flight.${String(flightId)}`);
+    };
+  }, [qc, flightId]);
 }

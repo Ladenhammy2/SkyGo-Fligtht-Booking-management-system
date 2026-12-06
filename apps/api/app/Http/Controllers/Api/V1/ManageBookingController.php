@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Ancillaries\Services\AncillaryService;
+use App\Domain\Checkin\Services\CheckinService;
 use App\Domain\Operations\Enums\DisruptionBookingStatus;
 use App\Domain\Operations\Services\DisruptionService;
 use App\Domain\Servicing\Services\ManageAccessService;
@@ -14,8 +15,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Models\DisruptionBooking;
+use App\Models\PaxCheckin;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -32,6 +40,7 @@ class ManageBookingController extends Controller
         private RefundService $refunds,
         private AncillaryService $ancillaries,
         private DisruptionService $disruptions,
+        private CheckinService $checkins,
     ) {}
 
     /** pnr + surname → booking + access_token. Uniform 404, always. */
@@ -378,6 +387,157 @@ class ManageBookingController extends Controller
     }
 
     /** This booking's live row on an open disruption, if any. */
+    /** Check-in eligibility: per-segment window + already-checked pax. */
+    public function checkin(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+
+        $checked = PaxCheckin::query()
+            ->whereIn('booking_segment_id', $booking->segments->pluck('id'))
+            ->with(['pass', 'seat'])
+            ->get()
+            ->keyBy(fn ($pc) => $pc->booking_segment_id.'-'.$pc->booking_passenger_id);
+
+        return response()->json(['data' => [
+            'segments' => $booking->segments->map(function ($seg) use ($booking, $checked) {
+                $elig = $this->checkins->eligibility($seg);
+                $elig['origin'] = $seg->flight->route->origin->iata_code ?? null;
+                $elig['destination'] = $seg->flight->route->destination->iata_code ?? null;
+                $elig['dep_at_utc'] = $seg->flight?->dep_at_utc->toIso8601String();
+                $elig['passengers'] = $booking->passengers->map(function ($p) use ($seg, $checked) {
+                    /** @var PaxCheckin|null $pc */
+                    $pc = $checked->get($seg->id.'-'.$p->id);
+
+                    return [
+                        'booking_passenger_id' => $p->id,
+                        'first_name' => $p->first_name,
+                        'last_name' => $p->last_name,
+                        'type' => $p->type->value,
+                        'document_no' => $p->document_no,
+                        'checkin' => $pc === null ? null : [
+                            'id' => $pc->id,
+                            'status' => $pc->status->value,
+                            'seat' => $pc->seat?->seatNumber(),
+                            'pass_no' => $pc->pass?->pass_no,
+                            'bcbp' => $pc->pass?->bcbp,
+                            'qr' => $pc->pass === null ? null : $this->qr($pc->pass->bcbp),
+                            'boarded' => $pc->status->value === 'boarded',
+                        ],
+                    ];
+                })->all();
+
+                return $elig;
+            })->all(),
+        ]]);
+    }
+
+    /** Self check-in: {segment_id, passengers: [{id, flight_seat_id?}]}. */
+    public function checkinSubmit(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $data = Validator::validate($request->all(), [
+            'booking_segment_id' => 'required|integer',
+            'passengers' => 'required|array|min:1',
+            'passengers.*.id' => 'required|integer',
+            'passengers.*.flight_seat_id' => 'nullable|integer',
+            'passengers.*.baggage_count' => 'nullable|integer|min:0|max:9',
+            'passengers.*.document_no' => 'nullable|string|max:40',
+        ]);
+
+        $segment = $booking->segments->firstWhere('id', (int) $data['booking_segment_id']);
+        abort_if($segment === null, 422, 'Segment is not on this booking.');
+        $segment->loadMissing('hold.seats');
+
+        $results = [];
+        foreach ($data['passengers'] as $entry) {
+            $pax = $booking->passengers->firstWhere('id', (int) $entry['id']);
+            abort_if($pax === null, 422, 'Passenger is not on this booking.');
+
+            // doc collection at self check-in completes the record
+            if (! empty($entry['document_no']) && ($pax->document_no === null || $pax->document_no === '')) {
+                $pax->forceFill(['document_no' => $entry['document_no']])->save();
+            }
+
+            $pc = $this->checkins->checkIn(
+                $segment, $pax,
+                isset($entry['flight_seat_id']) ? (int) $entry['flight_seat_id'] : null,
+                null, (int) ($entry['baggage_count'] ?? 0), false,
+            );
+            $results[] = [
+                'booking_passenger_id' => $pax->id,
+                'status' => $pc->status->value,
+                'seat' => $pc->seat?->seatNumber(),
+                'pass_no' => $pc->pass?->pass_no,
+                'bcbp' => $pc->pass?->bcbp,
+                'qr' => $pc->pass === null ? null : $this->qr($pc->pass->bcbp),
+            ];
+        }
+
+        return response()->json(['data' => ['checked' => $results]], 201);
+    }
+
+    /** Seat grid for the self-service picker on a segment. */
+    public function checkinGrid(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $segment = $booking->segments->firstWhere('id', $request->integer('segment'));
+        abort_if($segment === null, 422, 'Segment is not on this booking.');
+        $segment->loadMissing('hold.seats');
+        $flight = $segment->flight;
+        abort_if($flight === null, 500, 'Segment lost its flight.');
+
+        return response()->json(['data' => $this->checkins->grid($flight, $segment)]);
+    }
+
+    /** Boarding-pass PDF (token-gated, same contract as documents). */
+    public function checkinPass(string $pnr, Request $request): Response
+    {
+        $booking = $this->resolve($pnr, $request);
+        $pc = PaxCheckin::query()
+            ->whereIn('booking_segment_id', $booking->segments->pluck('id'))
+            ->where('booking_passenger_id', $request->integer('passenger'))
+            ->with(['pass', 'passenger.booking', 'segment.flight.route.origin', 'segment.flight.route.destination', 'seat', 'segment.fareFamily'])
+            ->firstOrFail();
+        $pass = $pc->pass;
+        if ($pass === null || $pass->voided_at !== null) {
+            abort(404, 'No live boarding pass.');
+        }
+        $segment = $pc->segment;
+        $flight = $segment?->flight;
+        if ($segment === null || $flight === null) {
+            abort(500, 'Check-in row lost its flight.');
+        }
+        $seatCabin = $pc->seat?->cabin;
+
+        $writer = new Writer(new ImageRenderer(
+            new RendererStyle(140),
+            new SvgImageBackEnd,
+        ));
+
+        return response(Pdf::loadView('documents.boarding_pass', [
+            'pass' => $pass,
+            'pax' => $pc->passenger,
+            'booking' => $booking,
+            'flight' => $flight,
+            'seat' => $pc->seat?->seatNumber(),
+            'cabin' => $seatCabin->value ?? $segment->fareFamily?->cabin->value ?? 'Y',
+            'seq' => str_pad((string) $pc->id, 5, '0', STR_PAD_LEFT),
+            'qr' => $writer->writeString($pass->bcbp),
+        ])->setPaper('a5', 'landscape')->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="pass-'.$pass->pass_no.'.pdf"',
+        ]);
+    }
+
+    /** Small inline SVG of the BCBP payload for the mobile pass card. */
+    private function qr(string $payload): string
+    {
+        return (new Writer(new ImageRenderer(
+            new RendererStyle(120, 0),
+            new SvgImageBackEnd,
+        )))->writeString($payload);
+    }
+
     private function disruptionRow(Booking $booking): ?DisruptionBooking
     {
         return DisruptionBooking::query()

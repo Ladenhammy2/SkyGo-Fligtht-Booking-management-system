@@ -378,7 +378,9 @@ test('ops:check-alerts flags a published flight with no aircraft — once', func
         ->where('fingerprint', 'noair:'.$ctx['flight']->id)->exists())->toBeTrue();
 
     artisan('ops:check-alerts')->assertSuccessful();
-    expect(Alert::query()->where('kind', 'no_aircraft')->count())->toBe(1);
+    // company-scoped — worker fixtures committed outside the tx also flag
+    expect(Alert::query()->where('kind', 'no_aircraft')
+        ->where('company_id', $ctx['company']->id)->count())->toBe(1);
 });
 
 // ---------------------------------------------------------------------------

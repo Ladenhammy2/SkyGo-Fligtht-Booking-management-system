@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\Admin\AirlineController;
 use App\Http\Controllers\Api\V1\Admin\AirportController;
 use App\Http\Controllers\Api\V1\Admin\AncillaryController;
 use App\Http\Controllers\Api\V1\Admin\BookingClassController;
+use App\Http\Controllers\Api\V1\Admin\CheckinController;
 use App\Http\Controllers\Api\V1\Admin\CityController;
 use App\Http\Controllers\Api\V1\Admin\CountryController;
 use App\Http\Controllers\Api\V1\Admin\CurrencyController;
@@ -126,6 +127,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::get('/{pnr}/disruption', [ManageBookingController::class, 'disruption'])->name('disruption');
             Route::post('/{pnr}/disruption/rebook', [ManageBookingController::class, 'disruptionRebook'])->name('disruption.rebook');
             Route::post('/{pnr}/disruption/refund', [ManageBookingController::class, 'disruptionRefund'])->name('disruption.refund');
+            Route::get('/{pnr}/checkin', [ManageBookingController::class, 'checkin'])->name('checkin');
+            Route::get('/{pnr}/checkin/grid', [ManageBookingController::class, 'checkinGrid'])->name('checkin.grid');
+            Route::post('/{pnr}/checkin', [ManageBookingController::class, 'checkinSubmit'])->name('checkin.submit');
+            Route::get('/{pnr}/checkin/pass', [ManageBookingController::class, 'checkinPass'])->name('checkin.pass');
             Route::post('/{pnr}/ancillaries/{line}/void', [ManageBookingController::class, 'ancillaryVoid'])->name('ancillaries.void');
             Route::post('/{pnr}/ancillaries/{line}/refund', [ManageBookingController::class, 'ancillaryRefund'])->name('ancillaries.refund');
             Route::post('/{pnr}/change/quote', [ManageBookingController::class, 'changeQuote'])->name('change.quote');
@@ -368,6 +373,36 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:opsboard.view')->name('admin.alerts.index');
         Route::post('/admin/alerts/{alert}/ack', [OpsController::class, 'ack'])
             ->middleware('permission:disruptions.manage')->name('admin.alerts.ack');
+
+        // DCS — check-in desk, gate scanning, manifests
+        Route::get('/admin/flights/{flight}/checkin', [CheckinController::class, 'desk'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.desk');
+        Route::get('/admin/flights/{flight}/checkin/grid', [CheckinController::class, 'grid'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.grid');
+        Route::post('/admin/flights/{flight}/checkin/open', [CheckinController::class, 'open'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.open');
+        Route::post('/admin/flights/{flight}/checkin', [CheckinController::class, 'checkIn'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.pax');
+        Route::post('/admin/checkins/{checkin}/seat', [CheckinController::class, 'assignSeat'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.seat');
+        Route::post('/admin/checkins/{checkin}/checklist', [CheckinController::class, 'checklist'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.checklist');
+        Route::post('/admin/checkins/{checkin}/issue-pass', [CheckinController::class, 'issuePass'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.issue-pass');
+        Route::post('/admin/checkins/{checkin}/offload', [CheckinController::class, 'offload'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.offload');
+        Route::post('/admin/checkins/{checkin}/no-show', [CheckinController::class, 'noShow'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.no-show');
+        Route::get('/admin/checkins/{checkin}/pass', [CheckinController::class, 'pass'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.pass');
+        Route::post('/admin/checkin-sessions/{session}/complete', [CheckinController::class, 'complete'])
+            ->middleware('permission:checkin.desk')->name('admin.checkin.complete');
+        Route::post('/admin/flights/{flight}/scan', [CheckinController::class, 'scan'])
+            ->middleware('permission:checkin.gate')->name('admin.checkin.scan');
+        Route::post('/admin/flights/{flight}/scan-batch', [CheckinController::class, 'scanBatch'])
+            ->middleware('permission:checkin.gate')->name('admin.checkin.scan-batch');
+        Route::get('/admin/flights/{flight}/manifest', [CheckinController::class, 'manifest'])
+            ->middleware('permission:manifests.view')->name('admin.checkin.manifest');
 
         // Inventory & holds
         Route::apiResource('admin/booking-classes', BookingClassController::class)

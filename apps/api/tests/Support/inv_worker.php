@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Booking\Services\BookingService;
+use App\Domain\Checkin\Services\CheckinService;
 use App\Domain\Identity\Services\ApprovalService;
 use App\Domain\Inventory\Actions\ExpireHolds;
 use App\Domain\Inventory\Actions\ReserveInventory;
@@ -18,6 +19,8 @@ use App\Models\Airport;
 use App\Models\ApprovalRequest;
 use App\Models\Booking;
 use App\Models\BookingClass;
+use App\Models\BookingPassenger;
+use App\Models\BookingSegment;
 use App\Models\Company;
 use App\Models\Currency;
 use App\Models\DisruptionBooking;
@@ -27,6 +30,7 @@ use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
 use App\Models\Hold;
+use App\Models\PaxCheckin;
 use App\Models\Route;
 use App\Models\SeatMapSeat;
 use App\Models\SeatMapTemplate;
@@ -540,6 +544,109 @@ switch ($cmd) {
             fwrite(STDERR, $e->getMessage()."\n");
             exit(2);
         }
+
+    case 'cksetup':
+        // check-in race fixture: published flight departing inside the 24h
+        // window, seatmap seats, paid 2-ADT booking — all committed so two
+        // ckcheckin workers can fight over the same seat.
+        try {
+            $company = Company::factory()->create();
+            Currency::firstOrCreate(['code' => 'USD'], [
+                'name' => 'US Dollar', 'symbol' => '$', 'precision' => 2, 'status' => 'active',
+            ]);
+            $airports = Airport::factory()->count(2)->create();
+            $route = Route::factory()->create([
+                'company_id' => $company->id,
+                'origin_airport_id' => $airports[0]->id,
+                'destination_airport_id' => $airports[1]->id,
+            ]);
+            $cls = BookingClass::factory()->create([
+                'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
+            ]);
+            $family = FareFamily::factory()->create([
+                'company_id' => $company->id, 'code' => 'FLEX',
+                'booking_class_id' => $cls->id,
+                'rules' => ['seat_selection' => 'free'],
+            ]);
+            Fare::factory()->create([
+                'company_id' => $company->id, 'route_id' => $route->id,
+                'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+                'pax_type' => 'ADT', 'amount_minor' => 10000,
+            ]);
+            $dep = now('UTC')->addHours(12);
+            $flight = Flight::factory()->published()->create([
+                'company_id' => $company->id, 'route_id' => $route->id,
+                'flight_number' => 'SK'.random_int(1000, 9999),
+                'flight_date' => $dep->toDateString(),
+                'dep_at_utc' => $dep, 'arr_at_utc' => $dep->copy()->addHours(3),
+                'status' => 'scheduled',
+            ]);
+            FlightInventory::factory()->create([
+                'flight_id' => $flight->id, 'booking_class_id' => $cls->id,
+                'cabin' => 'economy', 'authorized' => 50, 'sold' => 0, 'held' => 0,
+            ]);
+            $seats = [];
+            foreach (['A', 'B', 'C'] as $letter) {
+                $seats[] = FlightSeat::factory()->create([
+                    'flight_id' => $flight->id, 'row_number' => 9,
+                    'seat_letter' => $letter, 'cabin' => 'economy',
+                    'kind' => 'seat', 'status' => 'available',
+                ])->id;
+            }
+            app(CompanyContext::class)->setCompanyId($company->id);
+            $bs = app(BookingService::class);
+            $b = $bs->createDraft([$flight->id], [$family->id],
+                ['ADT' => 2, 'CHD' => 0, 'INF' => 0], 'ck@t.dev');
+            $b = $bs->updateTravellers($b, [
+                ['type' => 'ADT', 'first_name' => 'Ck', 'last_name' => 'One'],
+                ['type' => 'ADT', 'first_name' => 'Ck', 'last_name' => 'Two'],
+            ], 'ck@t.dev', null);
+            $b = $bs->createHolds($b, 30);
+            $b = $bs->choosePayment($b->refresh(), 'card_fake');
+            [$payment] = app(PaymentService::class)->initiate($b->refresh(), 'fake');
+            app(PaymentService::class)->markPaid($payment->refresh());
+
+            $seg = BookingSegment::withoutGlobalScopes()
+                ->where('booking_id', $b->id)->firstOrFail();
+            echo json_encode([
+                'segment_id' => $seg->id,
+                'pax' => BookingPassenger::withoutGlobalScopes()
+                    ->where('booking_id', $b->id)->pluck('id')->all(),
+                'seats' => $seats,
+            ]);
+            exit(0);
+        } catch (Throwable $e) {
+            fwrite(STDERR, $e->getMessage()."\n");
+            exit(2);
+        }
+
+    case 'ckcheckin':
+        // ckcheckin <segment_id> <pax_id> <seat_id> — 0 checked in, 1 validation/http, 2 crash
+        try {
+            $seg = BookingSegment::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+            $pax = BookingPassenger::withoutGlobalScopes()->findOrFail((int) $argv[3]);
+            $booking = $seg->booking()->withoutGlobalScopes()->firstOrFail();
+            app(CompanyContext::class)->setCompanyId($booking->company_id);
+            $pc = app(CheckinService::class)
+                ->checkIn($seg, $pax, (int) $argv[4], null, 0, true);
+            echo json_encode(['checkin' => $pc->id, 'seat' => $pc->flight_seat_id]);
+            exit(0);
+        } catch (ValidationException $e) {
+            echo json_encode(['err' => 'validation']);
+            exit(1);
+        } catch (HttpException $e) {
+            echo json_encode(['err' => 'http', 'msg' => $e->getMessage()]);
+            exit(1);
+        } catch (Throwable $e) {
+            fwrite(STDERR, $e->getMessage()."\n");
+            exit(2);
+        }
+
+    case 'ckstatus':
+        // ckstatus <pax_checkin_id> — committed row state
+        $pc = PaxCheckin::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+        echo json_encode(['status' => $pc->status->value, 'seat' => $pc->flight_seat_id]);
+        exit(0);
 
     case 'dbstatus':
         // dbstatus <row_id> — committed row state the test tx can't see

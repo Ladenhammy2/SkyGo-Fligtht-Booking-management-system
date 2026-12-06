@@ -961,6 +961,224 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/admin/flights/{flight}/checkin": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Desk view: session state, pax rows, summary counts */
+    get: operations["v1.admin.checkin.desk"];
+    put?: never;
+    /** Staff check-in of one passenger */
+    post: operations["v1.admin.checkin.pax"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/checkin/grid": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Seat grid for the assignment panel (states relative to a segment's own hold) */
+    get: operations["v1.admin.checkin.grid"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/checkin/open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Explicit open (desk "Start check-in"); idempotent while open */
+    post: operations["v1.admin.checkin.open"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/checkins/{checkin}/seat": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Manual seat override — reason audited on the row */
+    post: operations["v1.admin.checkin.seat"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/checkins/{checkin}/checklist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.checkin.checklist"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/checkins/{checkin}/issue-pass": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Issue (or reissue) a boarding pass — the "pass issued" checklist step */
+    post: operations["v1.admin.checkin.issue-pass"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/checkins/{checkin}/offload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.checkin.offload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/checkins/{checkin}/no-show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.checkin.no-show"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/checkins/{checkin}/pass": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Boarding-pass PDF for a checked pax (staff reprint path) */
+    get: operations["v1.admin.checkin.pass"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/checkin-sessions/{session}/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Complete: closes the session, runs reconciliation + export hook */
+    post: operations["v1.admin.checkin.complete"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/scan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Gate scan — live or PWA-replayed (client_event_id dedupes) */
+    post: operations["v1.admin.checkin.scan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/scan-batch": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.checkin.scan-batch"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/manifest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Manifest rows + reconciliation (JSON), or PDF/CSV download */
+    get: operations["v1.admin.checkin.manifest"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/admin/cities": {
     parameters: {
       query?: never;
@@ -1869,6 +2087,58 @@ export interface paths {
     put?: never;
     /** Self-service involuntary refund — provider rail or voucher */
     post: operations["v1.manage.disruption.refund"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/manage/{pnr}/checkin": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Check-in eligibility: per-segment window + already-checked pax */
+    get: operations["v1.manage.checkin"];
+    put?: never;
+    /** Self check-in: {segment_id, passengers: [{id, flight_seat_id?}]} */
+    post: operations["v1.manage.checkin.submit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/manage/{pnr}/checkin/grid": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Seat grid for the self-service picker on a segment */
+    get: operations["v1.manage.checkin.grid"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/manage/{pnr}/checkin/pass": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Boarding-pass PDF (token-gated, same contract as documents) */
+    get: operations["v1.manage.checkin.pass"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -3468,6 +3738,24 @@ export interface components {
       ip: string | null;
       created_at: string | null;
     };
+    /** BoardingScan */
+    BoardingScan: {
+      id: number;
+      company_id: number;
+      boarding_pass_id: number | null;
+      code: string | null;
+      flight_id: number;
+      gate: string | null;
+      agent_id: number | null;
+      result: components["schemas"]["ScanResult"];
+      client_event_id: string | null;
+      /** Format: date-time */
+      scanned_at: string;
+      /** Format: date-time */
+      created_at: string | null;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
     /** BookingAncillariesRequest */
     BookingAncillariesRequest: {
       items: {
@@ -3921,6 +4209,28 @@ export interface components {
       /** Format: date-time */
       updated_at: string | null;
     };
+    /** FlightCheckin */
+    FlightCheckin: {
+      id: number;
+      company_id: number;
+      flight_id: number;
+      status: components["schemas"]["FlightCheckinStatus"];
+      /** Format: date-time */
+      opened_at: string;
+      opened_by: number | null;
+      /** Format: date-time */
+      closed_at: string | null;
+      closed_by: number | null;
+      /** Format: date-time */
+      created_at: string | null;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
+    /**
+     * FlightCheckinStatus
+     * @enum {string}
+     */
+    FlightCheckinStatus: "open" | "closed";
     /** FlightInventoryResource */
     FlightInventoryResource: {
       id: number;
@@ -4179,6 +4489,40 @@ export interface components {
       };
       remember?: boolean;
     };
+    /** PaxCheckin */
+    PaxCheckin: {
+      id: number;
+      company_id: number;
+      flight_checkin_id: number;
+      booking_segment_id: number;
+      booking_passenger_id: number;
+      flight_seat_id: number | null;
+      linked_adult_id: number | null;
+      status: components["schemas"]["PaxCheckinStatus"];
+      baggage_count: number;
+      id_verified: boolean;
+      bag_added: boolean;
+      seat_override_reason: string | null;
+      override_by: number | null;
+      created_by: number | null;
+      /** Format: date-time */
+      boarded_at: string | null;
+      /** Format: date-time */
+      created_at: string | null;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
+    /**
+     * PaxCheckinStatus
+     * @enum {string}
+     */
+    PaxCheckinStatus:
+      | "to_process"
+      | "checked_in"
+      | "boarded"
+      | "docs_incomplete"
+      | "offloaded"
+      | "no_show";
     /** Payment */
     Payment: {
       id: number;
@@ -4330,6 +4674,11 @@ export interface components {
       schedules_count?: number;
       created_at: string | null;
     };
+    /**
+     * ScanResult
+     * @enum {string}
+     */
+    ScanResult: "ok" | "dup" | "invalid" | "offloaded" | "wrong_flight";
     /** ScheduleResource */
     ScheduleResource: {
       id: number;
@@ -8076,6 +8425,593 @@ export interface operations {
       401: components["responses"]["AuthenticationException"];
     };
   };
+  "v1.admin.checkin.desk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              session: {
+                id: number;
+                /** @enum {string} */
+                status: "open" | "closed";
+                opened_at: string;
+                closed_at: string | null;
+              } | null;
+              window: {
+                opens_at: string;
+                closes_at: string;
+                open: boolean;
+              };
+              flight: {
+                id: string;
+                flight_number: string;
+                dep_at_utc: string;
+                origin: string | null;
+                destination: string | null;
+                /** @enum {string} */
+                status:
+                  | "scheduled"
+                  | "delayed"
+                  | "boarding"
+                  | "departed"
+                  | "arrived"
+                  | "cancelled";
+                gate: string;
+                terminal: string;
+              };
+              rows: {
+                pax_checkin_id: string | null;
+                booking_segment_id: string;
+                booking_passenger_id: string;
+                pnr: string;
+                first_name: string;
+                last_name: string;
+                type: string;
+                cabin: string | null;
+                status: string | "to_process";
+                seat: string | null;
+                flight_seat_id: string | null;
+                baggage_count: string | 0;
+                id_verified: boolean;
+                bag_added: boolean;
+                pass_no: string | null;
+                pass_issued: boolean;
+                linked_adult: string | null;
+                linked_adult_id: string | null;
+                document_no: string;
+                boarded_at: string | null;
+                seat_override_reason: string | null;
+              }[];
+              summary: {
+                booked: number;
+                checked_in: number;
+                boarded: number;
+                to_process: unknown;
+                docs_incomplete: number;
+                no_show: number;
+                offloaded: number;
+                passes: number;
+              };
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.checkin.pax": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          booking_segment_id: number;
+          booking_passenger_id: number;
+          flight_seat_id?: number | null;
+          baggage_count?: number | null;
+          id_verified?: boolean | null;
+        };
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaxCheckin"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.checkin.grid": {
+    parameters: {
+      query?: {
+        segment?: number;
+      };
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: number;
+              row: number;
+              col: number;
+              label: string | null;
+              /** @enum {string} */
+              kind: "seat" | "aisle" | "block";
+              /** @enum {string|null} */
+              cabin:
+                "first" | "business" | "premium_economy" | "economy" | null;
+              /** @enum {string|null} */
+              seat_type:
+                | "regular"
+                | "preferred"
+                | "extra_legroom"
+                | "premium_twin"
+                | "premium"
+                | null;
+              /** @enum {string} */
+              state: "held_own" | "available" | "unavailable";
+            }[];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.checkin.open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["FlightCheckin"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      /** @description An error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example Outside the check-in window.
+             */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.admin.checkin.seat": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The checkin ID */
+        checkin: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          flight_seat_id: number;
+          reason?: string | null;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaxCheckin"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.checkin.checklist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The checkin ID */
+        checkin: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          id_verified?: boolean | null;
+          bag_added?: boolean | null;
+          baggage_count?: number | null;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaxCheckin"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.checkin.issue-pass": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The checkin ID */
+        checkin: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaxCheckin"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.checkin.offload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The checkin ID */
+        checkin: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaxCheckin"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.checkin.no-show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The checkin ID */
+        checkin: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PaxCheckin"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.checkin.pass": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The checkin ID */
+        checkin: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          "Content-Disposition"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      /**
+       * @description An error
+       *
+       *     An error
+       */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /**
+                 * @description Error overview.
+                 * @example Check-in row lost its relations.
+                 */
+                message: string;
+              }
+            | {
+                /**
+                 * @description Error overview.
+                 * @example Check-in row lost its flight.
+                 */
+                message: string;
+              };
+        };
+      };
+    };
+  };
+  "v1.admin.checkin.complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The session ID */
+        session: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              booked: number;
+              checked_in: number;
+              boarded: number;
+              to_process: unknown;
+              docs_incomplete: number;
+              no_show: number;
+              offloaded: number;
+              passes: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.checkin.scan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          code: string;
+          gate?: string | null;
+          client_event_id?: string | null;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data:
+              | {
+                  result: components["schemas"]["ScanResult"];
+                  scan: components["schemas"]["BoardingScan"];
+                  passenger: string | null;
+                  seat: string | null;
+                }
+              | {
+                  result: components["schemas"]["ScanResult"];
+                  scan: components["schemas"]["BoardingScan"] | null;
+                  passenger: string | null;
+                  seat: string | null;
+                };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.checkin.scan-batch": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          scans: {
+            code: string;
+            gate?: string | null;
+            client_event_id?: string | null;
+          }[];
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: (
+              | {
+                  result: components["schemas"]["ScanResult"];
+                  scan: components["schemas"]["BoardingScan"];
+                  passenger: string | null;
+                  seat: string | null;
+                }
+              | {
+                  result: components["schemas"]["ScanResult"];
+                  scan: components["schemas"]["BoardingScan"] | null;
+                  passenger: string | null;
+                  seat: string | null;
+                }
+            )[];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.checkin.manifest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          "Content-Disposition"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+          "text/csv": string;
+          "application/json": {
+            data: {
+              rows: string[];
+              reconciliation: {
+                booked: number;
+                checked_in: number;
+                boarded: number;
+                to_process: unknown;
+                docs_incomplete: number;
+                no_show: number;
+                offloaded: number;
+                passes: number;
+              };
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
   "v1.cities.index": {
     parameters: {
       query?: {
@@ -11063,6 +11999,286 @@ export interface operations {
         content: {
           "application/json": {
             /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.manage.checkin": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              segments: {
+                booking_segment_id: number;
+                flight_number: string;
+                opens_at: string;
+                closes_at: string;
+                open: boolean;
+                origin: string | null;
+                destination: string | null;
+                dep_at_utc: string;
+                passengers: {
+                  booking_passenger_id: number;
+                  first_name: string;
+                  last_name: string;
+                  /** @enum {string} */
+                  type: "ADT" | "CHD" | "INF";
+                  document_no: string | null;
+                  checkin: {
+                    id: string;
+                    status: string;
+                    seat: string | null;
+                    pass_no: string | null;
+                    bcbp: string | null;
+                    qr: string | null;
+                    boarded: boolean;
+                  } | null;
+                }[];
+              }[];
+            };
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.manage.checkin.submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              checked: {
+                booking_passenger_id: number;
+                /** @enum {string} */
+                status:
+                  | "to_process"
+                  | "checked_in"
+                  | "boarded"
+                  | "docs_incomplete"
+                  | "offloaded"
+                  | "no_show";
+                seat: string | null;
+                pass_no: string | null;
+                bcbp: string | null;
+                qr: string | null;
+              }[];
+            };
+          };
+        };
+      };
+      /**
+       * @description An error
+       *
+       *     An error
+       */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /**
+                 * @description Error overview.
+                 * @example Segment is not on this booking.
+                 */
+                message: string;
+              }
+            | {
+                /**
+                 * @description Error overview.
+                 * @example Passenger is not on this booking.
+                 */
+                message: string;
+              };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.manage.checkin.grid": {
+    parameters: {
+      query?: {
+        segment?: number;
+      };
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: number;
+              row: number;
+              col: number;
+              label: string | null;
+              /** @enum {string} */
+              kind: "seat" | "aisle" | "block";
+              /** @enum {string|null} */
+              cabin:
+                "first" | "business" | "premium_economy" | "economy" | null;
+              /** @enum {string|null} */
+              seat_type:
+                | "regular"
+                | "preferred"
+                | "extra_legroom"
+                | "premium_twin"
+                | "premium"
+                | null;
+              /** @enum {string} */
+              state: "held_own" | "available" | "unavailable";
+            }[];
+          };
+        };
+      };
+      /** @description An error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example Segment is not on this booking.
+             */
+            message: string;
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+      /** @description An error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example Segment lost its flight.
+             */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.manage.checkin.pass": {
+    parameters: {
+      query?: {
+        passenger?: number;
+      };
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          "Content-Disposition"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      404: components["responses"]["ModelNotFoundException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+      /** @description An error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example Check-in row lost its flight.
+             */
             message: string;
           };
         };

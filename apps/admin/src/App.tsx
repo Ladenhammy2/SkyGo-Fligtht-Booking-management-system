@@ -39,6 +39,8 @@ import NotificationTemplatesPage from "@/pages/finance/NotificationTemplatesPage
 import BookingsPage from "@/pages/bookings/BookingsPage";
 import BookingDetailPage from "@/pages/bookings/BookingDetailPage";
 import AlertsPage from "@/pages/ops/AlertsPage";
+import CheckinPage from "@/pages/ops/CheckinPage";
+import GatePage from "@/pages/ops/GatePage";
 import DisruptionsPage from "@/pages/ops/DisruptionsPage";
 import OpsBoardPage from "@/pages/ops/OpsBoardPage";
 import DiscountsPage from "@/pages/pricing/DiscountsPage";
@@ -360,6 +362,22 @@ export default function App() {
           element={
             <RequirePermission permission="opsboard.view">
               <AlertsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="ops/checkin"
+          element={
+            <RequirePermission permission="checkin.desk">
+              <CheckinPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="ops/gate"
+          element={
+            <RequirePermission permission="checkin.gate">
+              <GatePage />
             </RequirePermission>
           }
         />

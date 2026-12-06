@@ -883,3 +883,99 @@ export interface OpsAlert {
   acked_at: string | null;
   created_at: string | null;
 }
+
+// ─── Phase 13 — check-in & boarding (DCS) ──────────────────────────
+
+export type PaxCheckinStatus =
+  | "to_process" | "checked_in" | "boarded"
+  | "docs_incomplete" | "offloaded" | "no_show";
+
+export interface CheckinRow {
+  pax_checkin_id: number | null;
+  booking_segment_id: number;
+  booking_passenger_id: number;
+  pnr: string;
+  first_name: string;
+  last_name: string;
+  type: "ADT" | "CHD" | "INF";
+  cabin: string | null;
+  status: PaxCheckinStatus;
+  seat: string | null;
+  flight_seat_id: number | null;
+  baggage_count: number;
+  id_verified: boolean;
+  bag_added: boolean;
+  pass_no: string | null;
+  pass_issued: boolean;
+  linked_adult: string | null;
+  linked_adult_id: number | null;
+  document_no: string | null;
+  boarded_at: string | null;
+  seat_override_reason: string | null;
+}
+
+export interface CheckinSummary {
+  booked: number;
+  checked_in: number;
+  boarded: number;
+  to_process: number;
+  docs_incomplete: number;
+  no_show: number;
+  offloaded: number;
+  passes: number;
+}
+
+export interface CheckinDesk {
+  session: {
+    id: number;
+    status: "open" | "closed";
+    opened_at: string | null;
+    closed_at: string | null;
+  } | null;
+  window: { opens_at: string; closes_at: string; open: boolean };
+  flight: {
+    id: number;
+    flight_number: string;
+    dep_at_utc: string;
+    origin: string | null;
+    destination: string | null;
+    status: string;
+    gate: string | null;
+    terminal: string | null;
+  };
+  rows: CheckinRow[];
+  summary: CheckinSummary;
+}
+
+export interface CheckinSeatCell {
+  id: number;
+  row: number;
+  col: number;
+  label: string | null;
+  kind: string;
+  cabin: string | null;
+  seat_type: string | null;
+  state: "available" | "held_own" | "unavailable";
+}
+
+export type ScanResultKind = "ok" | "dup" | "invalid" | "offloaded" | "wrong_flight";
+
+export interface ScanResult {
+  result: ScanResultKind;
+  passenger: string | null;
+  seat: string | null;
+  scan: { id: number; scanned_at: string };
+}
+
+export interface ManifestRow {
+  pnr: string;
+  name: string;
+  type: string;
+  cabin: string | null;
+  seat: string | null;
+  status: string;
+  bags: number;
+  ticket_no: string | null;
+  pass_no: string | null;
+  boarded_at: string | null;
+}

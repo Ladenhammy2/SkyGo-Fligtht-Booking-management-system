@@ -674,3 +674,86 @@ export async function manageDisruptionRefund(
     mg(pnr, token, "/disruption/refund", manageToken), "POST", { method });
   return { booking: r.data, refund: r.refund };
 }
+
+// --- Phase 13: check-in self-service ------------------------------------------
+
+export interface CheckinPax {
+  booking_passenger_id: number;
+  first_name: string;
+  last_name: string;
+  type: "ADT" | "CHD" | "INF";
+  document_no: string | null;
+  checkin: {
+    id: number;
+    status: string;
+    seat: string | null;
+    pass_no: string | null;
+    bcbp: string | null;
+    qr: string | null;
+    boarded: boolean;
+  } | null;
+}
+
+export interface CheckinSegment {
+  booking_segment_id: number;
+  flight_number: string;
+  origin: string | null;
+  destination: string | null;
+  dep_at_utc: string | null;
+  opens_at: string;
+  closes_at: string;
+  open: boolean;
+  passengers: CheckinPax[];
+}
+
+export async function manageCheckin(
+  pnr: string, token: string,
+): Promise<{ segments: CheckinSegment[] }> {
+  const r = await get<{ data: { segments: CheckinSegment[] } }>(mg(pnr, token, "/checkin"));
+  return r.data;
+}
+
+export interface CheckinSeatCell {
+  id: number;
+  row: number;
+  col: number;
+  label: string | null;
+  kind: string;
+  cabin: string | null;
+  seat_type: string | null;
+  state: "available" | "held_own" | "unavailable";
+}
+
+export async function manageCheckinGrid(
+  pnr: string, token: string, segmentId: number,
+): Promise<CheckinSeatCell[]> {
+  const r = await get<{ data: CheckinSeatCell[] }>(
+    `${mg(pnr, token, "/checkin/grid")}&segment=${segmentId}`,
+  );
+  return r.data;
+}
+
+export interface CheckinResult {
+  checked: {
+    booking_passenger_id: number;
+    status: string;
+    seat: string | null;
+    pass_no: string | null;
+    bcbp: string | null;
+    qr: string | null;
+  }[];
+}
+
+export async function manageCheckinSubmit(
+  pnr: string, token: string,
+  v: {
+    booking_segment_id: number;
+    passengers: { id: number; flight_seat_id?: number; baggage_count?: number; document_no?: string }[];
+  },
+): Promise<CheckinResult> {
+  return send<CheckinResult>(mg(pnr, token, "/checkin"), "POST", v);
+}
+
+export function checkinPassUrl(pnr: string, token: string, passengerId: number): string {
+  return `${API}${mg(pnr, token, "/checkin/pass")}&passenger=${passengerId}`;
+}
