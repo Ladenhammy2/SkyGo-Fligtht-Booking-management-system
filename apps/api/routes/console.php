@@ -33,3 +33,23 @@ Schedule::command('ops:check-alerts')
 Schedule::command('metrics:refresh')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+// 330-day flight horizon gap-fill — keeps the sellable network topped up.
+Schedule::command('flights:generate')
+    ->dailyAt('02:00')
+    ->withoutOverlapping();
+
+// Expire notified-but-unanswered disruption rows so cases can auto-close.
+Schedule::command('disruptions:expire-stale')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
+// Data retention — transient + operational tables (quotes, OTPs, notification
+// outbox, audit log, boarding scans) pruned per operations.retention config.
+Schedule::command('model:prune')
+    ->dailyAt('03:30')
+    ->withoutOverlapping();
+
+// Sanctum token hygiene — drop tokens expired >30 days.
+Schedule::command('sanctum:prune-expired --hours=720')
+    ->daily();

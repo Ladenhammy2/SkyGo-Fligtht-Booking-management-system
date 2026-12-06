@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Support\Tenancy\TracksCompany;
+use App\Support\Tenancy\BelongsToCompany;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['company_id', 'payment_id', 'rule', 'detail', 'status', 'resolved_by', 'resolved_at'])]
 class FraudReview extends Model
 {
-    use TracksCompany;
+    use BelongsToCompany;
 
     /** @return BelongsTo<Payment, $this> */
     public function payment(): BelongsTo

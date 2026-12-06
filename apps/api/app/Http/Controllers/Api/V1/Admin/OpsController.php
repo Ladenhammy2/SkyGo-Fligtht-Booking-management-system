@@ -17,6 +17,7 @@ use App\Support\Tenancy\CompanyContext;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -181,7 +182,7 @@ class OpsController extends Controller
             'created_at' => $d->created_at?->toIso8601String(),
         ]));
 
-        return response()->json($rows);
+        return JsonResource::collection($rows)->response();
     }
 
     /** Case detail — affected bookings w/ per-row status + contact. */
@@ -284,7 +285,7 @@ class OpsController extends Controller
             'created_at' => $a->created_at?->toIso8601String(),
         ]));
 
-        return response()->json($rows);
+        return JsonResource::collection($rows)->response();
     }
 
     /** Acknowledge an alert — first claim wins. */

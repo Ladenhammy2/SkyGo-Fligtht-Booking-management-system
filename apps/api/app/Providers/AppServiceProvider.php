@@ -28,6 +28,21 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // PCI rail guard — the fake/test provider must never be reachable in
+        // production. Hard-fail boot so a bad PAYMENTS_ENABLED can't go live.
+        if ($this->app->isProduction()) {
+            $unsafe = array_intersect(
+                ['fake'],
+                (array) config('payments.enabled', []),
+            );
+            if ($unsafe !== []) {
+                throw new \RuntimeException(
+                    'PAYMENTS_ENABLED includes a test provider ('.implode(',', $unsafe)
+                    .') — remove it before running in production.',
+                );
+            }
+        }
+
         // super-admin bypasses every permission check (RolePermissionSeeder).
         Gate::before(fn (User $user): ?bool => $user->isSuperAdmin() ? true : null);
 

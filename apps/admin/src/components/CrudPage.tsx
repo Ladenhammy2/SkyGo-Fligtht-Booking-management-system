@@ -135,12 +135,24 @@ export function CrudPage<T extends { id: number }>({
       setOpen(false);
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        const unmapped: string[] = [];
         if (err.fields) {
+          const fieldNames = config.fields.map((f) => f.name);
           Object.entries(err.fields).forEach(([name, messages]) => {
-            form.setError(name, { message: messages[0] });
+            // Server keys like `origin_airport_id` don't match form field
+            // `origin` — match exact, `name`-prefixed `_id` keys, else
+            // collect for the banner so the reason is never invisible.
+            const match = fieldNames.find(
+              (f) => f === name || name.startsWith(`${f}_`),
+            );
+            if (match !== undefined) {
+              form.setError(match, { message: messages[0] });
+            } else {
+              unmapped.push(`${name}: ${messages[0] ?? "invalid"}`);
+            }
           });
         }
+        setError(unmapped.length > 0 ? `${err.message} — ${unmapped.join(" · ")}` : err.message);
       } else {
         setError("Save failed.");
       }
@@ -162,7 +174,7 @@ export function CrudPage<T extends { id: number }>({
     () => [
       ...config.columns,
       {
-        id: "actions",
+        id: "crud_actions",
         header: "",
         enableSorting: false,
         cell: ({ row }) => (

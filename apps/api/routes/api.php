@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminFraudController;
 use App\Http\Controllers\Api\V1\Admin\AdminLedgerController;
 use App\Http\Controllers\Api\V1\Admin\AdminNotificationTemplateController;
 use App\Http\Controllers\Api\V1\Admin\AdminPaymentController;
+use App\Http\Controllers\Api\V1\Admin\AdminPrivacyRequestController;
 use App\Http\Controllers\Api\V1\Admin\AdminReconciliationController;
 use App\Http\Controllers\Api\V1\Admin\AircraftController;
 use App\Http\Controllers\Api\V1\Admin\AircraftTypeController;
@@ -69,6 +70,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->name('staff-invites.accept');
 
     // Public master data (booking search + marketing site)
+    // Public display settings — non-sensitive formatting prefs for the guest
+    // site (default-company scoped via ResolveCompanyContext).
+    Route::get('/display-settings', DisplaySettingsController::class)
+        ->name('display-settings.public');
+
     Route::get('/airports/autocomplete', AirportAutocompleteController::class)
         ->name('airports.autocomplete');
     Route::get('/destinations', [PublicDestinationController::class, 'index'])
@@ -231,6 +237,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/users/roles', [UserAdminController::class, 'rolesIndex'])
             ->middleware('permission:roles.view')->name('users.roles.index');
 
+        // Privacy requests — erasure queue processed by staff.
+        Route::get('/privacy-requests', [AdminPrivacyRequestController::class, 'index'])
+            ->middleware('permission:users.view')->name('privacy-requests.index');
+        Route::patch('/privacy-requests/{privacyRequest}', [AdminPrivacyRequestController::class, 'update'])
+            ->middleware('permission:users.update')->name('privacy-requests.update');
+
         Route::get('/roles', [RoleAdminController::class, 'index'])
             ->middleware('permission:roles.view')->name('roles.index');
         Route::get('/roles/permissions', [RoleAdminController::class, 'permissions'])
@@ -288,15 +300,15 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::put('/admin/bookings/{id}/passengers/{passenger}', [AdminBookingController::class, 'renamePassenger'])
             ->middleware('permission:bookings.update')->name('admin.bookings.passengers.update');
         Route::post('/admin/bookings/{id}/void', [AdminBookingController::class, 'void'])
-            ->middleware('permission:payments.refund')->name('admin.bookings.void');
+            ->middleware('permission:tickets.void|payments.refund')->name('admin.bookings.void');
         Route::post('/admin/bookings/{id}/refund', [AdminBookingController::class, 'refund'])
-            ->middleware('permission:payments.refund')->name('admin.bookings.refund');
+            ->middleware('permission:refunds.process|payments.refund')->name('admin.bookings.refund');
         Route::post('/admin/bookings/{id}/resend', [AdminBookingController::class, 'resend'])
             ->middleware('permission:bookings.update')->name('admin.bookings.resend');
         Route::post('/admin/bookings/{id}/ancillaries/{line}/void', [AdminBookingController::class, 'ancillaryVoid'])
-            ->middleware('permission:payments.refund')->name('admin.bookings.ancillaries.void');
+            ->middleware('permission:tickets.void|payments.refund')->name('admin.bookings.ancillaries.void');
         Route::post('/admin/bookings/{id}/ancillaries/{line}/refund', [AdminBookingController::class, 'ancillaryRefund'])
-            ->middleware('permission:payments.refund')->name('admin.bookings.ancillaries.refund');
+            ->middleware('permission:refunds.process|payments.refund')->name('admin.bookings.ancillaries.refund');
 
         // Payments — staff console, offline capture (maker-checker), refunds
         Route::get('/admin/payments', [AdminPaymentController::class, 'index'])
@@ -348,9 +360,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         // Fleet & seat maps
         Route::apiResource('admin/aircraft-types', AircraftTypeController::class)
-            ->middleware('permission:fleet.manage');
+            ->middlewareFor(['index', 'show'], 'permission:fleet.view')
+            ->middlewareFor(['store', 'update', 'destroy'], 'permission:fleet.manage');
         Route::apiResource('admin/aircraft', AircraftController::class)
-            ->middleware('permission:fleet.manage');
+            ->middlewareFor(['index', 'show'], 'permission:fleet.view')
+            ->middlewareFor(['store', 'update', 'destroy'], 'permission:fleet.manage');
         Route::apiResource('admin/seat-map-templates', SeatMapTemplateController::class)
             ->middleware('permission:seatmaps.manage');
         Route::put('/admin/seat-map-templates/{seat_map_template}/seats',
@@ -365,7 +379,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         // Network: routes, schedules, flights
         Route::apiResource('admin/routes', RouteController::class)
-            ->middleware('permission:routes.manage');
+            ->middlewareFor(['index', 'show'], 'permission:routes.view')
+            ->middlewareFor(['store', 'update', 'destroy'], 'permission:routes.manage');
         Route::apiResource('admin/schedules', ScheduleController::class)
             ->middleware('permission:schedules.manage');
         Route::post('/admin/schedules/{schedule}/generate', [ScheduleController::class, 'generate'])

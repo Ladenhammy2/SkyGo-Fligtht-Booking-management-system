@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { DateTimeText, StatusBadge } from "@skygo/ui";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable, DateTimeText, StatusBadge } from "@skygo/ui";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
 import { ApiError } from "@/api/client";
 import {
@@ -12,7 +13,75 @@ import {
   usePaymentReceived,
   useReleaseHold,
 } from "@/api/hooks";
-import type { AvailabilityClass, Hold } from "@/api/types";
+import type { AvailabilityClass, Hold, InventoryAdjustment } from "@/api/types";
+
+const adjustmentColumns: ColumnDef<InventoryAdjustment>[] = [
+  {
+    accessorKey: "created_at",
+    header: "When",
+    cell: ({ row }) => <DateTimeText value={row.original.created_at ?? ""} />,
+  },
+  {
+    accessorKey: "delta",
+    header: "Delta",
+    cell: ({ row }) => (
+      <span className="font-mono">
+        {row.original.delta > 0 ? `+${String(row.original.delta)}` : row.original.delta}
+      </span>
+    ),
+  },
+  { accessorKey: "reason", header: "Reason" },
+  {
+    id: "by",
+    header: "By",
+    cell: ({ row }) => row.original.user?.name ?? "—",
+  },
+];
+
+const holdColumns: ColumnDef<Hold>[] = [
+  {
+    accessorKey: "reference",
+    header: "Ref",
+    cell: ({ row }) => (
+      <span className="font-mono text-xs">
+        {row.original.reference ?? `#${String(row.original.id)}`}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "passenger_name",
+    header: "Passenger",
+    cell: ({ row }) => row.original.passenger_name ?? "—",
+  },
+  {
+    id: "units",
+    header: "Units",
+    cell: ({ row }) => (
+      <span className="tabular-nums">
+        {(row.original.items ?? []).reduce((s, i) => s + i.qty, 0)}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
+  },
+  {
+    accessorKey: "expires_at",
+    header: "Expires",
+    cell: ({ row }) => (
+      <span className="text-xs"><DateTimeText value={row.original.expires_at ?? ""} /></span>
+    ),
+  },
+  {
+    id: "actions",
+    header: "",
+    cell: ({ row }) => (
+      <div className="text-right"><HoldActions hold={row.original} /></div>
+    ),
+  },
+];
 
 function AdjustRow({ inv }: { inv: AvailabilityClass }) {
   const [open, setOpen] = useState(false);
@@ -91,26 +160,12 @@ function AdjustRow({ inv }: { inv: AvailabilityClass }) {
           </div>
           {msg && <ErrorText>{msg}</ErrorText>}
           {(history ?? []).length > 0 && (
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="text-left text-(--color-admin-muted)">
-                  <th className="py-1 font-medium">When</th>
-                  <th className="py-1 font-medium">Delta</th>
-                  <th className="py-1 font-medium">Reason</th>
-                  <th className="py-1 font-medium">By</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(history ?? []).map((a) => (
-                  <tr key={a.id} className="border-t border-(--color-app-bg)">
-                    <td className="py-1"><DateTimeText value={a.created_at ?? ""} /></td>
-                    <td className="py-1 font-mono">{a.delta > 0 ? `+${String(a.delta)}` : a.delta}</td>
-                    <td className="py-1">{a.reason}</td>
-                    <td className="py-1">{a.user?.name ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              columns={adjustmentColumns}
+              data={history ?? []}
+              emptyTitle="No adjustments"
+              emptyDescription="Inventory changes appear here."
+            />
           )}
         </div>
       )}
@@ -172,32 +227,12 @@ export function InventoryPanel({ flightId }: { flightId: number }) {
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--color-admin-muted)">
             Holds
           </p>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs text-(--color-admin-muted)">
-                <th className="py-1 font-medium">Ref</th>
-                <th className="py-1 font-medium">Passenger</th>
-                <th className="py-1 font-medium">Units</th>
-                <th className="py-1 font-medium">Status</th>
-                <th className="py-1 font-medium">Expires</th>
-                <th className="py-1 font-medium" />
-              </tr>
-            </thead>
-            <tbody>
-              {(holds ?? []).map((h) => (
-                <tr key={h.id} className="border-t border-(--color-app-bg)">
-                  <td className="py-1.5 font-mono text-xs">{h.reference ?? `#${String(h.id)}`}</td>
-                  <td className="py-1.5">{h.passenger_name ?? "—"}</td>
-                  <td className="py-1.5 tabular-nums">
-                    {(h.items ?? []).reduce((s, i) => s + i.qty, 0)}
-                  </td>
-                  <td className="py-1.5"><StatusBadge status={h.status} /></td>
-                  <td className="py-1.5 text-xs"><DateTimeText value={h.expires_at ?? ""} /></td>
-                  <td className="py-1.5 text-right"><HoldActions hold={h} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            columns={holdColumns}
+            data={holds ?? []}
+            emptyTitle="No holds"
+            emptyDescription="Active and expired holds appear here."
+          />
         </div>
       )}
     </Card>

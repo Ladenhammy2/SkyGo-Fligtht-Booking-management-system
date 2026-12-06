@@ -142,8 +142,18 @@ final class SearchService
             ->orderBy('sort_order')->orderBy('id')
             ->get();
 
+        // A family is only sellable when the flight carries inventory for
+        // its booking class (e.g. no business class on an all-economy plane).
+        $inventoryClasses = DB::table('flight_inventory')
+            ->where('flight_id', $flight->id)
+            ->pluck('booking_class_id')
+            ->flip();
+
         $offers = [];
         foreach ($families as $family) {
+            if ($family->booking_class_id !== null && ! $inventoryClasses->has($family->booking_class_id)) {
+                continue;
+            }
             try {
                 $q = $pricing->preview([$flight->id], $pax, $family->id);
             } catch (ValidationException) {

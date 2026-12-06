@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   createPrivacyRequest,
+  CUSTOMER_AUTH_EVENT,
+  CUSTOMER_NAME_KEY,
+  CUSTOMER_TOKEN_KEY,
   deleteTraveller,
   login,
   me,
@@ -20,7 +23,9 @@ import {
   type SavedTraveller,
 } from "@/lib/api";
 
-const TOKEN_KEY = "skygo.customer.token";
+const TOKEN_KEY = CUSTOMER_TOKEN_KEY;
+
+const authChanged = () => { window.dispatchEvent(new Event(CUSTOMER_AUTH_EVENT)); };
 type Tab = "trips" | "travellers" | "profile" | "prefs" | "privacy";
 
 const PREFS: { key: string; label: string }[] = [
@@ -40,8 +45,12 @@ export default function AccountClient() {
 
   const loadUser = useCallback((t: string) => {
     me(t)
-      .then((u) => { setUser(u); setToken(t); })
-      .catch(() => { localStorage.removeItem(TOKEN_KEY); setUser(null); setToken(null); })
+      .then((u) => { setUser(u); setToken(t); localStorage.setItem(CUSTOMER_NAME_KEY, u.name); })
+      .catch(() => {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(CUSTOMER_NAME_KEY);
+        setUser(null); setToken(null); authChanged();
+      })
       .finally(() => { setReady(true); });
   }, []);
 
@@ -53,15 +62,17 @@ export default function AccountClient() {
 
   const signOut = () => {
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(CUSTOMER_NAME_KEY);
     setToken(null);
     setUser(null);
+    authChanged();
   };
 
   if (!ready) {
     return <p className="py-20 text-center text-sm text-ink-soft">Loading…</p>;
   }
   if (user === null || token === null) {
-    return <AuthGate onAuthed={(t, u) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); setUser(u); }} />;
+    return <AuthGate onAuthed={(t, u) => { localStorage.setItem(TOKEN_KEY, t); localStorage.setItem(CUSTOMER_NAME_KEY, u.name); setToken(t); setUser(u); authChanged(); }} />;
   }
 
   const flash = (m: string) => { setNotice(m); setErr(""); window.setTimeout(() => { setNotice(""); }, 4000); };
@@ -102,7 +113,7 @@ export default function AccountClient() {
       <div className="mt-6">
         {tab === "trips" && <TripsTab token={token} onError={fail} />}
         {tab === "travellers" && <TravellersTab token={token} onError={fail} onSaved={() => { flash("Traveller saved"); }} />}
-        {tab === "profile" && <ProfileTab token={token} user={user} onSaved={(u) => { setUser(u); flash("Profile updated"); }} onError={fail} />}
+        {tab === "profile" && <ProfileTab token={token} user={user} onSaved={(u) => { setUser(u); localStorage.setItem(CUSTOMER_NAME_KEY, u.name); authChanged(); flash("Profile updated"); }} onError={fail} />}
         {tab === "prefs" && <PrefsTab token={token} user={user} onSaved={() => { flash("Preferences saved"); }} onError={fail} />}
         {tab === "privacy" && <PrivacyTab token={token} onError={fail} />}
       </div>

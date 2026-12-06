@@ -10,6 +10,7 @@ enum DisruptionBookingStatus: string
     case Notified = 'notified';
     case Rebooked = 'rebooked';
     case Refunded = 'refunded';
+    case Expired = 'expired';
 
     /**
      * Rows a customer/staff action may still resolve.

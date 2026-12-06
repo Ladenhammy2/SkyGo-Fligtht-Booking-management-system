@@ -21,6 +21,7 @@ import type {
   Paginated,
   Payment,
   PaymentException,
+  PrivacyRequest,
   ReconciliationRun,
   RegenPreview,
   Role,
@@ -530,13 +531,57 @@ export function useToggleSeatBlock(flightId: number) {
   });
 }
 
-export function usePaymentExceptions() {
+export function usePaymentExceptions(status?: string, page = 1) {
   return useQuery({
-    queryKey: ["/admin/payment-exceptions"],
+    queryKey: ["/admin/payment-exceptions", status, page],
     queryFn: () =>
-      api
-        .get<Paginated<PaymentException>>("/admin/payment-exceptions")
-        .then((r) => r.data),
+      api.get<Paginated<PaymentException>>("/admin/payment-exceptions", {
+        ...(status ? { status } : {}),
+        page: String(page),
+        per_page: "25",
+      }),
+  });
+}
+
+export function useResolvePaymentException() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: {
+      id: number;
+      resolution: string;
+      status?: "resolved" | "dismissed";
+    }) =>
+      api.post<unknown>(`/admin/payment-exceptions/${String(v.id)}/resolve`, {
+        resolution: v.resolution,
+        status: v.status ?? "resolved",
+      }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ["/admin/payment-exceptions"] }),
+  });
+}
+
+export function usePrivacyRequests(status?: string, page = 1) {
+  return useQuery({
+    queryKey: ["/admin/privacy-requests", status, page],
+    queryFn: () =>
+      api.get<Paginated<PrivacyRequest>>("/admin/privacy-requests", {
+        ...(status ? { status } : {}),
+        page: String(page),
+        per_page: "25",
+      }),
+  });
+}
+
+export function useUpdatePrivacyRequest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; status: string; note?: string }) =>
+      api.patch<unknown>(`/admin/privacy-requests/${String(v.id)}`, {
+        status: v.status,
+        ...(v.note !== undefined ? { note: v.note } : {}),
+      }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ["/admin/privacy-requests"] }),
   });
 }
 
@@ -572,7 +617,7 @@ export function usePayment(id: number | null) {
   return useQuery({
     queryKey: ["/admin/payments", id],
     queryFn: () =>
-      api.get<{ data: Payment }>(`/admin/payments/${String(id)}`).then((r) => r.data),
+      api.get<Payment>(`/admin/payments/${String(id)}`),
     enabled: id !== null,
   });
 }
@@ -687,8 +732,7 @@ export function useAdminBooking(id: number | null) {
   return useQuery({
     queryKey: ["/admin/bookings", id],
     queryFn: () =>
-      api.get<{ data: AdminBooking }>(`/admin/bookings/${String(id)}`)
-        .then((r) => r.data),
+      api.get<AdminBooking>(`/admin/bookings/${String(id)}`),
     enabled: id !== null,
   });
 }
@@ -697,8 +741,7 @@ export function useBookingTimeline(id: number | null) {
   return useQuery({
     queryKey: ["/admin/bookings", id, "timeline"],
     queryFn: () =>
-      api.get<{ data: BookingTimeline }>(`/admin/bookings/${String(id)}/timeline`)
-        .then((r) => r.data),
+      api.get<BookingTimeline>(`/admin/bookings/${String(id)}/timeline`),
     enabled: id !== null,
   });
 }
@@ -838,9 +881,9 @@ export function useDisruption(id: number | null) {
   return useQuery({
     queryKey: ["/admin/disruptions", id],
     queryFn: () =>
-      api.get<{ data: DisruptionDetail }>(
+      api.get<DisruptionDetail>(
         `/admin/disruptions/${String(id)}`,
-      ).then((r) => r.data),
+      ),
     enabled: id !== null,
   });
 }
@@ -965,8 +1008,7 @@ export function useCheckinDesk(flightId: number | null) {
   return useQuery({
     queryKey: ["/admin/flights", flightId, "checkin"],
     queryFn: () =>
-      api.get<{ data: CheckinDesk }>(`/admin/flights/${String(flightId)}/checkin`)
-        .then((r) => r.data),
+      api.get<CheckinDesk>(`/admin/flights/${String(flightId)}/checkin`),
     enabled: flightId !== null,
     refetchInterval: 30_000,
   });
@@ -976,10 +1018,10 @@ export function useCheckinGrid(flightId: number | null, segmentId: number | null
   return useQuery({
     queryKey: ["checkin", "grid", flightId, segmentId],
     queryFn: () =>
-      api.get<{ data: CheckinSeatCell[] }>(
+      api.get<CheckinSeatCell[]>(
         `/admin/flights/${String(flightId)}/checkin/grid`,
         segmentId !== null ? { segment: String(segmentId) } : {},
-      ).then((r) => r.data),
+      ),
     enabled: flightId !== null,
   });
 }
@@ -1003,7 +1045,7 @@ export function useCheckinPax(flightId: number) {
       baggage_count?: number;
       id_verified?: boolean;
     }) =>
-      api.post<{ data: { id: number } }>(`/admin/flights/${String(flightId)}/checkin`, v),
+      api.post<{ id: number }>(`/admin/flights/${String(flightId)}/checkin`, v),
     onSuccess: () => { invalidateCheckin(qc, flightId); },
   });
 }
@@ -1067,8 +1109,7 @@ export function useGateScan(flightId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { code: string; gate?: string; client_event_id?: string }) =>
-      api.post<{ data: ScanResult }>(`/admin/flights/${String(flightId)}/scan`, v)
-        .then((r) => r.data),
+      api.post<ScanResult>(`/admin/flights/${String(flightId)}/scan`, v),
     onSuccess: () => { invalidateCheckin(qc, flightId); },
   });
 }
@@ -1077,8 +1118,7 @@ export function useGateScanBatch(flightId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (scans: { code: string; gate?: string; client_event_id?: string }[]) =>
-      api.post<{ data: ScanResult[] }>(`/admin/flights/${String(flightId)}/scan-batch`, { scans })
-        .then((r) => r.data),
+      api.post<ScanResult[]>(`/admin/flights/${String(flightId)}/scan-batch`, { scans }),
     onSuccess: () => { invalidateCheckin(qc, flightId); },
   });
 }
@@ -1087,9 +1127,9 @@ export function useManifest(flightId: number | null) {
   return useQuery({
     queryKey: ["/admin/flights", flightId, "manifest"],
     queryFn: () =>
-      api.get<{ data: { rows: ManifestRow[]; reconciliation: CheckinSummary } }>(
+      api.get<{ rows: ManifestRow[]; reconciliation: CheckinSummary }>(
         `/admin/flights/${String(flightId)}/manifest`,
-      ).then((r) => r.data),
+      ),
     enabled: flightId !== null,
   });
 }
@@ -1120,7 +1160,7 @@ export function useFlightCheckinChannel(flightId: number | null) {
 export function useDashboard(enabled = true) {
   return useQuery({
     queryKey: ["/admin/dashboard"],
-    queryFn: () => api.get<{ data: DashboardKpis }>("/admin/dashboard").then((r) => r.data),
+    queryFn: () => api.get<DashboardKpis>("/admin/dashboard"),
     enabled,
     refetchInterval: 60_000,
   });
@@ -1129,7 +1169,7 @@ export function useDashboard(enabled = true) {
 export function useReportKinds(enabled = true) {
   return useQuery({
     queryKey: ["/admin/reports"],
-    queryFn: () => api.get<{ data: string[] }>("/admin/reports").then((r) => r.data),
+    queryFn: () => api.get<string[]>("/admin/reports"),
     enabled,
   });
 }
@@ -1140,15 +1180,17 @@ export function useReport(
   enabled = true,
 ) {
   const qs = new URLSearchParams(
-    Object.entries(params)
-      .filter(([, v]) => String(v) !== "")
+    (Object.entries(params) as [string, unknown][])
+      .filter((e): e is [string, string | number | boolean] =>
+        (typeof e[1] === "string" || typeof e[1] === "number" || typeof e[1] === "boolean")
+        && String(e[1]) !== "",
+      )
       .map(([k, v]) => [k, String(v)]),
   );
   return useQuery({
     queryKey: ["/admin/reports", kind, params],
     queryFn: () =>
-      api.get<{ data: ReportData }>(`/admin/reports/${kind ?? ""}?${qs.toString()}`)
-        .then((r) => r.data),
+      api.get<ReportData>(`/admin/reports/${kind ?? ""}?${qs.toString()}`),
     enabled: enabled && kind !== null,
   });
 }
@@ -1167,7 +1209,7 @@ export function useCmsContent(id: number | null) {
   return useQuery({
     queryKey: ["/admin/cms-contents", id],
     queryFn: () =>
-      api.get<{ data: CmsContent }>(`/admin/cms-contents/${String(id)}`).then((r) => r.data),
+      api.get<CmsContent>(`/admin/cms-contents/${String(id)}`),
     enabled: id !== null,
   });
 }
@@ -1180,7 +1222,7 @@ export function useCreateCms() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: Record<string, unknown>) =>
-      api.post<{ data: CmsContent }>("/admin/cms-contents", v).then((r) => r.data),
+      api.post<CmsContent>("/admin/cms-contents", v),
     onSuccess: () => { invalidateCms(qc); },
   });
 }
@@ -1190,7 +1232,7 @@ export function useUpdateCms() {
   return useMutation({
     mutationFn: (v: { id: number } & Record<string, unknown>) => {
       const { id, ...body } = v;
-      return api.put<{ data: CmsContent }>(`/admin/cms-contents/${String(id)}`, body).then((r) => r.data);
+      return api.put<CmsContent>(`/admin/cms-contents/${String(id)}`, body);
     },
     onSuccess: () => { invalidateCms(qc); },
   });
@@ -1201,7 +1243,7 @@ export function usePublishCms() {
   return useMutation({
     mutationFn: (v: { id: number; publish_at?: string; unpublish_at?: string }) => {
       const { id, ...body } = v;
-      return api.post<{ data: CmsContent }>(`/admin/cms-contents/${String(id)}/publish`, body).then((r) => r.data);
+      return api.post<CmsContent>(`/admin/cms-contents/${String(id)}/publish`, body);
     },
     onSuccess: () => { invalidateCms(qc); },
   });
@@ -1211,7 +1253,7 @@ export function useUnpublishCms() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      api.post<{ data: CmsContent }>(`/admin/cms-contents/${String(id)}/unpublish`, {}).then((r) => r.data),
+      api.post<CmsContent>(`/admin/cms-contents/${String(id)}/unpublish`, {}),
     onSuccess: () => { invalidateCms(qc); },
   });
 }
@@ -1220,8 +1262,7 @@ export function useRevertCms() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: number; revision: number }) =>
-      api.post<{ data: CmsContent }>(`/admin/cms-contents/${String(v.id)}/revert/${String(v.revision)}`, {})
-        .then((r) => r.data),
+      api.post<CmsContent>(`/admin/cms-contents/${String(v.id)}/revert/${String(v.revision)}`, {}),
     onSuccess: () => { invalidateCms(qc); },
   });
 }
@@ -1237,7 +1278,7 @@ export function useDeleteCms() {
 export function useSettings(enabled = true) {
   return useQuery({
     queryKey: ["/admin/settings"],
-    queryFn: () => api.get<{ data: SettingRow[] }>("/admin/settings").then((r) => r.data),
+    queryFn: () => api.get<SettingRow[]>("/admin/settings"),
     enabled,
   });
 }
@@ -1246,7 +1287,7 @@ export function usePutSetting() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { key: string; value: unknown; global?: boolean }) =>
-      api.put<{ data: SettingRow }>("/admin/settings", v).then((r) => r.data),
+      api.put<SettingRow>("/admin/settings", v),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["/admin/settings"] }); },
   });
 }

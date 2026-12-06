@@ -35,6 +35,8 @@ import BookingClassesPage from "@/pages/network/BookingClassesPage";
 import AncillariesPage from "@/pages/pricing/AncillariesPage";
 import AncillaryRevenuePage from "@/pages/pricing/AncillaryRevenuePage";
 import PaymentsPage from "@/pages/finance/PaymentsPage";
+import PaymentExceptionsPage from "@/pages/finance/PaymentExceptionsPage";
+import PrivacyRequestsPage from "@/pages/PrivacyRequestsPage";
 import ReconciliationPage from "@/pages/finance/ReconciliationPage";
 import ReportsPage from "@/pages/finance/ReportsPage";
 import FraudPage from "@/pages/finance/FraudPage";
@@ -117,6 +119,14 @@ export default function App() {
           element={
             <RequirePermission permission="companies.view">
               <TenancyPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="privacy-requests"
+          element={
+            <RequirePermission permission="users.view">
+              <PrivacyRequestsPage />
             </RequirePermission>
           }
         />
@@ -429,6 +439,14 @@ export default function App() {
           element={
             <RequirePermission permission="payments.view">
               <FraudPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="finance/exceptions"
+          element={
+            <RequirePermission permission="inventory.view">
+              <PaymentExceptionsPage />
             </RequirePermission>
           }
         />

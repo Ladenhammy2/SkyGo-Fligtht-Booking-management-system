@@ -24,7 +24,6 @@ class PublicTimetableController extends Controller
         ]);
 
         $flights = Flight::query()
-            ->withoutGlobalScopes()
             ->with(['route.origin', 'route.destination', 'aircraftType'])
             ->whereNotNull('published_at')
             ->when($request->filled('flight_number'), fn ($q) => $q->where('flight_number', strtoupper((string) $request->query('flight_number'))))

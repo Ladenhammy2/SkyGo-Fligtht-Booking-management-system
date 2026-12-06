@@ -7,7 +7,7 @@ namespace App\Models;
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\Enums\PaymentStatus;
 use App\Support\Tenancy\BelongsToBranch;
-use App\Support\Tenancy\TracksCompany;
+use App\Support\Tenancy\BelongsToCompany;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
-    use BelongsToBranch, HasFactory, TracksCompany;
+    use BelongsToBranch, BelongsToCompany, HasFactory;
 
     /** @return BelongsTo<PriceQuote, $this> */
     public function priceQuote(): BelongsTo

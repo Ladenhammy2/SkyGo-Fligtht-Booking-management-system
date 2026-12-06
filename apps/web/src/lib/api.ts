@@ -448,35 +448,113 @@ export async function searchFlights(q: {
 export async function airportAutocomplete(
   term: string,
 ): Promise<AirportPick[]> {
-  const r = await get<{ data: { iata: string; city: string; name: string }[] }>(
-    `/airports/autocomplete?term=${encodeURIComponent(term)}`,
+  const r = await get<{
+    data: { iata_code: string; name: string; municipality?: string | null; city?: { name: string } | null }[];
+  }>(
+    `/airports/autocomplete?q=${encodeURIComponent(term)}`,
   );
-  return r.data;
+  return r.data.map((a) => ({
+    iata: a.iata_code,
+    city: a.city?.name ?? a.municipality ?? a.name,
+    name: a.name,
+  }));
+}
+
+export interface DisplaySettings {
+  currency: string;
+  currency_precision: number;
+  timezone: string;
+  date_format: string;
+  locale: string;
+}
+
+const DISPLAY_DEFAULTS: DisplaySettings = {
+  currency: "USD",
+  currency_precision: 2,
+  timezone: "UTC",
+  date_format: "d M Y",
+  locale: "en",
+};
+
+let displayCache: DisplaySettings | null = null;
+let displayPromise: Promise<DisplaySettings> | null = null;
+
+/**
+ * Company display settings (public, default-company scoped). Loaded once by
+ * DisplayProvider at app start; money()/localTime() read the cache.
+ */
+export function loadDisplaySettings(): Promise<DisplaySettings> {
+  displayPromise ??= get<{ data: DisplaySettings }>("/display-settings")
+    .then((r) => (displayCache = r.data))
+    .catch(() => (displayCache = DISPLAY_DEFAULTS));
+  return displayPromise;
+}
+
+export function display(): DisplaySettings {
+  return displayCache ?? DISPLAY_DEFAULTS;
+}
+
+function intlLocale(): string {
+  const l = display().locale;
+  return l === "en" ? "en-US" : l;
 }
 
 export function money(minor: number, currency: string): string {
-  const amount = minor / 100;
+  const precision = display().currency_precision;
+  const amount = minor / 10 ** precision;
   try {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat(intlLocale(), {
       style: "currency",
       currency,
-      maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: amount % 1 === 0 ? 0 : precision,
     }).format(amount);
   } catch {
-    return `${currency} ${amount.toFixed(2)}`;
+    return `${currency} ${amount.toFixed(precision)}`;
   }
 }
 
 export function localTime(isoUtc: string, tz?: string | null): string {
   try {
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat(intlLocale(), {
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
-      ...(tz ? { timeZone: tz } : {}),
+      timeZone: tz ?? display().timezone,
     }).format(new Date(isoUtc));
   } catch {
     return isoUtc.slice(11, 16);
+  }
+}
+
+/** PHP-style date_format tokens → Intl parts. */
+export function localDate(isoUtc: string, tz?: string | null): string {
+  const format = display().date_format;
+  try {
+    const opts: Intl.DateTimeFormatOptions = {
+      day: "2-digit",
+      month: format === "d M Y" || format === "M d, Y" ? "short" : "2-digit",
+      year: "numeric",
+      timeZone: tz ?? display().timezone,
+    };
+    const parts = new Intl.DateTimeFormat(intlLocale(), opts)
+      .formatToParts(new Date(isoUtc));
+    const v = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+    if (v("day") === "" || v("month") === "" || v("year") === "") {
+      return isoUtc.slice(0, 10);
+    }
+    switch (format) {
+      case "Y-m-d":
+        return `${v("year")}-${v("month")}-${v("day")}`;
+      case "d/m/Y":
+        return `${v("day")}/${v("month")}/${v("year")}`;
+      case "M d, Y":
+        return `${v("month")} ${v("day")}, ${v("year")}`;
+      case "d M Y":
+      default:
+        return `${v("day")} ${v("month")} ${v("year")}`;
+    }
+  } catch {
+    return isoUtc.slice(0, 10);
   }
 }
 
@@ -824,6 +902,11 @@ export type PrivacyRow = {
   created_at: string;
   processed_at: string | null;
 };
+
+/** Customer session — localStorage keys + same-tab change notification. */
+export const CUSTOMER_TOKEN_KEY = "skygo.customer.token";
+export const CUSTOMER_NAME_KEY = "skygo.customer.name";
+export const CUSTOMER_AUTH_EVENT = "skygo:auth";
 
 export function login(email: string, password: string): Promise<TokenResponse> {
   return send<TokenResponse>("/login", "POST", { email, password });

@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Support\Tenancy\BelongsToCompany;
 use Database\Factories\PriceQuoteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -20,6 +22,17 @@ class PriceQuote extends Model
 
     /** @use HasFactory<PriceQuoteFactory> */
     use HasFactory;
+
+    use Prunable;
+
+    /** @return Builder<static> */
+    public function prunable(): Builder
+    {
+        $days = (int) config('operations.retention.price_quotes_days', 7);
+
+        return static::query()->withoutGlobalScopes()
+            ->where('expires_at', '<', now('UTC')->subDays($days));
+    }
 
     /** @return BelongsTo<PromoCode, $this> */
     public function promoCode(): BelongsTo

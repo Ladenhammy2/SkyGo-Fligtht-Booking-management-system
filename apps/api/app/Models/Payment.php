@@ -6,7 +6,7 @@ namespace App\Models;
 
 use App\Domain\Payments\Enums\PaymentRecordStatus;
 use App\Support\Tenancy\BelongsToBranch;
-use App\Support\Tenancy\TracksCompany;
+use App\Support\Tenancy\BelongsToCompany;
 use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Payment extends Model
 {
     /** @use HasFactory<PaymentFactory> */
-    use BelongsToBranch, HasFactory, TracksCompany;
+    use BelongsToBranch, BelongsToCompany, HasFactory;
 
     /** @return BelongsTo<Booking, $this> */
     public function booking(): BelongsTo

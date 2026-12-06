@@ -13,6 +13,12 @@ return [
     // company context (guests + customers). Seeded in Phase 1.
     'default_company_code' => env('SKYGO_DEFAULT_COMPANY', 'SKYGO'),
 
+    // Public multi-tenant map: hostname → company code. Guests hitting a
+    // mapped host resolve that company instead of default_company_code, so a
+    // second company's flights/content surface on its own domain.
+    // Example: 'public_companies' => ['flights.acme.example' => 'ACME'],
+    'public_companies' => [],
+
     'urls' => [
         'admin' => env('SKYGO_ADMIN_URL', 'http://localhost:5173'),
         'web' => env('SKYGO_WEB_URL', 'http://localhost:3000'),

@@ -18,10 +18,10 @@ class RolePermissionSeeder extends Seeder
     private const PERMISSIONS = [
         // identity & tenancy
         'dashboard.view',
-        'users.view', 'users.create', 'users.update', 'users.suspend',
+        'users.view', 'users.update', 'users.suspend',
         'roles.view', 'roles.manage',
         'staff.invite', 'staff.revoke',
-        'sessions.view', 'sessions.revoke',
+        'sessions.revoke',
         'companies.view', 'companies.manage',
         'branches.view', 'branches.manage',
         'settings.view', 'settings.manage',
@@ -39,12 +39,12 @@ class RolePermissionSeeder extends Seeder
         'fares.view', 'fares.manage', 'taxes.manage', 'promos.manage', 'ancillaries.manage',
         // booking & servicing
         'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel',
-        'refunds.view', 'refunds.process',
-        'ancillaries.view', 'ancillaries.sell',
+        'refunds.process',
+        'ancillaries.view',
         // payments & ticketing
         'payments.view', 'payments.capture', 'payments.refund',
         'ledger.view', 'reconciliation.manage',
-        'tickets.view', 'tickets.void', 'tickets.reissue',
+        'tickets.void',
         // operations
         'opsboard.view', 'disruptions.manage', 'manifests.view',
         'checkin.desk', 'checkin.gate',
@@ -58,8 +58,8 @@ class RolePermissionSeeder extends Seeder
         'manager' => [
             'dashboard.view',
             'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel',
-            'refunds.view', 'refunds.process',
-            'ancillaries.view', 'ancillaries.sell',
+            'refunds.process',
+            'ancillaries.view',
             'inventory.view', 'inventory.manage', 'flights.view',
             'fares.view', 'fares.manage', 'taxes.manage', 'promos.manage', 'ancillaries.manage',
             'opsboard.view', 'disruptions.manage', 'manifests.view',
@@ -73,7 +73,7 @@ class RolePermissionSeeder extends Seeder
         'agent' => [
             'dashboard.view',
             'bookings.view', 'bookings.create', 'bookings.update',
-            'ancillaries.view', 'ancillaries.sell',
+            'ancillaries.view',
             'inventory.view', 'flights.view',
             'checkin.desk',
             'approvals.request',
@@ -81,9 +81,9 @@ class RolePermissionSeeder extends Seeder
         'finance' => [
             'dashboard.view',
             'payments.view', 'payments.capture', 'payments.refund',
-            'refunds.view', 'refunds.process',
+            'refunds.process',
             'ledger.view', 'reconciliation.manage',
-            'tickets.view', 'tickets.void', 'tickets.reissue',
+            'tickets.void',
             'bookings.view',
             'reports.view', 'reports.export',
             'approvals.view', 'approvals.act',

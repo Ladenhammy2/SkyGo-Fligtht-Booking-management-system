@@ -41,7 +41,7 @@ function bkParallelWorkers(int $n, array $args): array
     $procs = [];
     foreach (range(1, $n) as $i) {
         $procs[] = proc_open(
-            array_merge([PHP_BINARY, $worker], $args),
+            array_merge([PHP_BINARY, '-d', 'memory_limit=512M', $worker], $args),
             [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']],
             $pipes,
             base_path(),

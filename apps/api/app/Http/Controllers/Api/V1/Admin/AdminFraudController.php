@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FraudReview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class AdminFraudController extends Controller
 {
@@ -21,7 +22,9 @@ class AdminFraudController extends Controller
             $q->where('status', 'open');
         }
 
-        return response()->json($q->paginate((int) $request->query('per_page', 25)));
+        return JsonResource::collection(
+            $q->paginate((int) $request->query('per_page', 25))
+        )->response();
     }
 
     /** clear = false positive; confirm = real fraud, stays flagged. */

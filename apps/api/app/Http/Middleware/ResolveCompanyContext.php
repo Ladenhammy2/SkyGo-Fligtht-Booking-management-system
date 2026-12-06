@@ -32,7 +32,7 @@ class ResolveCompanyContext
             $context->setCompanyId($this->resolveStaffCompany($request, $user));
             $context->setBranchId($this->resolveStaffBranch($request, $user, $context));
         } else {
-            $context->setCompanyId($this->defaultCompanyId());
+            $context->setCompanyId($this->defaultCompanyId($request));
         }
 
         return $next($request);
@@ -75,14 +75,29 @@ class ResolveCompanyContext
         return null;
     }
 
-    private function defaultCompanyId(): ?int
+    private function defaultCompanyId(Request $request): ?int
     {
         // Single indexed lookup — deliberately NOT cached: a cached id
         // breaks under transaction-rolled-back RefreshDatabase tests.
         return Company::query()
-            ->where('code', config('skygo.default_company_code'))
+            ->where('code', $this->publicCompanyCode($request))
             ->where('status', 'active')
             ->value('id');
+    }
+
+    /**
+     * Host → company resolution for the public site (multi-tenant go-live):
+     * `skygo.public_companies` maps hostnames to company codes; anything
+     * unmapped falls back to the configured default company.
+     */
+    private function publicCompanyCode(Request $request): string
+    {
+        $map = (array) config('skygo.public_companies', []);
+        $host = strtolower(trim(explode(',', $request->getHost())[0]));
+
+        return isset($map[$host])
+            ? (string) $map[$host]
+            : (string) config('skygo.default_company_code');
     }
 
     private function headerInt(Request $request, string $name): ?int

@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Support\Tenancy\CompanyContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 /** Staff payment console: search, detail, offline capture, refund. */
 class AdminPaymentController extends Controller
@@ -35,7 +36,9 @@ class AdminPaymentController extends Controller
             }
         }
 
-        return response()->json($q->paginate((int) $request->query('per_page', 25)));
+        return JsonResource::collection(
+            $q->paginate((int) $request->query('per_page', 25))
+        )->response();
     }
 
     public function show(Payment $payment): JsonResponse

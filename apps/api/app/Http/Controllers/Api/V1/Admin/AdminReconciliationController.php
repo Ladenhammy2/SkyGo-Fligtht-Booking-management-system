@@ -10,6 +10,7 @@ use App\Models\ReconciliationRun;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class AdminReconciliationController extends Controller
 {
@@ -22,7 +23,9 @@ class AdminReconciliationController extends Controller
             $q->where('status', $s);
         }
 
-        return response()->json($q->paginate((int) $request->query('per_page', 31)));
+        return JsonResource::collection(
+            $q->paginate((int) $request->query('per_page', 31))
+        )->response();
     }
 
     /** Run reconciliation for a day on demand. */

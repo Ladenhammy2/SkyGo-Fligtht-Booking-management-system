@@ -31,7 +31,13 @@ export default function CheckinSection({ pnr, token }: { pnr: string; token: str
     }
   }, [pnr, token]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    let alive = true;
+    manageCheckin(pnr, token)
+      .then((r) => { if (alive) setSegments(r.segments); })
+      .catch(() => { if (alive) setSegments([]); });
+    return () => { alive = false; };
+  }, [pnr, token]);
 
   if (segments === null) return null;
   if (segments.length === 0) return null;

@@ -420,8 +420,8 @@ export interface BookingClass {
   name: string;
   cabin: Cabin;
   sort_order: number;
-  is_active: boolean;
-  refundable: boolean;
+  is_primary: boolean;
+  status: string;
   created_at: string | null;
 }
 
@@ -486,16 +486,37 @@ export interface InventoryAdjustment {
   created_at: string | null;
 }
 
-export type PaymentExceptionStatus = "pending" | "resolved" | "refunded";
+export type PaymentExceptionStatus = "pending" | "resolved" | "dismissed";
 
 export interface PaymentException {
   id: number;
   hold_id: number;
+  flight_id: number;
   type: string;
   status: PaymentExceptionStatus;
-  details: Record<string, unknown> | null;
+  payload: Record<string, unknown> | null;
+  resolved_by: number | null;
   resolved_at: string | null;
+  resolution: string | null;
   created_at: string | null;
+}
+
+export type PrivacyRequestStatus =
+  | "pending"
+  | "processing"
+  | "completed"
+  | "rejected";
+
+export interface PrivacyRequest {
+  id: number;
+  user_id: number;
+  type: "export" | "erasure";
+  status: PrivacyRequestStatus;
+  note: string | null;
+  processed_by: number | null;
+  processed_at: string | null;
+  created_at: string | null;
+  user?: { id: number; name: string; email: string; status: string } | null;
 }
 
 /* ---------------- Phase 6 — Pricing ---------------- */

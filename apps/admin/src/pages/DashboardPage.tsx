@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Plane } from "lucide-react";
-import { DateTimeText, EmptyState, MoneyText, StatusBadge } from "@skygo/ui";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable, DateTimeText, EmptyState, MoneyText, StatusBadge } from "@skygo/ui";
 import {
   useApprovals,
   useAuditLogs,
@@ -9,7 +10,7 @@ import {
   useDashboard,
   useUsers,
 } from "@/api/hooks";
-import type { Branch, Paginated } from "@/api/types";
+import type { AuditLog, Branch, Paginated } from "@/api/types";
 import { useAuth } from "@/stores/auth";
 import { Avatar, Card, Select } from "@/components/ui";
 
@@ -17,6 +18,39 @@ function rows<T>(data: Paginated<T> | T[] | undefined): T[] {
   if (!data) return [];
   return Array.isArray(data) ? data : data.data;
 }
+
+const auditColumns: ColumnDef<AuditLog>[] = [
+  {
+    accessorKey: "event",
+    header: "Event",
+    cell: ({ row }) => <StatusBadge status={row.original.event}>{row.original.event}</StatusBadge>,
+  },
+  {
+    id: "subject",
+    header: "Subject",
+    cell: ({ row }) => (
+      <span className="font-mono text-xs text-(--color-text-muted)">
+        {row.original.auditable_type
+          ? `${row.original.auditable_type.split("\\").pop() ?? ""}#${String(row.original.auditable_id ?? "")}`
+          : "—"}
+      </span>
+    ),
+  },
+  {
+    id: "actor",
+    header: "Actor",
+    cell: ({ row }) => row.original.user?.name ?? "system",
+  },
+  {
+    accessorKey: "created_at",
+    header: "When",
+    cell: ({ row }) => (
+      <span className="text-xs text-(--color-text-muted)">
+        <DateTimeText value={row.original.created_at} mode="datetime" />
+      </span>
+    ),
+  },
+];
 
 export default function DashboardPage() {
   const { hasPermission } = useAuth();
@@ -150,32 +184,13 @@ export default function DashboardPage() {
           {!canAudit ? (
             <EmptyState title="No permission" description="audit.view required to read the log." />
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-(--color-text-muted)">
-                  <th className="pb-2 font-medium">Event</th>
-                  <th className="pb-2 font-medium">Subject</th>
-                  <th className="pb-2 font-medium">Actor</th>
-                  <th className="pb-2 text-right font-medium">When</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-(--color-border)">
-                {(audit.data?.data ?? []).map((log) => (
-                  <tr key={log.id}>
-                    <td className="py-2.5">
-                      <StatusBadge status={log.event}>{log.event}</StatusBadge>
-                    </td>
-                    <td className="py-2.5 font-mono text-xs text-(--color-text-muted)">
-                      {log.auditable_type ? `${log.auditable_type.split("\\").pop() ?? ""}#${String(log.auditable_id ?? "")}` : "—"}
-                    </td>
-                    <td className="py-2.5">{log.user?.name ?? "system"}</td>
-                    <td className="py-2.5 text-right text-xs text-(--color-text-muted)">
-                      <DateTimeText value={log.created_at} mode="datetime" />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              columns={auditColumns}
+              data={audit.data?.data ?? []}
+              loading={audit.isPending}
+              emptyTitle="No activity"
+              emptyDescription="Recent audited events appear here."
+            />
           )}
         </Card>
       </div>

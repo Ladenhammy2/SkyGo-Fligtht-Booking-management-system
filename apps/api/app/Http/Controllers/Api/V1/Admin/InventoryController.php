@@ -113,6 +113,7 @@ class InventoryController extends Controller
 
     public function adjust(FlightInventory $flightInventory, AdjustInventoryRequest $request, InventoryService $svc): JsonResponse
     {
+        Flight::query()->findOrFail($flightInventory->flight_id);
         $data = $request->validated();
         $row = $svc->adjustAuthorized(
             $flightInventory,
@@ -127,6 +128,7 @@ class InventoryController extends Controller
 
     public function adjustments(FlightInventory $flightInventory): JsonResponse
     {
+        Flight::query()->findOrFail($flightInventory->flight_id);
         $rows = $flightInventory->adjustments()->with('user')->orderByDesc('id')->get();
 
         return InventoryAdjustmentResource::collection($rows)->response();
@@ -134,6 +136,7 @@ class InventoryController extends Controller
 
     public function toggleSeatBlock(FlightSeat $flightSeat): JsonResponse
     {
+        Flight::query()->findOrFail($flightSeat->flight_id);
         $seat = $flightSeat;
         $target = $seat->status === FlightSeatStatus::Blocked
             ? FlightSeatStatus::Available : FlightSeatStatus::Blocked;

@@ -585,10 +585,14 @@ switch ($cmd) {
                 'flight_id' => $flight->id, 'booking_class_id' => $cls->id,
                 'cabin' => 'economy', 'authorized' => 50, 'sold' => 0, 'held' => 0,
             ]);
+            // committed rows from earlier worker runs can linger under a
+            // recycled flight_id — clear any stale cells before seeding
+            FlightSeat::where('flight_id', $flight->id)->delete();
             $seats = [];
-            foreach (['A', 'B', 'C'] as $letter) {
+            foreach (['A' => 1, 'B' => 2, 'C' => 3] as $letter => $col) {
                 $seats[] = FlightSeat::factory()->create([
                     'flight_id' => $flight->id, 'row_number' => 9,
+                    'column_index' => $col,
                     'seat_letter' => $letter, 'cabin' => 'economy',
                     'kind' => 'seat', 'status' => 'available',
                 ])->id;

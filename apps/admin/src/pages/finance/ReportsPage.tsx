@@ -6,8 +6,9 @@ import {
   useReport,
   useReportKinds,
 } from "@/api/hooks";
-import { apiDownload } from "@/api/client";
+import { apiDownload, ApiError } from "@/api/client";
 import { useAuth } from "@/stores/auth";
+import { useTenant } from "@/stores/tenant";
 import { Button, Card, Input, Select } from "@/components/ui";
 import type { Branch, Paginated } from "@/api/types";
 
@@ -52,6 +53,7 @@ function Cell({ col, value }: { col: string; value: unknown }) {
 
 export default function ReportsPage() {
   const { hasPermission } = useAuth();
+  const { companyId } = useTenant();
   const canExport = hasPermission("reports.export");
 
   const [kind, setKind] = useState("sales");
@@ -65,7 +67,7 @@ export default function ReportsPage() {
     from,
     to,
     branch_id: branchId === "" ? undefined : Number(branchId),
-  });
+  }, companyId !== null);
 
   const columns = useMemo<ColumnDef<Record<string, unknown>>[]>(
     () =>
@@ -132,10 +134,15 @@ export default function ReportsPage() {
           </label>
         </div>
 
-        {report.isPending ? (
+        {companyId === null ? (
+          <EmptyState title="Select a company" description="Reports run per company — pick one in the switcher." />
+        ) : report.isPending ? (
           <p className="py-8 text-center text-sm text-(--color-text-muted)">Running report…</p>
         ) : report.isError ? (
-          <EmptyState title="Report failed" description="Try a narrower window." />
+          <EmptyState
+            title="Report failed"
+            description={report.error instanceof ApiError ? report.error.message : "Try a narrower window."}
+          />
         ) : (
           <DataTable columns={columns} data={report.data.rows} />
         )}

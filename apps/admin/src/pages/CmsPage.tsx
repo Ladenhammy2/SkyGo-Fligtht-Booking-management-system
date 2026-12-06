@@ -260,34 +260,44 @@ function Editor({ content, editing, setEditing, onEdit, onSave, onDelete, onSche
       {(content.revisions ?? []).length > 0 && (
         <div className="mt-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--color-text-muted)">Revision history</p>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-(--color-text-muted)">
-                <th className="pb-1 font-medium">Rev</th>
-                <th className="pb-1 font-medium">Title</th>
-                <th className="pb-1 font-medium">Status</th>
-                <th className="pb-1 font-medium">By</th>
-                <th className="pb-1 font-medium">At</th>
-                <th className="pb-1 font-medium"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-(--color-border)">
-              {(content.revisions ?? []).map((r: CmsRevision) => (
-                <tr key={r.id}>
-                  <td className="py-1.5 font-mono">#{r.revision}</td>
-                  <td className="py-1.5">{r.title}</td>
-                  <td className="py-1.5">{r.status}</td>
-                  <td className="py-1.5">{r.user?.name ?? "—"}</td>
-                  <td className="py-1.5"><DateTimeText value={r.created_at} mode="datetime" /></td>
-                  <td className="py-1.5 text-right">
-                    <button className="text-(--color-admin-accent) hover:underline" onClick={() => { onRevert(r.revision); }}>
+          <DataTable
+            columns={[
+              {
+                accessorKey: "revision",
+                header: "Rev",
+                cell: ({ row }) => <span className="font-mono">#{row.original.revision}</span>,
+              },
+              { accessorKey: "title", header: "Title" },
+              { accessorKey: "status", header: "Status" },
+              {
+                id: "by",
+                header: "By",
+                cell: ({ row }) => row.original.user?.name ?? "—",
+              },
+              {
+                accessorKey: "created_at",
+                header: "At",
+                cell: ({ row }) => <DateTimeText value={row.original.created_at} mode="datetime" />,
+              },
+              {
+                id: "actions",
+                header: "",
+                cell: ({ row }) => (
+                  <div className="text-right">
+                    <button
+                      className="text-(--color-admin-accent) hover:underline"
+                      onClick={() => { onRevert(row.original.revision); }}
+                    >
                       revert
                     </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                ),
+              },
+            ] satisfies ColumnDef<CmsRevision>[]}
+            data={content.revisions ?? []}
+            emptyTitle="No revisions"
+            emptyDescription="Saved versions appear here."
+          />
         </div>
       )}
     </div>

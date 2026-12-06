@@ -7,6 +7,16 @@ return [
     'delay_threshold_minutes' => env('OPS_DELAY_THRESHOLD_MIN', 120),
     // ±days a disrupted passenger may rebook into
     'rebook_window_days' => env('OPS_REBOOK_WINDOW_DAYS', 3),
+    // hours a notified passenger has to respond before the row expires
+    'disruption_respond_hours' => env('OPS_DISRUPTION_RESPOND_HOURS', 72),
+    // data retention — how long transient/operational tables keep rows
+    'retention' => [
+        'price_quotes_days' => env('RETENTION_PRICE_QUOTES_DAYS', 7),
+        'booking_otps_days' => env('RETENTION_BOOKING_OTPS_DAYS', 1),
+        'notifications_days' => env('RETENTION_NOTIFICATIONS_DAYS', 90),
+        'audit_logs_days' => env('RETENTION_AUDIT_LOGS_DAYS', 730),
+        'boarding_scans_days' => env('RETENTION_BOARDING_SCANS_DAYS', 365),
+    ],
     // alerts — thresholds for the ops:check-alerts sweep
     'alert' => [
         // payment failure spike: fail rate within the window + min fails

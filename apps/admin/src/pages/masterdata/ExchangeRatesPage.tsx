@@ -14,7 +14,7 @@ const schema = z
   })
   .refine((v) => v.base_code !== v.quote_code, {
     path: ["quote_code"],
-    message: "Quote must differ from base",
+    error: "Quote must differ from base",
   });
 
 const columns: ColumnDef<ExchangeRate>[] = [

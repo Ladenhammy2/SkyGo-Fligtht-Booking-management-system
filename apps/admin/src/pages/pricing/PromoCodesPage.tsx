@@ -11,7 +11,7 @@ const statusOpts = [
 
 const schema = z.object({
   code: z.string().min(1, "Code is required").max(40).toUpperCase(),
-  discount: z.object({ id: z.number(), label: z.string() }, { message: "Pick a discount" }),
+  discount: z.object({ id: z.number(), label: z.string() }, { error: "Pick a discount" }),
   valid_from: z.string().min(1, "Required"),
   valid_to: z.string().min(1, "Required"),
   max_uses: z.coerce.number().int().min(1).nullable(),

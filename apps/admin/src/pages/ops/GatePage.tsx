@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@skygo/ui";
 import { apiDownload, ApiError } from "@/api/client";
 import {
   useFlightCheckinChannel,
@@ -40,6 +42,47 @@ interface LogEntry {
   seat: string | null;
   queued?: boolean;
 }
+
+const logColumns: ColumnDef<LogEntry>[] = [
+  {
+    accessorKey: "at",
+    header: "Time",
+    cell: ({ row }) => (
+      <span className="text-xs text-(--color-text-muted)">{row.original.at}</span>
+    ),
+  },
+  {
+    accessorKey: "result",
+    header: "Result",
+    cell: ({ row }) => (
+      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${RESULT_STYLE[row.original.result]}`}>
+        {RESULT_LABEL[row.original.result]}{row.original.queued === true ? " (queued)" : ""}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "passenger",
+    header: "Passenger",
+    cell: ({ row }) => row.original.passenger ?? "—",
+  },
+  {
+    accessorKey: "seat",
+    header: "Seat",
+    cell: ({ row }) => <span className="font-mono">{row.original.seat ?? "—"}</span>,
+  },
+  {
+    accessorKey: "code",
+    header: "Code",
+    cell: ({ row }) => (
+      <span
+        className="block max-w-64 truncate font-mono text-xs text-(--color-text-muted)"
+        title={row.original.code}
+      >
+        {row.original.code.length > 24 ? `${row.original.code.slice(0, 24)}…` : row.original.code}
+      </span>
+    ),
+  },
+];
 
 /**
  * Gate scanner (PWA shell). Paste/type a pass_no or full BCBP payload and
@@ -203,34 +246,12 @@ export default function GatePage() {
 
       {log.length > 0 && (
         <Card className="p-0">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-(--color-border) text-left text-xs uppercase text-(--color-text-muted)">
-                <th className="px-3 py-2">Time</th>
-                <th className="px-3 py-2">Result</th>
-                <th className="px-3 py-2">Passenger</th>
-                <th className="px-3 py-2">Seat</th>
-                <th className="px-3 py-2">Code</th>
-              </tr>
-            </thead>
-            <tbody>
-              {log.map((l, i) => (
-                <tr key={i} className="border-b border-(--color-border) last:border-0">
-                  <td className="px-3 py-2 text-xs text-(--color-text-muted)">{l.at}</td>
-                  <td className="px-3 py-2">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${RESULT_STYLE[l.result]}`}>
-                      {RESULT_LABEL[l.result]}{l.queued === true ? " (queued)" : ""}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2">{l.passenger ?? "—"}</td>
-                  <td className="px-3 py-2 font-mono">{l.seat ?? "—"}</td>
-                  <td className="max-w-64 truncate px-3 py-2 font-mono text-xs text-(--color-text-muted)" title={l.code}>
-                    {l.code.length > 24 ? `${l.code.slice(0, 24)}…` : l.code}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            columns={logColumns}
+            data={log}
+            emptyTitle="No scans"
+            emptyDescription="Scan results appear here."
+          />
         </Card>
       )}
     </div>

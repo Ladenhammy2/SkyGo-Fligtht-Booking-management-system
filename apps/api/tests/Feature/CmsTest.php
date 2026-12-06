@@ -144,7 +144,7 @@ it('scopes content to company', function () {
 
     $foreign = staffUser('company-admin'); // own company
     $res = $this->actingAs($foreign)->getJson('/api/v1/admin/cms-contents');
-    expect(collect($res->json('data.data'))->pluck('id'))
+    expect(collect($res->json('data'))->pluck('id'))
         ->not->toContain($draft['id']);
 });
 

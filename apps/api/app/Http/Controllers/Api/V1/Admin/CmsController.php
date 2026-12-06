@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CmsContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Validator;
 
 class CmsController extends Controller
@@ -23,7 +24,7 @@ class CmsController extends Controller
             ->orderBy('type')->orderBy('sort_order')->orderByDesc('updated_at')
             ->paginate(min((int) $request->query('per_page', 25), 100));
 
-        return response()->json(['data' => $items]);
+        return JsonResource::collection($items)->response();
     }
 
     public function store(Request $request): JsonResponse

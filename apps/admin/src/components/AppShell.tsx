@@ -59,6 +59,7 @@ const NAV: NavGroup[] = [
     collapsible: true,
     items: [
       { to: "/users", label: "Users & Invites", icon: Users, permission: "users.view" },
+      { to: "/privacy-requests", label: "Privacy Requests", icon: KeyRound, permission: "users.view" },
       { to: "/roles", label: "Roles & Permissions", icon: KeyRound, permission: "roles.view" },
       { to: "/tenancy", label: "Companies & Branches", icon: Building2, permission: "companies.view" },
       { to: "/settings", label: "Settings", icon: Wrench, permission: "settings.view" },
@@ -133,6 +134,7 @@ const NAV: NavGroup[] = [
     collapsible: true,
     items: [
       { to: "/finance/payments", label: "Payments", icon: CircleDollarSign, permission: "payments.view" },
+      { to: "/finance/exceptions", label: "Payment Exceptions", icon: ClipboardCheck, permission: "inventory.view" },
       { to: "/finance/reconciliation", label: "Reconciliation", icon: ClipboardCheck, permission: "reconciliation.manage" },
       { to: "/finance/reports", label: "Reports", icon: ScrollText, permission: "reports.view" },
       { to: "/finance/fraud", label: "Fraud queue", icon: KeyRound, permission: "payments.view" },

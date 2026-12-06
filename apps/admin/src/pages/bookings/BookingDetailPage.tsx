@@ -9,6 +9,7 @@ import {
   useAncillaryVoid,
   useBookingTimeline,
   useCancelBooking,
+  useCaptureOffline,
   useRefundBooking,
   useRenamePassenger,
   useResendBooking,
@@ -32,6 +33,7 @@ export default function BookingDetailPage() {
   const rename = useRenamePassenger(bookingId ?? 0);
   const ancillaryVoid = useAncillaryVoid(bookingId ?? 0);
   const ancillaryRefund = useAncillaryRefund(bookingId ?? 0);
+  const captureOffline = useCaptureOffline();
 
   const [err, setErr] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -39,13 +41,18 @@ export default function BookingDetailPage() {
   const [refundAmount, setRefundAmount] = useState("");
   const [refundMethod, setRefundMethod] = useState("provider");
   const [noteBody, setNoteBody] = useState("");
+  const [offlineNote, setOfflineNote] = useState("");
   const [renamePax, setRenamePax] = useState<number | null>(null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
 
   const canUpdate = hasPermission("bookings.update");
   const canCancel = hasPermission("bookings.cancel");
-  const canRefund = hasPermission("payments.refund");
+  const canRefund =
+    hasPermission("payments.refund") || hasPermission("refunds.process");
+  const canVoid =
+    hasPermission("tickets.void") || hasPermission("payments.refund");
+  const canCapture = hasPermission("payments.capture");
 
   const b = booking.data;
   const onError = (e: unknown) => { setErr(e instanceof ApiError ? e.message : "Action failed."); };
@@ -238,7 +245,7 @@ export default function BookingDetailPage() {
                   Cancel
                 </Button>
               )}
-              {canRefund && confirmed && (
+              {canVoid && confirmed && (
                 <Button
                   type="button" variant="ghost"
                   disabled={voidBooking.isPending}
@@ -311,6 +318,38 @@ export default function BookingDetailPage() {
                 </div>
                 <Button type="submit" disabled={refund.isPending}>Issue refund</Button>
               </form>
+            )}
+            {canCapture && b.payment_status !== "paid" && (
+              <div className="mt-3 space-y-2 border-t border-(--color-border) pt-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-(--color-text-muted)">
+                  Offline payment
+                </p>
+                <div className="flex gap-2">
+                  <Input
+                    value={offlineNote}
+                    onChange={(e) => { setOfflineNote(e.target.value); }}
+                    placeholder="Reference / note (optional)"
+                  />
+                  <Button
+                    type="button"
+                    disabled={captureOffline.isPending}
+                    onClick={() => {
+                      captureOffline.mutate(
+                        { booking_id: b.id, note: offlineNote || undefined },
+                        {
+                          onSuccess: () => {
+                            setOfflineNote("");
+                            setNotice("Offline payment recorded — staged for approval.");
+                          },
+                          onError,
+                        },
+                      );
+                    }}
+                  >
+                    {captureOffline.isPending ? "Recording…" : "Record"}
+                  </Button>
+                </div>
+              </div>
             )}
           </Card>
 

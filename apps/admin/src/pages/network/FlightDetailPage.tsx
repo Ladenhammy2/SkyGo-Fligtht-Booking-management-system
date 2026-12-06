@@ -18,7 +18,7 @@ import {
 } from "@/api/hooks";
 import { InventoryPanel } from "./InventoryPanel";
 import { Button, Card, ErrorText, Field, Input, Select } from "@/components/ui";
-import type { Aircraft, Flight, FlightConflict, FlightSeat, FlightStatus } from "@/api/types";
+import type { Aircraft, Flight, FlightConflict, FlightSeat, FlightStatus, Paginated } from "@/api/types";
 
 const TRANSITIONS: FlightStatus[] = [
   "scheduled", "delayed", "boarding", "departed", "arrived", "cancelled", "diverted",
@@ -124,7 +124,7 @@ function AssignAircraft({ flight }: { flight: Flight }) {
   const { data: aircraftList } = useQuery({
     queryKey: ["/admin/aircraft", "for-flight", flight.aircraft_type_id],
     queryFn: () =>
-      api.get<{ data: Aircraft[] }>(
+      api.get<Paginated<Aircraft>>(
         `/admin/aircraft?aircraft_type_id=${String(flight.aircraft_type_id)}&per_page=100`,
       ),
   });
@@ -169,7 +169,7 @@ export default function FlightDetailPage() {
   });
   const { data: seatsData } = useQuery({
     queryKey: ["/admin/flights", flightId, "seats"],
-    queryFn: () => api.get<{ data: FlightSeat[] }>(`/admin/flights/${String(flightId)}/seats`),
+    queryFn: () => api.get<FlightSeat[]>(`/admin/flights/${String(flightId)}/seats`),
     enabled: flight?.published_at != null,
   });
   const publish = usePublishFlight(flightId);
@@ -182,7 +182,7 @@ export default function FlightDetailPage() {
     return <p className="p-6 text-sm text-red-600">Flight not found.</p>;
   }
 
-  const seats: SeatMapCell[] = (seatsData?.data ?? []).map((s) => ({
+  const seats: SeatMapCell[] = (seatsData ?? []).map((s) => ({
     row_number: s.row_number,
     column_index: s.column_index,
     seat_letter: s.seat_letter,
@@ -195,7 +195,7 @@ export default function FlightDetailPage() {
     block_label: s.block_label,
   }));
   const seatState = (cell: SeatMapCell): "available" | "held" | "occupied" => {
-    const fs = seatsData?.data.find(
+    const fs = seatsData?.find(
       (s) => s.row_number === cell.row_number && s.column_index === cell.column_index,
     );
     if (fs?.status === "held" || fs?.status === "blocked") return "held";
@@ -294,7 +294,7 @@ export default function FlightDetailPage() {
             seats={seats}
             seatState={seatState}
             onSeatClick={(cell) => {
-              const fs = seatsData?.data.find(
+              const fs = seatsData?.find(
                 (s) => s.row_number === cell.row_number && s.column_index === cell.column_index,
               );
               if (fs !== undefined) {

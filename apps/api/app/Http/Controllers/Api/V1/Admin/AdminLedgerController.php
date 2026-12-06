@@ -9,6 +9,7 @@ use App\Models\LedgerAccount;
 use App\Models\LedgerJournal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class AdminLedgerController extends Controller
 {
@@ -29,6 +30,8 @@ class AdminLedgerController extends Controller
             $q->whereDate('booked_at', $d);
         }
 
-        return response()->json($q->paginate((int) $request->query('per_page', 25)));
+        return JsonResource::collection(
+            $q->paginate((int) $request->query('per_page', 25))
+        )->response();
     }
 }

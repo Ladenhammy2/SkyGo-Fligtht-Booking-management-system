@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Domain\Tickets\TicketStatus;
-use App\Support\Tenancy\TracksCompany;
+use App\Support\Tenancy\BelongsToCompany;
 use Database\Factories\TicketFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Ticket extends Model
 {
     /** @use HasFactory<TicketFactory> */
-    use HasFactory, TracksCompany;
+    use BelongsToCompany, HasFactory;
 
     /** @return BelongsTo<Booking, $this> */
     public function booking(): BelongsTo

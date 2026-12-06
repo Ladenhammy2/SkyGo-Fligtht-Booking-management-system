@@ -396,6 +396,39 @@ class DisruptionService
             ->values();
     }
 
+    /**
+     * Expire notified rows that never responded within the window — lets the
+     * parent case auto-close once no resolvable rows remain.
+     */
+    public function expireStale(int $hours): int
+    {
+        $cutoff = now('UTC')->subHours($hours);
+
+        $disruptionIds = DisruptionBooking::query()
+            ->where('status', DisruptionBookingStatus::Notified->value)
+            ->where('notified_at', '<', $cutoff)
+            ->pluck('disruption_id')->unique();
+
+        if ($disruptionIds->isEmpty()) {
+            return 0;
+        }
+
+        $n = DisruptionBooking::query()
+            ->where('status', DisruptionBookingStatus::Notified->value)
+            ->where('notified_at', '<', $cutoff)
+            ->whereIn('disruption_id', $disruptionIds)
+            ->update([
+                'status' => DisruptionBookingStatus::Expired->value,
+                'resolved_at' => now('UTC'),
+                'resolution' => 'no_response',
+            ]);
+
+        Disruption::query()->withoutGlobalScopes()->whereIn('id', $disruptionIds)->get()
+            ->each(fn (Disruption $d) => $this->resolveIfDone($d));
+
+        return $n;
+    }
+
     /** Close the case when every row is resolved. */
     private function resolveIfDone(Disruption $d): void
     {

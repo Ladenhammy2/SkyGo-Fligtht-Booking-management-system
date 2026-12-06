@@ -12,12 +12,12 @@ const cabinOpts = [
 ];
 
 const schema = z.object({
-  code: z.string().min(1, "Code is required").max(2, "1–2 letters").toUpperCase(),
+  code: z.string().min(1, "Code is required").max(4, "1–4 letters").toUpperCase(),
   name: z.string().min(1, "Name is required"),
   cabin: z.enum(["first", "business", "premium_economy", "economy"]),
   sort_order: z.coerce.number().int().min(0),
-  is_active: z.boolean(),
-  refundable: z.boolean(),
+  is_primary: z.boolean(),
+  status: z.enum(["active", "inactive"]),
 });
 
 const columns: ColumnDef<BookingClass>[] = [
@@ -34,14 +34,14 @@ const columns: ColumnDef<BookingClass>[] = [
   },
   { accessorKey: "sort_order", header: "Sort" },
   {
-    accessorKey: "refundable",
-    header: "Refundable",
-    cell: ({ row }) => (row.original.refundable ? "Yes" : "—"),
+    accessorKey: "is_primary",
+    header: "Primary",
+    cell: ({ row }) => (row.original.is_primary ? "Yes" : "—"),
   },
   {
-    accessorKey: "is_active",
+    accessorKey: "status",
     header: "Status",
-    cell: ({ row }) => <StatusBadge status={row.original.is_active ? "active" : "inactive"} />,
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
 ];
 
@@ -49,22 +49,28 @@ const config: CrudConfig<BookingClass> = {
   resource: "/admin/booking-classes",
   columns,
   schema,
-  empty: { code: "", name: "", cabin: "economy", sort_order: 0, is_active: true, refundable: false },
+  empty: { code: "", name: "", cabin: "economy", sort_order: 0, is_primary: false, status: "active" },
   fields: [
     { name: "code", label: "Booking class code", type: "text", required: true, half: true, placeholder: "Y" },
     { name: "sort_order", label: "Sort order", type: "number", half: true },
     { name: "name", label: "Name", type: "text", required: true, placeholder: "Economy Flex" },
     { name: "cabin", label: "Cabin", type: "select", options: cabinOpts, required: true },
-    { name: "is_active", label: "Active", type: "checkbox", half: true },
-    { name: "refundable", label: "Refundable fare", type: "checkbox", half: true },
+    { name: "is_primary", label: "Primary class (gets full cabin allocation)", type: "checkbox", half: true },
+    {
+      name: "status", label: "Status", type: "select", required: true, half: true,
+      options: [
+        { value: "active", label: "Active" },
+        { value: "inactive", label: "Inactive" },
+      ],
+    },
   ],
   toForm: (b) => ({
     code: b.code,
     name: b.name,
     cabin: b.cabin,
     sort_order: b.sort_order,
-    is_active: b.is_active,
-    refundable: b.refundable,
+    is_primary: b.is_primary,
+    status: b.status,
   }),
 };
 

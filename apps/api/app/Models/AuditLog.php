@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Support\Tenancy\BelongsToCompany;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -15,6 +17,16 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class AuditLog extends Model
 {
     use BelongsToCompany;
+    use Prunable;
+
+    /** @return Builder<static> */
+    public function prunable(): Builder
+    {
+        $days = (int) config('operations.retention.audit_logs_days', 730);
+
+        return static::query()->withoutGlobalScopes()
+            ->where('created_at', '<', now('UTC')->subDays($days));
+    }
 
     public const UPDATED_AT = null;
 

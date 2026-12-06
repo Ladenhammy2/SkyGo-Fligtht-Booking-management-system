@@ -185,7 +185,8 @@ test('exactly one ticket per pax under repeated settlement calls', function (): 
     app(TicketService::class)->issueForBooking($b->refresh()); // replay — no-op
 
     expect(Ticket::withoutGlobalScopes()->where('booking_id', $b->id)->count())->toBe(1)
-        ->and(DB::table('ticket_coupons')->count())->toBe(1)
+        ->and(DB::table('ticket_coupons')
+            ->whereIn('booking_segment_id', $b->segments()->pluck('id'))->count())->toBe(1)
         ->and(LedgerJournal::withoutGlobalScopes()->where('payment_id', $p->id)->count())->toBe(1);
 });
 

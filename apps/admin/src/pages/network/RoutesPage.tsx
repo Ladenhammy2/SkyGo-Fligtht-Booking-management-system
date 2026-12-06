@@ -64,6 +64,12 @@ const config: CrudConfig<NetworkRoute> = {
     distance_nm: r.distance_nm ?? "",
     status: r.status,
   }),
+  toPayload: (v) => ({
+    origin_airport_id: (v.origin as { id: number }).id,
+    destination_airport_id: (v.destination as { id: number }).id,
+    distance_nm: v.distance_nm,
+    status: v.status,
+  }),
 };
 
 export default function RoutesPage() {

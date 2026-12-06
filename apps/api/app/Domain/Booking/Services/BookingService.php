@@ -199,7 +199,8 @@ class BookingService
                 $inv = FlightInventory::query()->withoutGlobalScopes()
                     ->where('flight_id', $flight->id)
                     ->where('booking_class_id', $family->booking_class_id)
-                    ->firstOrFail();
+                    ->first();
+                abort_unless($inv !== null, 422, 'This fare class is not available on this flight.');
 
                 $hold = $this->inventory->createHold(
                     $flight,
