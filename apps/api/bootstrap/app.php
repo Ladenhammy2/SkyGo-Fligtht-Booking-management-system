@@ -2,7 +2,10 @@
 
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\AuthenticateViaSanctumOrWeb;
+use App\Http\Middleware\EnsureWritable;
+use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\ResolveCompanyContext;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -27,16 +30,18 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(AssignRequestId::class);
+        $middleware->append(SecurityHeaders::class);
         // Sanctum SPA cookie auth for /api/* (stateful domains via env).
         $middleware->statefulApi();
         // CompanyContext must exist before any scoped query runs.
-        $middleware->api(append: [ResolveCompanyContext::class]);
+        $middleware->api(append: [ResolveCompanyContext::class, EnsureWritable::class]);
         // Fortify's protected routes (2FA, passkeys) accept bearer tokens
         // AND the session the login flow establishes.
         $middleware->alias([
             'fortify.auth' => AuthenticateViaSanctumOrWeb::class,
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,
+            'feature' => RequireFeature::class,
         ]);
         // Bearer-token API clients carry no CSRF cookie; Fortify's own
         // routes sit under the `web` group, so exempt the /api/* surface.

@@ -78,10 +78,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/timetable', PublicTimetableController::class)
         ->name('timetable.public');
     // Public CMS — live content only; service-side versioned cache.
-    Route::get('/cms/{type}', [PublicCmsController::class, 'index'])
-        ->whereIn('type', ['banner', 'offer', 'faq'])->name('cms.public.index');
-    Route::get('/cms/pages/{slug}', [PublicCmsController::class, 'show'])
-        ->name('cms.public.show');
+    Route::middleware('feature:cms')->group(function (): void {
+        Route::get('/cms/{type}', [PublicCmsController::class, 'index'])
+            ->whereIn('type', ['banner', 'offer', 'faq'])->name('cms.public.index');
+        Route::get('/cms/pages/{slug}', [PublicCmsController::class, 'show'])
+            ->name('cms.public.show');
+    });
     // Search — public, rate-limited (AI_CONTEXT §10).
     Route::get('/search', SearchController::class)
         ->middleware('throttle:'.config('skygo.throttle.public'))->name('search');
@@ -137,12 +139,16 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::put('/{pnr}/seats', [ManageBookingController::class, 'seats'])->name('seats');
             Route::post('/{pnr}/ancillaries', [ManageBookingController::class, 'ancillaries'])->name('ancillaries');
             Route::get('/{pnr}/disruption', [ManageBookingController::class, 'disruption'])->name('disruption');
-            Route::post('/{pnr}/disruption/rebook', [ManageBookingController::class, 'disruptionRebook'])->name('disruption.rebook');
-            Route::post('/{pnr}/disruption/refund', [ManageBookingController::class, 'disruptionRefund'])->name('disruption.refund');
-            Route::get('/{pnr}/checkin', [ManageBookingController::class, 'checkin'])->name('checkin');
-            Route::get('/{pnr}/checkin/grid', [ManageBookingController::class, 'checkinGrid'])->name('checkin.grid');
-            Route::post('/{pnr}/checkin', [ManageBookingController::class, 'checkinSubmit'])->name('checkin.submit');
-            Route::get('/{pnr}/checkin/pass', [ManageBookingController::class, 'checkinPass'])->name('checkin.pass');
+            Route::post('/{pnr}/disruption/rebook', [ManageBookingController::class, 'disruptionRebook'])
+                ->middleware('feature:disruption_selfservice')->name('disruption.rebook');
+            Route::post('/{pnr}/disruption/refund', [ManageBookingController::class, 'disruptionRefund'])
+                ->middleware('feature:disruption_selfservice')->name('disruption.refund');
+            Route::middleware('feature:checkin')->group(function (): void {
+                Route::get('/{pnr}/checkin', [ManageBookingController::class, 'checkin'])->name('checkin');
+                Route::get('/{pnr}/checkin/grid', [ManageBookingController::class, 'checkinGrid'])->name('checkin.grid');
+                Route::post('/{pnr}/checkin', [ManageBookingController::class, 'checkinSubmit'])->name('checkin.submit');
+                Route::get('/{pnr}/checkin/pass', [ManageBookingController::class, 'checkinPass'])->name('checkin.pass');
+            });
             Route::post('/{pnr}/ancillaries/{line}/void', [ManageBookingController::class, 'ancillaryVoid'])->name('ancillaries.void');
             Route::post('/{pnr}/ancillaries/{line}/refund', [ManageBookingController::class, 'ancillaryRefund'])->name('ancillaries.refund');
             Route::post('/{pnr}/change/quote', [ManageBookingController::class, 'changeQuote'])->name('change.quote');

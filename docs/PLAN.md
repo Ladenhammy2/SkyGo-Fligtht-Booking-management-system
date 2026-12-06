@@ -495,6 +495,32 @@ reverb required for settle/broadcast).
   rate, p95, disk); runbooks in `docs/runbooks`; full regression + UAT script.
 - **Gate**: zero crit/high open; restore drill timed; alerts tested; sign-off.
 
+DONE 2026-12-15. `SecurityHeaders` (CSP, X-Content-Type-Options, frame-ancestors
+deny, Referrer-Policy, Permissions-Policy, `no-store` on credentialed
+responses) appended to the api group; CORS allow-list via `SKYGO_CORS_ORIGINS`;
+`skygo.throttle.public` env knob (guest buckets are `domain|ip` shared).
+Dep audit — composer clean; zod 3.25.76 → 4.x (GHSA-mrhx-c7xc-m3w5).
+PII — `document_no` `encrypted` cast on `CustomerTraveller` +
+`BookingPassenger` (columns widened to `text`, existing rows re-encrypted
+inside the same migration) + `AuditWriter` redact list. Feature flags —
+`config/features.php` + `Feature::enabled` + `feature:` middleware on
+public CMS, self-service check-in and disruption surfaces;
+`EnsureWritable` read-only kill-switch on writes (auth/2FA/passkey/
+webhook routes exempt). Indexes — `(company_id, created_at)` on
+`bookings`/`payments` and `(company_id, dep_at_utc)` on `flights` after
+EXPLAIN review (all other hot tables already covered). Alerts —
+`AlertService::sweep` gained `queue_lag`, `webhook_lag`, `job_failures`,
+`disk_space` checks behind `config/operations.php` thresholds; live sweep
+raises real alerts. Sentry — `sentry/sentry-laravel` 4.31 + env vars
+(disabled until a real DSN is set). Ops — `ops/k6/{search,booking}.js`,
+`ops/scripts/{backup,restore,deploy}.sh`; restore drill loaded
+`flight_restore_check` — 89 tables / 299 bookings verified in ~6s. Docs —
+`docs/security/{owasp-review,pci-scope}.md` (SAQ-A, hosted card capture),
+`docs/runbooks/{alerts,deploy,rate-limits,backup-restore,payments}.md`,
+`docs/ops/perf-review.md`, `docs/uat.md` sign-off script. `HardeningTest`
+8/8; Pest 327 — 2 known real-process timing flakes green in isolation,
+1 Windows-skip; Playwright 38/38 under the hardened middleware stack.
+
 ## Between phases
 
 Run pack Part D prompts: D1 after every phase; **D2 after Phase 5**;

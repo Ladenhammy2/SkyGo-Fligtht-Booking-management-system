@@ -19,7 +19,16 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    /*
+     * Bearer-token API — no cookies — so origins are an allow-list, not a
+     * credential boundary. Defaults to the configured admin + web origins;
+     * SKYGO_CORS_ORIGINS overrides per environment (comma-separated).
+     */
+    'allowed_origins' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('SKYGO_CORS_ORIGINS',
+            implode(',', [config('skygo.urls.admin'), config('skygo.urls.web')])))
+    ))),
 
     'allowed_origins_patterns' => [],
 

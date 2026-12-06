@@ -31,6 +31,7 @@ class CustomerTraveller extends Model
         return [
             'dob' => 'immutable_date',
             'document_expiry' => 'immutable_date',
+            'document_no' => 'encrypted',
         ];
     }
 }

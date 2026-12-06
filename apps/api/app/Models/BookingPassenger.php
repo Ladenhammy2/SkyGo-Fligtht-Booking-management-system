@@ -23,6 +23,7 @@ class BookingPassenger extends Model
         return [
             'type' => PaxType::class,
             'dob' => 'date',
+            'document_no' => 'encrypted',
         ];
     }
 }

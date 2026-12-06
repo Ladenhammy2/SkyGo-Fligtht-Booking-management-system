@@ -53,7 +53,11 @@ class AlertService
         return $this->payfailSpike($companyId)
             + $this->queueBacklog($companyId)
             + $this->holdExpiryBacklog($companyId)
-            + $this->noAircraft($companyId);
+            + $this->noAircraft($companyId)
+            + $this->queueLag($companyId)
+            + $this->webhookLag($companyId)
+            + $this->jobFailures($companyId)
+            + $this->diskSpace($companyId);
     }
 
     /** Payment failure spike — fail rate in the window over threshold. */
@@ -141,5 +145,77 @@ class AlertService
         }
 
         return $raised;
+    }
+
+    /** Oldest unreserved job waiting longer than the lag threshold. */
+    private function queueLag(int $companyId): int
+    {
+        if (config('queue.default') !== 'database') {
+            return 0;
+        }
+        $lagSeconds = (int) config('operations.alert.queue_lag_seconds', 300);
+        $oldest = DB::table('jobs')
+            ->whereNull('reserved_at')
+            ->where('available_at', '<=', now('UTC')->getTimestamp())
+            ->min('available_at');
+        if ($oldest === null || ($lag = now('UTC')->getTimestamp() - (int) $oldest) < $lagSeconds) {
+            return 0;
+        }
+
+        return $this->raise($companyId, 'queue_lag', 'warn', "queue_lag:{$companyId}", [
+            'lag_seconds' => $lag, 'threshold' => $lagSeconds,
+        ]) !== null ? 1 : 0;
+    }
+
+    /** Provider webhooks received but not processed past the lag window. */
+    private function webhookLag(int $companyId): int
+    {
+        $lagMin = (int) config('operations.alert.webhook_lag_minutes', 5);
+        $stuck = (int) DB::table('payment_events')
+            ->whereNull('processed_at')
+            ->where('received_at', '<', now('UTC')->subMinutes($lagMin))
+            ->count();
+        if ($stuck === 0) {
+            return 0;
+        }
+
+        return $this->raise($companyId, 'webhook_lag', 'warn', "webhook_lag:{$companyId}", [
+            'stuck' => $stuck, 'lag_minutes' => $lagMin,
+        ]) !== null ? 1 : 0;
+    }
+
+    /** failed_jobs landed in the last hour — error-rate proxy. */
+    private function jobFailures(int $companyId): int
+    {
+        if (config('queue.default') !== 'database') {
+            return 0;
+        }
+        $max = (int) config('operations.alert.job_failures_per_hour', 5);
+        $failed = (int) DB::table('failed_jobs')
+            ->where('failed_at', '>=', now('UTC')->subHour())
+            ->count();
+        if ($failed < $max) {
+            return 0;
+        }
+
+        $hour = now('UTC')->format('YmdH');
+
+        return $this->raise($companyId, 'job_failures', 'warn', "jobfails:{$companyId}:{$hour}", [
+            'failed' => $failed, 'window' => '1h', 'threshold' => $max,
+        ]) !== null ? 1 : 0;
+    }
+
+    /** Free bytes on the app disk below threshold — host-scoped check. */
+    private function diskSpace(int $companyId): int
+    {
+        $minFree = (int) config('operations.alert.disk_free_bytes', 2 * 1024 * 1024 * 1024);
+        $free = @disk_free_space(base_path());
+        if ($free === false || $free >= $minFree) {
+            return 0;
+        }
+
+        return $this->raise($companyId, 'disk_space', 'critical', "disk:{$companyId}", [
+            'free_bytes' => (int) $free, 'threshold' => $minFree,
+        ]) !== null ? 1 : 0;
     }
 }

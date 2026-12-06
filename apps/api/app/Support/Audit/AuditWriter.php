@@ -19,6 +19,7 @@ final class AuditWriter
     private const REDACTED = [
         'password', 'remember_token', 'token',
         'two_factor_secret', 'two_factor_recovery_codes',
+        'access_token', 'document_no', 'document_expiry',
     ];
 
     /**

@@ -52,3 +52,6 @@ openapi.json
 NUL
 apps/web/test-results/
 apps/web/playwright-report/
+
+# Local backup artifacts (restore drills)
+backups/

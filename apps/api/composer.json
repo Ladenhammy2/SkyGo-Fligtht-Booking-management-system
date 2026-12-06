@@ -13,6 +13,7 @@
         "laravel/reverb": "^1.14",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
+        "sentry/sentry-laravel": "^4.31",
         "spatie/laravel-permission": "^8.5"
     },
     "require-dev": {
