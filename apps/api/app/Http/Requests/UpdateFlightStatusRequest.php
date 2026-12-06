@@ -18,6 +18,7 @@ class UpdateFlightStatusRequest extends FormRequest
         return [
             'status' => ['required', Rule::in(['delayed', 'boarding', 'departed', 'arrived', 'cancelled'])],
             'reason' => ['nullable', 'string', 'max:255'],
+            'delay_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
         ];
     }
 }

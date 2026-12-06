@@ -38,6 +38,9 @@ import FraudPage from "@/pages/finance/FraudPage";
 import NotificationTemplatesPage from "@/pages/finance/NotificationTemplatesPage";
 import BookingsPage from "@/pages/bookings/BookingsPage";
 import BookingDetailPage from "@/pages/bookings/BookingDetailPage";
+import AlertsPage from "@/pages/ops/AlertsPage";
+import DisruptionsPage from "@/pages/ops/DisruptionsPage";
+import OpsBoardPage from "@/pages/ops/OpsBoardPage";
 import DiscountsPage from "@/pages/pricing/DiscountsPage";
 import FareFamiliesPage from "@/pages/pricing/FareFamiliesPage";
 import FaresPage from "@/pages/pricing/FaresPage";
@@ -243,7 +246,7 @@ export default function App() {
         <Route
           path="network/flights"
           element={
-            <RequirePermission permission="flights.view">
+            <RequirePermission permission="opsboard.view">
               <FlightsPage />
             </RequirePermission>
           }
@@ -259,7 +262,7 @@ export default function App() {
         <Route
           path="network/flights/:id"
           element={
-            <RequirePermission permission="flights.view">
+            <RequirePermission permission="opsboard.view">
               <FlightDetailPage />
             </RequirePermission>
           }
@@ -333,6 +336,30 @@ export default function App() {
           element={
             <RequirePermission permission="bookings.view">
               <BookingDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="ops/board"
+          element={
+            <RequirePermission permission="opsboard.view">
+              <OpsBoardPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="ops/disruptions"
+          element={
+            <RequirePermission permission="opsboard.view">
+              <DisruptionsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="ops/alerts"
+          element={
+            <RequirePermission permission="opsboard.view">
+              <AlertsPage />
             </RequirePermission>
           }
         />

@@ -354,6 +354,34 @@ refundability; `ApplyPricingApproval` now syncs `ancillary_prices` children
 - **Gate**: cancellation→every pax ends rebooked/refunded/pending, no
   inventory leak, idempotent notifications; channel authz tests.
 
+DONE 2026-12-13. `OperationsService::setStatus` — atomic conditional flips
+(`where status=from`) + `flight_status_events` history, est_dep/arr stamps,
+terminal/gate fields; every path (admin `/status`, ops board row action)
+funnels through it. `DisruptionService` — delay ≥ threshold (default 120m)
+or cancel opens a case, sweeps confirmed bookings to `disruption_bookings`
+(`pending`→`notified`→`rebooked`/`refunded`/`expired`), deduped outbox
+notices (`disruption_delay|cancel|rebooked|refunded` templates), same-route
+±3d published options fitting pax on the booking class, involuntary rebook
+(atomic row claim + inventory swap, fare kept), refund paying full paid
+balance via provider/voucher rails, `nonResponders` staff queue; case
+auto-resolves when every row resolves. `AlertService` + `ops:check-alerts`
+(scheduled 15m) — payment-failure spike, queue backlog, mass hold expiry,
+no-aircraft-within-7d; deduped `alerts` rows by fingerprint, ack via
+conditional flip. Broadcasts `FlightStatusChanged`/`DisruptionUpdated`/
+`AlertRaised` on `private-ops.{companyId}` + public `status`; Reverb/Echo
+on admin board (bearer `broadcasting/auth` route, `X-Company-Id`-aware
+`OpsChannel`), pusher-js live refresh on public `/status`. Admin: ops
+board (window toggle, route/flight/status filters, load/pax/tix columns,
+readiness icons, inline status editor + expanded detail row), disruptions
+console (per-row options preview, staff rebook/refund, re-notify), alerts
+feed w/ ack — all under `opsboard.view`/`disruptions.manage`. Manage:
+disruption banner w/ option cards, OTP-gated free rebook + provider/
+voucher refund; timetable emits est fields + shows cancelled rows.
+`OperationsTest` 21/21 (trigger/escalation/idempotent notify, atomic swap
++ no leak, race worker, both refund rails, staff queue, alert dedupe,
+channel authz incl. context isolation, OTP-gated manage flow); e2e
+`disruption.spec.ts` 4/4 (book→cancel→banner→OTP→rebook / voucher).
+
 ## Phase 13 — Check-in & boarding  *(`phase-13-checkin`)*
 
 - Per `docs/reference/08-checkin-dcs-B13.8.png` + B13.8: unified check-in

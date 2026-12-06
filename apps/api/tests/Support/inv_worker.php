@@ -6,7 +6,12 @@ use App\Domain\Inventory\Actions\ExpireHolds;
 use App\Domain\Inventory\Actions\ReserveInventory;
 use App\Domain\Inventory\Actions\ReserveSeat;
 use App\Domain\Inventory\Services\InventoryService;
+use App\Domain\Network\Enums\FlightStatus;
 use App\Domain\Network\Services\FlightPublisher;
+use App\Domain\Operations\Services\DisruptionService;
+use App\Domain\Operations\Services\OperationsService;
+use App\Domain\Payments\Services\PaymentService;
+use App\Domain\Servicing\Services\ServicingService;
 use App\Models\Aircraft;
 use App\Models\AircraftType;
 use App\Models\Airport;
@@ -15,6 +20,7 @@ use App\Models\Booking;
 use App\Models\BookingClass;
 use App\Models\Company;
 use App\Models\Currency;
+use App\Models\DisruptionBooking;
 use App\Models\Fare;
 use App\Models\FareFamily;
 use App\Models\Flight;
@@ -407,9 +413,9 @@ switch ($cmd) {
                 'svcpay@t.dev', null);
             $b = $bs->createHolds($b, 30);
             $b = $bs->choosePayment($b->refresh(), 'card_fake');
-            [$payment] = app(\App\Domain\Payments\Services\PaymentService::class)
+            [$payment] = app(PaymentService::class)
                 ->initiate($b->refresh(), 'fake');
-            app(\App\Domain\Payments\Services\PaymentService::class)->markPaid($payment->refresh());
+            app(PaymentService::class)->markPaid($payment->refresh());
             echo json_encode(['booking_id' => $b->id, 'pnr' => $b->pnr]);
             exit(0);
         } catch (Throwable $e) {
@@ -427,9 +433,9 @@ switch ($cmd) {
     case 'svcchange':
         // svcchange <booking_id> <flight_id> <family_id> — 0 changed, 1 validation, 2 crash
         try {
-            $booking = \App\Models\Booking::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+            $booking = Booking::withoutGlobalScopes()->findOrFail((int) $argv[2]);
             app(CompanyContext::class)->setCompanyId($booking->company_id);
-            app(\App\Domain\Servicing\Services\ServicingService::class)
+            app(ServicingService::class)
                 ->applyChange($booking, 0, (int) $argv[3], (int) $argv[4]);
             echo json_encode(['flight' => (int) $argv[3]]);
             exit(0);
@@ -443,6 +449,103 @@ switch ($cmd) {
             fwrite(STDERR, $e->getMessage()."\n");
             exit(2);
         }
+
+    case 'dbsetup':
+        // disruption race fixture: two same-route published flights + a
+        // paid booking on the first + the flight cancelled → committed
+        // disruption row the test tx can read the ids of
+        try {
+            $company = Company::factory()->create();
+            Currency::firstOrCreate(['code' => 'USD'], [
+                'name' => 'US Dollar', 'symbol' => '$', 'precision' => 2, 'status' => 'active',
+            ]);
+            $airports = Airport::factory()->count(2)->create();
+            $route = Route::factory()->create([
+                'company_id' => $company->id,
+                'origin_airport_id' => $airports[0]->id,
+                'destination_airport_id' => $airports[1]->id,
+            ]);
+            $cls = BookingClass::factory()->create([
+                'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
+            ]);
+            $family = FareFamily::factory()->create([
+                'company_id' => $company->id, 'code' => 'FLEX',
+                'booking_class_id' => $cls->id,
+                'rules' => ['refundable' => true, 'changeable' => true, 'change_fee_minor' => 0],
+            ]);
+            Fare::factory()->create([
+                'company_id' => $company->id, 'route_id' => $route->id,
+                'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+                'pax_type' => 'ADT', 'amount_minor' => 10000,
+            ]);
+            $flights = [];
+            foreach (['2027-05-03', '2027-05-04'] as $d) {
+                $f = Flight::factory()->published()->create([
+                    'company_id' => $company->id, 'route_id' => $route->id,
+                    'flight_date' => $d, 'status' => 'scheduled',
+                ]);
+                FlightInventory::factory()->create([
+                    'flight_id' => $f->id, 'booking_class_id' => $cls->id,
+                    'cabin' => 'economy', 'authorized' => 50, 'sold' => 0, 'held' => 0,
+                ]);
+                $flights[] = $f->id;
+            }
+            // settle a booking on flight[0] — committed
+            app(CompanyContext::class)->setCompanyId($company->id);
+            $bs = app(BookingService::class);
+            $b = $bs->createDraft([$flights[0]], [$family->id],
+                ['ADT' => 1, 'CHD' => 0, 'INF' => 0], 'db@t.dev');
+            $b = $bs->updateTravellers($b, [['type' => 'ADT', 'first_name' => 'Db', 'last_name' => 'Race']],
+                'db@t.dev', null);
+            $b = $bs->createHolds($b, 30);
+            $b = $bs->choosePayment($b->refresh(), 'card_fake');
+            [$payment] = app(PaymentService::class)
+                ->initiate($b->refresh(), 'fake');
+            app(PaymentService::class)->markPaid($payment->refresh());
+
+            // cancel flight[0] → disruption + row
+            $flight = Flight::withoutGlobalScopes()->findOrFail($flights[0]);
+            [, $disruption] = app(OperationsService::class)
+                ->setStatus($flight, FlightStatus::Cancelled, 'race', null, null);
+            $row = DisruptionBooking::withoutGlobalScopes()
+                ->where('disruption_id', $disruption->id)->where('booking_id', $b->id)->firstOrFail();
+            echo json_encode([
+                'disruption_id' => $disruption->id,
+                'row_id' => $row->id,
+                'alt_flight_id' => $flights[1],
+            ]);
+            exit(0);
+        } catch (Throwable $e) {
+            fwrite(STDERR, $e->getMessage()."\n");
+            exit(2);
+        }
+
+    case 'dbrebook':
+        // dbrebook <row_id> <flight_id> — 0 rebooked, 1 already resolved/validation, 2 crash
+        try {
+            $row = DisruptionBooking::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+            $disruption = $row->disruption()->firstOrFail();
+            app(CompanyContext::class)->setCompanyId($disruption->company_id);
+            app(DisruptionService::class)
+                ->rebook($row, (int) $argv[3]);
+            echo json_encode(['rebooked' => $row->id]);
+            exit(0);
+        } catch (ValidationException $e) {
+            echo json_encode(['err' => 'validation']);
+            exit(1);
+        } catch (HttpException $e) {
+            echo json_encode(['err' => 'http']);
+            exit(1);
+        } catch (Throwable $e) {
+            fwrite(STDERR, $e->getMessage()."\n");
+            exit(2);
+        }
+
+    case 'dbstatus':
+        // dbstatus <row_id> — committed row state the test tx can't see
+        $row = DisruptionBooking::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+        echo json_encode(['status' => $row->status->value, 'resolution' => $row->resolution]);
+        exit(0);
 
     default:
         fwrite(STDERR, "unknown command: {$cmd}\n");

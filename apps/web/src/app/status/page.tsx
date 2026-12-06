@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import StatusLiveFeed from "@/components/status-live-feed";
 
 export const metadata: Metadata = {
   title: "Flight status",
@@ -14,6 +15,8 @@ type Row = {
   destination: string;
   dep_local: string;
   arr_local: string;
+  est_dep_local: string | null;
+  est_arr_local: string | null;
   aircraft_type: string;
 };
 
@@ -122,6 +125,12 @@ async function StatusSearch({
               <div className="text-sm text-ink-soft">
                 Dep {r.dep_local} · Arr {r.arr_local} · {r.aircraft_type}
               </div>
+              {r.est_dep_local !== null && (
+                <div className="text-sm font-semibold text-red-600">
+                  Now expected {r.est_dep_local}
+                  {r.est_arr_local !== null && ` → ${r.est_arr_local}`}
+                </div>
+              )}
             </div>
             <span
               className={`rounded-full px-3 py-1.5 text-xs font-bold capitalize ${CHIP[r.status] ?? "bg-navy-100 text-navy-700"}`}
@@ -136,6 +145,7 @@ async function StatusSearch({
           </div>
         )}
       </div>
+      <StatusLiveFeed />
     </>
   );
 }

@@ -8,10 +8,12 @@ declare(strict_types=1);
  */
 
 use App\Domain\Booking\Services\BookingService;
+use App\Domain\Payments\Services\PaymentService;
 use App\Models\Airport;
 use App\Models\Ancillary;
 use App\Models\Booking;
 use App\Models\BookingClass;
+use App\Models\BookingOtp;
 use App\Models\City;
 use App\Models\Company;
 use App\Models\Country;
@@ -21,7 +23,10 @@ use App\Models\FareFamily;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
+use App\Models\Payment;
 use App\Models\Route;
+use Illuminate\Http\Response;
+use Illuminate\Testing\TestResponse;
 
 /**
  * Real-OS-process contention workers — one PHP process per worker so
@@ -98,6 +103,7 @@ function bkFixture(array $rules = ['seat_selection' => 'free'], int $authorized 
     $flight = Flight::factory()->published()->create([
         'company_id' => $company->id, 'route_id' => $route->id,
         'flight_number' => 'SK900', 'flight_date' => '2027-06-15',
+        'dep_at_utc' => '2027-06-15 08:00:00', 'arr_at_utc' => '2027-06-15 10:30:00',
         'status' => 'scheduled',
     ]);
     $cls = BookingClass::factory()->create([
@@ -172,14 +178,14 @@ function heldBooking(array $ctx): Booking
     return app(BookingService::class)->choosePayment($b->refresh(), 'card_fake');
 }
 
-function initiate(Booking $b, string $provider = 'fake', ?string $idem = null): \App\Models\Payment
+function initiate(Booking $b, string $provider = 'fake', ?string $idem = null): Payment
 {
-    [$payment] = app(\App\Domain\Payments\Services\PaymentService::class)->initiate($b, $provider, $idem);
+    [$payment] = app(PaymentService::class)->initiate($b, $provider, $idem);
 
     return $payment->refresh();
 }
 
-function fakeWebhook(\App\Models\Payment $payment, string $type = 'payment.succeeded', ?string $eventId = null, ?string $secret = null): \Illuminate\Http\Response|\Illuminate\Testing\TestResponse
+function fakeWebhook(Payment $payment, string $type = 'payment.succeeded', ?string $eventId = null, ?string $secret = null): Response|TestResponse
 {
     // Mirror the real flow: the provider-side outcome exists BEFORE its
     // webhook lands (the simulator sets meta.sim_outcome first). Tests may
@@ -211,4 +217,67 @@ function svcPaidBooking(array $ctx): Booking
     fakeWebhook($payment);
 
     return $b->refresh();
+}
+
+/** second published flight on the fixture route, same class inventoried */
+function svcAltFlight(array $ctx): Flight
+{
+    $f = Flight::factory()->published()->create([
+        'company_id' => $ctx['company']->id, 'route_id' => $ctx['route']->id,
+        'flight_number' => 'SK901', 'flight_date' => '2027-06-16',
+        'dep_at_utc' => '2027-06-16 08:00:00', 'arr_at_utc' => '2027-06-16 10:30:00',
+        'status' => 'scheduled',
+    ]);
+    FlightInventory::factory()->create([
+        'flight_id' => $f->id, 'booking_class_id' => $ctx['cls']->id,
+        'cabin' => 'economy', 'authorized' => 10, 'sold' => 0, 'held' => 0,
+    ]);
+
+    return $f;
+}
+
+function svcSold(array $ctx, int $flightId): int
+{
+    return (int) FlightInventory::query()->withoutGlobalScopes()
+        ->where('flight_id', $flightId)->where('booking_class_id', $ctx['cls']->id)
+        ->value('sold');
+}
+
+function svcLookupToken(Booking $b): string
+{
+    $r = test()->postJson('/api/v1/manage/lookup', [
+        'pnr' => $b->pnr, 'surname' => 'Ten',
+    ]);
+    $r->assertOk();
+
+    return (string) $r->json('data.access_token');
+}
+
+/**
+ * Mint a verified manage_token for a booking — sends the OTP, recovers
+ * the code by hashing against the stored hash, then verifies via the
+ * real /manage/verify endpoint.
+ */
+function otpManageToken(Booking $b): string
+{
+    test()->postJson('/api/v1/manage/otp', [
+        'pnr' => $b->pnr, 'surname' => $b->passengers->first()->last_name,
+    ])->assertOk();
+
+    $otp = BookingOtp::query()->where('booking_id', $b->id)->latest('id')->firstOrFail();
+    $code = null;
+    for ($i = 0; $i <= 999999; $i++) {
+        $c = str_pad((string) $i, 6, '0', STR_PAD_LEFT);
+        if (hash_equals($otp->code_hash, hash('sha256', $c))) {
+            $code = $c;
+            break;
+        }
+    }
+
+    $r = test()->postJson('/api/v1/manage/verify', [
+        'pnr' => $b->pnr, 'surname' => $b->passengers->first()->last_name, 'code' => $code,
+    ]);
+    $r->assertOk()->assertJsonStructure(['manage_token']);
+
+    return (string) $r->json('manage_token');
 }

@@ -10,7 +10,7 @@ import {
   type SortingState,
   type Updater,
 } from "@tanstack/react-table";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { EmptyState } from "./EmptyState";
 
 export interface DataTableProps<TData> {
@@ -19,6 +19,9 @@ export interface DataTableProps<TData> {
   /** Shown when `data` is empty. */
   emptyTitle?: string | undefined;
   emptyDescription?: string | undefined;
+  /** Optional full-width row rendered beneath a data row (row editors,
+   * inline detail). Return null to render nothing for that row. */
+  expandedRow?: ((row: TData) => React.ReactNode) | undefined;
   /** Server-side mode: when set, the table defers sorting/pagination to the
    * API and renders the callbacks' state instead of deriving it locally. */
   serverSide?: {
@@ -44,6 +47,7 @@ export function DataTable<TData>({
   emptyDescription,
   serverSide,
   loading = false,
+  expandedRow,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 20 });
@@ -102,15 +106,30 @@ export function DataTable<TData>({
           ))}
         </thead>
         <tbody className="divide-y divide-(--color-border)">
-          {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} className="hover:bg-(--color-app-bg)">
-              {row.getVisibleCells().map((cell) => (
-                <td key={cell.id} className="px-3 py-2 text-(--color-text)">
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {table.getRowModel().rows.map((row) => {
+            const expanded = expandedRow?.(row.original);
+            return (
+              <Fragment key={row.id}>
+                <tr className="hover:bg-(--color-app-bg)">
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id} className="px-3 py-2 text-(--color-text)">
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  ))}
+                </tr>
+                {expanded != null && (
+                  <tr>
+                    <td
+                      colSpan={row.getVisibleCells().length}
+                      className="bg-(--color-app-bg) px-3 py-2"
+                    >
+                      {expanded}
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
 

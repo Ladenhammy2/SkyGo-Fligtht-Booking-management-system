@@ -7,6 +7,7 @@ use App\Domain\Network\Services\ConflictDetector;
 use App\Domain\Network\Services\FlightPublisher;
 use App\Domain\Network\Services\FlightTimeCalculator;
 use App\Domain\Network\Services\ScheduleService;
+use App\Domain\Operations\Services\OperationsService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreFlightRequest;
 use App\Http\Requests\UpdateFlightRequest;
@@ -14,13 +15,11 @@ use App\Http\Requests\UpdateFlightStatusRequest;
 use App\Http\Resources\FlightResource;
 use App\Http\Resources\FlightSeatResource;
 use App\Models\Flight;
-use App\Models\FlightStatusEvent;
 use App\Models\Route;
 use App\Models\Schedule;
 use App\Support\Tenancy\CompanyContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 class FlightController extends Controller
 {
@@ -121,43 +120,25 @@ class FlightController extends Controller
     }
 
     /**
-     * Status transition with history — audited via flight_status_events.
+     * Status transition with history — audited via flight_status_events;
+     * cancellations and over-threshold delays open a disruption case.
      */
     public function updateStatus(UpdateFlightStatusRequest $request, Flight $flight): JsonResponse
     {
         $to = FlightStatus::from($request->validated('status'));
-        $from = $flight->status;
-
-        if (! in_array($to, $from->transitions(), true)) {
-            throw ValidationException::withMessages([
-                'status' => ["Cannot transition {$from->value} → {$to->value}."],
-            ]);
-        }
-
-        // Atomic transition — a concurrent status change loses its claim
-        // instead of silently overwriting (plus a phantom history row).
-        $flipped = $flight->newQuery()
-            ->whereKey($flight->getKey())
-            ->where('status', $from->value)
-            ->update(['status' => $to->value]);
-
-        if ($flipped === 0) {
-            throw ValidationException::withMessages([
-                'status' => ['Flight status changed concurrently — refresh and retry.'],
-            ]);
-        }
-        $flight->refresh();
-        FlightStatusEvent::query()->create([
-            'flight_id' => $flight->id,
-            'from_status' => $from->value,
-            'to_status' => $to->value,
-            'reason' => $request->validated('reason'),
-            'user_id' => $request->user()?->id,
-        ]);
+        $delay = $request->validated('delay_minutes') !== null
+            ? (int) $request->validated('delay_minutes') : null;
+        [$flight, $disruption] = app(OperationsService::class)->setStatus(
+            $flight, $to, $request->validated('reason'), $delay, $request->user(),
+        );
 
         $flight->load(['statusEvents.user', 'route.origin', 'route.destination', 'aircraftType', 'aircraft']);
+        $payload = (new FlightResource($flight))->response()->getData(true);
+        if ($disruption !== null) {
+            $payload['meta']['disruption'] = ['id' => $disruption->id, 'kind' => $disruption->kind->value];
+        }
 
-        return (new FlightResource($flight))->response();
+        return response()->json($payload);
     }
 
     /**

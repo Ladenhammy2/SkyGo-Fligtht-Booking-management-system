@@ -1,5 +1,6 @@
 <?php
 
+use App\Broadcasting\OpsChannel;
 use App\Models\Flight;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -20,3 +21,10 @@ Broadcast::channel('flight.{flightId}', function ($user, $flightId) {
 
     return (int) $user->company_id === (int) $flight->company_id;
 });
+
+// Ops board feed (status changes, disruptions, alerts) — staff of that
+// company (own company or the selected tenant context), or super-admin.
+Broadcast::channel('ops.{companyId}', OpsChannel::class);
+
+// Public flight-status feed — no authz (status is public data); the
+// channel is declared public so no callback is required.

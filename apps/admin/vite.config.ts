@@ -20,6 +20,12 @@ export default defineConfig({
         target: "http://localhost:8000",
         changeOrigin: false,
       },
+      // Reverb websockets through the same origin in dev (Echo wsPath).
+      "/reverb": {
+        target: "http://localhost:8080",
+        ws: true,
+        rewrite: (p) => p.replace(/^\/reverb/, ""),
+      },
     },
   },
 });

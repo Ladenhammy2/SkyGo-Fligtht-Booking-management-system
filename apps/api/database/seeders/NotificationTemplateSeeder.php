@@ -37,6 +37,18 @@ class NotificationTemplateSeeder extends Seeder
             ['refund_processed', 'email',
                 'Refund processed for {{pnr}}',
                 "Your refund {{ref}} of {{amount}} for booking {{pnr}} has been processed.\n\n— SkyGo Airways"],
+            ['disruption_delay', 'email',
+                'Flight {{flight}} delayed — booking {{pnr}}',
+                "Hello,\n\nYour flight {{flight}} on {{date}} is delayed{{delay}}. {{reason}}\n\nManage your booking online with your PNR to see your options.\n\n— SkyGo Airways"],
+            ['disruption_cancel', 'email',
+                'Flight {{flight}} cancelled — booking {{pnr}}',
+                "Hello,\n\nYour flight {{flight}} on {{date}} has been cancelled. {{reason}}\n\nPlease manage your booking online with your PNR to choose a new flight or request a refund.\n\n— SkyGo Airways"],
+            ['disruption_rebooked', 'email',
+                'You are rebooked — {{pnr}}',
+                "Hello,\n\nYour booking {{pnr}} has been moved to flight {{flight}} on {{date}} at no extra cost.\nYour new itinerary is attached to your booking.\n\n— SkyGo Airways"],
+            ['disruption_refunded', 'email',
+                'Disruption refund issued — {{pnr}}',
+                "Hello,\n\nYour booking {{pnr}} on cancelled flight {{flight}} was refunded in full ({{amount}}).\n\n— SkyGo Airways"],
         ];
 
         foreach ($rows as [$key, $channel, $subject, $body]) {

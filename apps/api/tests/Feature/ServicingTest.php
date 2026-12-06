@@ -4,20 +4,21 @@ declare(strict_types=1);
 
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\Enums\PaymentStatus;
+use App\Domain\Identity\Services\ApprovalService;
 use App\Domain\Payments\Enums\PaymentRecordStatus;
+use App\Domain\Payments\Services\PaymentService;
 use App\Domain\Servicing\Enums\RefundStatus;
-use App\Domain\Servicing\Services\ManageAccessService;
 use App\Domain\Servicing\Services\RefundService;
 use App\Domain\Servicing\Services\ServicingService;
 use App\Models\ApprovalRequest;
 use App\Models\Booking;
 use App\Models\BookingOtp;
+use App\Models\Fare;
+use App\Models\FareFamily;
 use App\Models\Flight;
-use App\Models\FlightInventory;
 use App\Models\FlightSeat;
 use App\Models\LedgerJournal;
 use App\Models\Payment;
-use App\Models\RefundRequest;
 use App\Models\Ticket;
 use App\Models\TicketCoupon;
 use App\Models\User;
@@ -29,44 +30,13 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\putJson;
 
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
 beforeEach(function (): void {
     seedIdentity();
     test()->seed(NotificationTemplateSeeder::class);
     config()->set('queue.default', 'sync');
 });
-
-/** second published flight on the fixture route, same class inventoried */
-function svcAltFlight(array $ctx): Flight
-{
-    $f = Flight::factory()->published()->create([
-        'company_id' => $ctx['company']->id, 'route_id' => $ctx['route']->id,
-        'flight_number' => 'SK901', 'flight_date' => '2027-06-16',
-        'status' => 'scheduled',
-    ]);
-    FlightInventory::factory()->create([
-        'flight_id' => $f->id, 'booking_class_id' => $ctx['cls']->id,
-        'cabin' => 'economy', 'authorized' => 10, 'sold' => 0, 'held' => 0,
-    ]);
-
-    return $f;
-}
-
-function svcSold(array $ctx, int $flightId): int
-{
-    return (int) FlightInventory::query()->withoutGlobalScopes()
-        ->where('flight_id', $flightId)->where('booking_class_id', $ctx['cls']->id)
-        ->value('sold');
-}
-
-function svcLookupToken(Booking $b): string
-{
-    $r = postJson('/api/v1/manage/lookup', [
-        'pnr' => $b->pnr, 'surname' => 'Ten',
-    ]);
-    $r->assertOk();
-
-    return (string) $r->json('data.access_token');
-}
 
 // ---------------------------------------------------------------------------
 // pnr + surname access — uniform errors, enumeration resistance
@@ -117,7 +87,10 @@ test('otp send is indistinguishable for real and phantom bookings; verify issues
     $code = null;
     for ($i = 0; $i <= 999999; $i++) {
         $c = str_pad((string) $i, 6, '0', STR_PAD_LEFT);
-        if (hash_equals($otp->code_hash, hash('sha256', $c))) { $code = $c; break; }
+        if (hash_equals($otp->code_hash, hash('sha256', $c))) {
+            $code = $c;
+            break;
+        }
     }
     expect($code)->not->toBeNull();
 
@@ -222,12 +195,12 @@ test('change down-fare opens a refund for the difference', function (): void {
     $ctx = bkFixture(['seat_selection' => 'free', 'refundable' => true, 'changeable' => true, 'change_fee_minor' => 0]);
     $alt = svcAltFlight($ctx);
     // cheaper fare on the same family — the fixture prices per family; use a lower family
-    $cheap = \App\Models\FareFamily::factory()->create([
+    $cheap = FareFamily::factory()->create([
         'company_id' => $ctx['company']->id, 'code' => 'SAVER',
         'booking_class_id' => $ctx['cls']->id,
         'rules' => ['refundable' => false, 'changeable' => true, 'change_fee_minor' => 0],
     ]);
-    \App\Models\Fare::factory()->create([
+    Fare::factory()->create([
         'company_id' => $ctx['company']->id, 'route_id' => $ctx['route']->id,
         'fare_family_id' => $cheap->id, 'booking_class_id' => $ctx['cls']->id,
         'pax_type' => 'ADT', 'amount_minor' => 6000,
@@ -247,7 +220,7 @@ test('non-changeable and cross-route changes are rejected', function (): void {
     $b = svcPaidBooking($ctx);
 
     app(ServicingService::class)->quoteChange($b, 0, $alt->id, $ctx['family']->id);
-})->throws(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+})->throws(HttpException::class);
 
 test('racing changes — exactly one wins, inventory stays balanced', function (): void {
     $r = bkWorker(['svcsetup']);
@@ -334,7 +307,7 @@ test('partial refunds accumulate against the cap; over-cap loses atomically', fu
     $ctx = bkFixture(['seat_selection' => 'free', 'refundable' => true]);
     $b = svcPaidBooking($ctx);
     $payment = Payment::query()->where('booking_id', $b->id)->firstOrFail();
-    $svc = app(\App\Domain\Payments\Services\PaymentService::class);
+    $svc = app(PaymentService::class);
 
     $svc->refund($payment->refresh(), null, 'part1', 4000);
     expect($payment->refresh()->status)->toBe(PaymentRecordStatus::PartiallyRefunded)
@@ -345,7 +318,7 @@ test('partial refunds accumulate against the cap; over-cap loses atomically', fu
 
     // over the cap → rejected, nothing moves
     expect(fn () => $svc->refund($payment->refresh(), null, 'over', 3000))
-        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        ->toThrow(HttpException::class);
     expect($payment->refresh()->refunded_minor)->toBe(8000);
 });
 
@@ -362,7 +335,7 @@ test('staff refund over threshold stages maker-checker, executes on approval', f
 
     // checker approves → ApplyRefundApproval listener executes
     $checker = User::factory()->create(['company_id' => $ctx['company']->id]);
-    app(\App\Domain\Identity\Services\ApprovalService::class)
+    app(ApprovalService::class)
         ->approve(ApprovalRequest::query()->findOrFail($r->approval_request_id), $checker);
 
     expect($r->refresh()->status)->toBe(RefundStatus::Processed)

@@ -790,3 +790,154 @@ export function useRenamePassenger(id: number) {
     onSuccess: () => { invalidateBooking(qc, id); },
   });
 }
+
+// --- Phase 12: operations board, disruptions, alerts -------------------------
+
+import type {
+  DisruptionDetail,
+  DisruptionSummary,
+  OpsAlert,
+  OpsBoard,
+  RebookOption,
+} from "./types";
+import { useEffect } from "react";
+import { getEcho } from "./echo";
+
+export function useOpsBoard(params: Record<string, string | undefined>) {
+  const clean = Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== ""),
+  ) as Record<string, string>;
+  return useQuery({
+    queryKey: ["/admin/ops/board", clean],
+    queryFn: () => api.get<OpsBoard>("/admin/ops/board", clean),
+    refetchInterval: 60_000,
+  });
+}
+
+export function useDisruptions(params: Record<string, string | undefined>) {
+  const clean = Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== ""),
+  ) as Record<string, string>;
+  return useQuery({
+    queryKey: ["/admin/disruptions", clean],
+    queryFn: () =>
+      api.get<Paginated<DisruptionSummary>>("/admin/disruptions", clean),
+  });
+}
+
+export function useDisruption(id: number | null) {
+  return useQuery({
+    queryKey: ["/admin/disruptions", id],
+    queryFn: () =>
+      api.get<{ data: DisruptionDetail }>(
+        `/admin/disruptions/${String(id)}`,
+      ).then((r) => r.data),
+    enabled: id !== null,
+  });
+}
+
+export function useDisruptionOptions(disruptionId: number | null, rowId: number | null) {
+  return useQuery({
+    queryKey: ["/admin/disruptions", disruptionId, "options", rowId],
+    queryFn: () =>
+      api.get<RebookOption[]>(
+        `/admin/disruptions/${String(disruptionId)}/bookings/${String(rowId)}/options`,
+      ),
+    enabled: disruptionId !== null && rowId !== null,
+  });
+}
+
+function invalidateOps(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: ["/admin/ops/board"] });
+  void qc.invalidateQueries({ queryKey: ["/admin/disruptions"] });
+  void qc.invalidateQueries({ queryKey: ["/admin/alerts"] });
+}
+
+export function useSetOpsStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { flight: number; status: string; reason?: string; delay_minutes?: number }) =>
+      api.post<unknown>(`/admin/flights/${String(v.flight)}/ops-status`, {
+        status: v.status, reason: v.reason, delay_minutes: v.delay_minutes,
+      }),
+    onSuccess: () => { invalidateOps(qc); },
+  });
+}
+
+export function useNotifyDisruption() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      api.post<{ notified: number }>(`/admin/disruptions/${String(id)}/notify`, {}),
+    onSuccess: () => { invalidateOps(qc); },
+  });
+}
+
+export function useDisruptionRebook(disruptionId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { row: number; flight_id: number }) =>
+      api.post<unknown>(
+        `/admin/disruptions/${String(disruptionId)}/bookings/${String(v.row)}/rebook`,
+        { flight_id: v.flight_id },
+      ),
+    onSuccess: () => { invalidateOps(qc); },
+  });
+}
+
+export function useDisruptionRefund(disruptionId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { row: number; method: "provider" | "voucher" }) =>
+      api.post<unknown>(
+        `/admin/disruptions/${String(disruptionId)}/bookings/${String(v.row)}/refund`,
+        { method: v.method },
+      ),
+    onSuccess: () => { invalidateOps(qc); },
+  });
+}
+
+export function useOpsAlerts(params: Record<string, string | undefined>) {
+  const clean = Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== ""),
+  ) as Record<string, string>;
+  return useQuery({
+    queryKey: ["/admin/alerts", clean],
+    queryFn: () => api.get<Paginated<OpsAlert>>("/admin/alerts", clean),
+  });
+}
+
+export function useAckAlert() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      api.post<{ status: string }>(`/admin/alerts/${String(id)}/ack`, {}),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["/admin/alerts"] }); },
+  });
+}
+
+/**
+ * Live feed — subscribes `private-ops.{companyId}` for the selected tenant
+ * and revalidates every ops query on each broadcast. Falls back silently to
+ * the 60s board poll when Reverb is unreachable.
+ */
+export function useOpsChannel() {
+  const qc = useQueryClient();
+  const companyId = getTenantSelection().company_id;
+
+  useEffect(() => {
+    if (companyId === null) return;
+    const conn = getEcho();
+    if (conn === null) return;
+    const channel = conn.private(`ops.${String(companyId)}`);
+    const bump = () => { invalidateOps(qc); };
+    channel
+      .listen("FlightStatusChanged", bump)
+      .listen("DisruptionUpdated", bump)
+      .listen("AlertRaised", bump);
+
+    return () => {
+      conn.leaveChannel(`private-ops.${String(companyId)}`);
+    };
+  }, [qc, companyId]);
+}

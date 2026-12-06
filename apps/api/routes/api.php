@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\Admin\FareFamilyController;
 use App\Http\Controllers\Api\V1\Admin\FlightController;
 use App\Http\Controllers\Api\V1\Admin\InventoryController;
 use App\Http\Controllers\Api\V1\Admin\MediaController;
+use App\Http\Controllers\Api\V1\Admin\OpsController;
 use App\Http\Controllers\Api\V1\Admin\PromoCodeController;
 use App\Http\Controllers\Api\V1\Admin\RouteController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController;
@@ -48,6 +49,7 @@ use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StaffInviteController;
 use App\Http\Controllers\Api\V1\UserAdminController;
 use App\Http\Controllers\Api\V1\WebhookController;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
@@ -121,6 +123,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::put('/{pnr}/assistance', [ManageBookingController::class, 'assistance'])->name('assistance');
             Route::put('/{pnr}/seats', [ManageBookingController::class, 'seats'])->name('seats');
             Route::post('/{pnr}/ancillaries', [ManageBookingController::class, 'ancillaries'])->name('ancillaries');
+            Route::get('/{pnr}/disruption', [ManageBookingController::class, 'disruption'])->name('disruption');
+            Route::post('/{pnr}/disruption/rebook', [ManageBookingController::class, 'disruptionRebook'])->name('disruption.rebook');
+            Route::post('/{pnr}/disruption/refund', [ManageBookingController::class, 'disruptionRefund'])->name('disruption.refund');
             Route::post('/{pnr}/ancillaries/{line}/void', [ManageBookingController::class, 'ancillaryVoid'])->name('ancillaries.void');
             Route::post('/{pnr}/ancillaries/{line}/refund', [ManageBookingController::class, 'ancillaryRefund'])->name('ancillaries.refund');
             Route::post('/{pnr}/change/quote', [ManageBookingController::class, 'changeQuote'])->name('change.quote');
@@ -142,6 +147,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     });
 
     Route::middleware('auth:sanctum')->group(function (): void {
+        // Private-channel auth for Echo clients (ops board, seat feeds) —
+        // bearer tokens land here since the web-group auth route is session-only.
+        Broadcast::routes();
+
         // Self
         Route::get('/me', [MeController::class, 'show'])->name('me');
         Route::get('/me/sessions', [MeController::class, 'sessions'])->name('me.sessions');
@@ -337,6 +346,28 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:flights.view')->name('admin.flights.conflicts');
         Route::get('/admin/flights/{flight}/seats', [FlightController::class, 'seats'])
             ->middleware('permission:flights.view')->name('admin.flights.seats');
+
+        // Operations — live board, disruption console, alerts
+        Route::get('/admin/ops/board', [OpsController::class, 'board'])
+            ->middleware('permission:opsboard.view')->name('admin.ops.board');
+        Route::post('/admin/flights/{flight}/ops-status', [OpsController::class, 'setStatus'])
+            ->middleware('permission:flights.manage')->name('admin.flights.ops-status');
+        Route::get('/admin/disruptions', [OpsController::class, 'disruptions'])
+            ->middleware('permission:opsboard.view')->name('admin.disruptions.index');
+        Route::get('/admin/disruptions/{disruption}', [OpsController::class, 'disruption'])
+            ->middleware('permission:opsboard.view')->name('admin.disruptions.show');
+        Route::post('/admin/disruptions/{disruption}/notify', [OpsController::class, 'notify'])
+            ->middleware('permission:disruptions.manage')->name('admin.disruptions.notify');
+        Route::get('/admin/disruptions/{disruption}/bookings/{row}/options', [OpsController::class, 'options'])
+            ->middleware('permission:opsboard.view')->name('admin.disruptions.options');
+        Route::post('/admin/disruptions/{disruption}/bookings/{row}/rebook', [OpsController::class, 'rebook'])
+            ->middleware('permission:disruptions.manage')->name('admin.disruptions.rebook');
+        Route::post('/admin/disruptions/{disruption}/bookings/{row}/refund', [OpsController::class, 'refund'])
+            ->middleware('permission:payments.refund')->name('admin.disruptions.refund');
+        Route::get('/admin/alerts', [OpsController::class, 'alerts'])
+            ->middleware('permission:opsboard.view')->name('admin.alerts.index');
+        Route::post('/admin/alerts/{alert}/ack', [OpsController::class, 'ack'])
+            ->middleware('permission:disruptions.manage')->name('admin.alerts.ack');
 
         // Inventory & holds
         Route::apiResource('admin/booking-classes', BookingClassController::class)

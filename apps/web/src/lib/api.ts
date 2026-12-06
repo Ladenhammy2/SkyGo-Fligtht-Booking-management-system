@@ -617,3 +617,60 @@ export async function manageAncillaryRefund(
     mg(pnr, token, `/ancillaries/${line}/refund`, manageToken), "POST", {});
   return { booking: r.data, refund: r.refund };
 }
+
+// --- Phase 12: disruption self-service ----------------------------------------
+
+export interface DisruptionOffer {
+  row_id: number;
+  kind: "delay" | "cancel";
+  reason: string | null;
+  delay_minutes: number | null;
+  flight: {
+    id: number;
+    flight_number: string;
+    dep_at_utc: string | null;
+    est_dep_at_utc: string | null;
+    origin: string | null;
+    destination: string | null;
+  };
+  resolvable: boolean;
+  options: {
+    flight_id: number;
+    flight_number: string;
+    dep_at_utc: string;
+    arr_at_utc: string;
+    origin: string | null;
+    destination: string | null;
+    available: number;
+    fits: boolean;
+  }[];
+  refundable_minor: number;
+}
+
+export async function manageDisruption(
+  pnr: string, token: string,
+): Promise<DisruptionOffer | null> {
+  const r = await get<{ data: DisruptionOffer | null }>(mg(pnr, token, "/disruption"));
+  return r.data;
+}
+
+export interface DisruptionResolveResult {
+  booking: Booking;
+  refund: { reference: string; amount_minor: number; status: string } | null;
+}
+
+export async function manageDisruptionRebook(
+  pnr: string, token: string, manageToken: string, flightId: number,
+): Promise<DisruptionResolveResult> {
+  const r = await sendRaw<{ data: Booking }>(
+    mg(pnr, token, "/disruption/rebook", manageToken), "POST", { flight_id: flightId });
+  return { booking: r.data, refund: null };
+}
+
+export async function manageDisruptionRefund(
+  pnr: string, token: string, manageToken: string, method: "provider" | "voucher",
+): Promise<DisruptionResolveResult> {
+  const r = await sendRaw<{ data: Booking; refund: DisruptionResolveResult["refund"] }>(
+    mg(pnr, token, "/disruption/refund", manageToken), "POST", { method });
+  return { booking: r.data, refund: r.refund };
+}

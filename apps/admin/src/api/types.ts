@@ -772,3 +772,114 @@ export interface BookingTimeline {
     amount_minor: number; fee_minor: number; voucher: string | null; processed_at: string | null;
   }[];
 }
+
+/* ---------- Phase 12: operations & disruptions ---------- */
+
+export type DisruptionKind = "delay" | "cancel";
+
+export type DisruptionBookingStatus =
+  | "pending"
+  | "notified"
+  | "rebooked"
+  | "refunded"
+  | "voucher"
+  | "pending_staff";
+
+export interface OpsBoardRow {
+  id: number;
+  flight_number: string;
+  route_id: number;
+  origin: string | null;
+  destination: string | null;
+  flight_date: string;
+  dep_at_utc: string;
+  arr_at_utc: string;
+  est_dep_at_utc: string | null;
+  est_arr_at_utc: string | null;
+  status: FlightStatus;
+  aircraft: string | null;
+  aircraft_type: string | null;
+  dep_terminal: string | null;
+  dep_gate: string | null;
+  sold: number;
+  pax: number;
+  capacity: number;
+  load_factor: number | null;
+  readiness: {
+    aircraft: boolean;
+    checkin_open: boolean;
+    boarding: boolean;
+    ticketed: boolean;
+  };
+  disruption: { id: number; kind: DisruptionKind; unresolved: number } | null;
+}
+
+export interface OpsBoard {
+  data: OpsBoardRow[];
+  meta: { window: { from: string; to: string }; company_id: number };
+}
+
+export interface DisruptionSummary {
+  id: number;
+  flight_id: number;
+  flight_number: string | null;
+  route: string | null;
+  flight_date: string | null;
+  flight_status: FlightStatus;
+  kind: DisruptionKind;
+  reason: string | null;
+  delay_minutes: number | null;
+  status: string;
+  total_bookings: number;
+  unresolved: number;
+  created_by: string | null;
+  created_at: string | null;
+}
+
+export interface DisruptionBookingRow {
+  id: number;
+  booking_id: number;
+  pnr: string | null;
+  contact: string | null;
+  phone: string | null;
+  booking_status: string | null;
+  pax: Record<string, number> | null;
+  total_minor: number | null;
+  currency_code: string | null;
+  status: DisruptionBookingStatus;
+  notified_at: string | null;
+  resolved_at: string | null;
+  resolution: Record<string, unknown> | null;
+}
+
+export interface DisruptionDetail {
+  id: number;
+  kind: DisruptionKind;
+  reason: string | null;
+  delay_minutes: number | null;
+  status: string;
+  flight: Flight | null;
+  bookings: DisruptionBookingRow[];
+}
+
+export interface RebookOption {
+  flight_id: number;
+  flight_number: string;
+  dep_at_utc: string;
+  arr_at_utc: string;
+  origin: string | null;
+  destination: string | null;
+  available: number;
+  fits: boolean;
+}
+
+export interface OpsAlert {
+  id: number;
+  kind: string;
+  severity: string;
+  detail: Record<string, unknown> | null;
+  status: string;
+  acked_by: string | null;
+  acked_at: string | null;
+  created_at: string | null;
+}

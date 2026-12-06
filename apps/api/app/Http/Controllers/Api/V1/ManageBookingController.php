@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Ancillaries\Services\AncillaryService;
+use App\Domain\Operations\Enums\DisruptionBookingStatus;
+use App\Domain\Operations\Services\DisruptionService;
 use App\Domain\Servicing\Services\ManageAccessService;
 use App\Domain\Servicing\Services\RefundService;
 use App\Domain\Servicing\Services\ServicingService;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
+use App\Models\DisruptionBooking;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -28,6 +31,7 @@ class ManageBookingController extends Controller
         private ManageAccessService $access,
         private RefundService $refunds,
         private AncillaryService $ancillaries,
+        private DisruptionService $disruptions,
     ) {}
 
     /** pnr + surname → booking + access_token. Uniform 404, always. */
@@ -291,6 +295,97 @@ class ManageBookingController extends Controller
                 'status' => $r->status->value,
             ] : null,
         ]);
+    }
+
+    /**
+     * Disruption offer for this booking — the open case row, what
+     * happened to the flight, and the rebook options on the table.
+     */
+    public function disruption(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $row = $this->disruptionRow($booking);
+        if ($row === null) {
+            return response()->json(['data' => null]);
+        }
+        $d = $row->disruption;
+        if ($d === null) {
+            abort(404);
+        }
+        $d->loadMissing('flight.route.origin', 'flight.route.destination');
+        $resolvable = in_array($row->status->value, DisruptionBookingStatus::resolvable(), true);
+
+        return response()->json(['data' => [
+            'row_id' => $row->id,
+            'kind' => $d->kind->value,
+            'reason' => $d->reason,
+            'delay_minutes' => $d->delay_minutes,
+            'flight' => [
+                'id' => $d->flight?->id,
+                'flight_number' => $d->flight?->flight_number,
+                'dep_at_utc' => $d->flight?->dep_at_utc?->toIso8601String(),
+                'est_dep_at_utc' => $d->flight?->est_dep_at_utc?->toIso8601String(),
+                'origin' => $d->flight?->route?->origin?->iata_code,
+                'destination' => $d->flight?->route?->destination?->iata_code,
+            ],
+            'resolvable' => $resolvable,
+            'options' => $resolvable ? $this->disruptions->options($row) : [],
+            'refundable_minor' => $this->refunds->refundability($booking)['refundable_minor'],
+        ]]);
+    }
+
+    /** Self-service rebook onto an offered alternative. */
+    public function disruptionRebook(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $this->access->assertActionScope($booking, $request);
+        $data = Validator::validate($request->all(), [
+            'flight_id' => 'required|integer',
+        ]);
+        $row = $this->disruptionRow($booking);
+        abort_if($row === null, 422, 'No open disruption on this booking.');
+
+        $fresh = $this->disruptions->rebook($row, (int) $data['flight_id'], $request->user());
+
+        return response()->json([
+            'data' => new BookingResource($fresh->loadMissing($this->loads())),
+        ]);
+    }
+
+    /** Self-service involuntary refund — provider rail or voucher. */
+    public function disruptionRefund(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $this->access->assertActionScope($booking, $request);
+        $data = Validator::validate($request->all(), [
+            'method' => 'nullable|in:provider,voucher',
+        ]);
+        $row = $this->disruptionRow($booking);
+        abort_if($row === null, 422, 'No open disruption on this booking.');
+
+        [$fresh, $refund] = $this->disruptions->refund(
+            $row, (string) ($data['method'] ?? 'provider'), $request->user(),
+        );
+
+        return response()->json([
+            'data' => new BookingResource($fresh->loadMissing($this->loads())),
+            'refund' => $refund !== null ? [
+                'reference' => $refund->reference,
+                'amount_minor' => $refund->amount_minor,
+                'status' => $refund->status->value,
+            ] : null,
+        ]);
+    }
+
+    /** This booking's live row on an open disruption, if any. */
+    private function disruptionRow(Booking $booking): ?DisruptionBooking
+    {
+        return DisruptionBooking::query()
+            ->where('booking_id', $booking->id)
+            ->whereHas('disruption', fn ($q) => $q->where('status', 'open'))
+            ->with('disruption.flight.route.origin', 'disruption.flight.route.destination')
+            ->latest('id')
+            ->first();
     }
 
     /** pnr + access_token/owner → booking. Same contract as BookingController. */

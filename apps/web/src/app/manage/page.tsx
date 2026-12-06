@@ -8,8 +8,10 @@ import {
   manageRefundability, manageCancel, manageAncillaries,
   manageAncillaryVoid, manageAncillaryRefund, getSeatMap, getExtras,
   searchFlights, documentUrl,
+  manageDisruption, manageDisruptionRebook, manageDisruptionRefund,
   type Booking, type ChangeQuote, type Refundability,
   type SeatMap, type Extra, type SearchLeg, type AncillaryItem,
+  type DisruptionOffer,
 } from "@/lib/api";
 import { money, localTime } from "@/lib/api";
 import ExtrasCatalogue from "@/components/extras-catalogue";
@@ -69,6 +71,8 @@ function Manage() {
 
   const [refundCap, setRefundCap] = useState<Refundability | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [disruption, setDisruption] = useState<DisruptionOffer | null>(null);
+  const [disruptionSel, setDisruptionSel] = useState<number | null>(null);
 
   const token = booking?.access_token ?? "";
   const confirmed = booking?.status === "confirmed" || booking?.status === "payment_pending";
@@ -82,6 +86,7 @@ function Manage() {
   const lookup = () => run(async () => {
     const b = await manageLookup(pnr.trim().toUpperCase(), surname.trim());
     setBooking(b); setEmail(b.contact_email); setPhone(b.contact_phone ?? "");
+    setDisruption(await manageDisruption(b.pnr, b.access_token).catch(() => null));
   });
 
   const verify = () => run(async () => {
@@ -158,6 +163,108 @@ function Manage() {
 
             {err && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{err}</p>}
             {notice && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{notice}</p>}
+
+            {/* disruption banner */}
+            {disruption && (
+              <section className="rounded-2xl border border-rose-200 bg-rose-50 p-6 shadow-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Chip tone="red">
+                    {disruption.kind === "cancel" ? "Flight cancelled" : `Delayed ${disruption.delay_minutes ?? 0} min`}
+                  </Chip>
+                  <p className="text-sm font-bold text-rose-900">
+                    {disruption.flight.flight_number}
+                    {disruption.flight.origin !== null && ` · ${disruption.flight.origin}→${disruption.flight.destination}`}
+                    {disruption.flight.est_dep_at_utc !== null && ` · new departure ${localTime(disruption.flight.est_dep_at_utc)}`}
+                  </p>
+                </div>
+                {disruption.reason !== null && (
+                  <p className="mt-1 text-sm text-rose-800">{disruption.reason}</p>
+                )}
+                {disruption.resolvable ? (
+                  <div className="mt-4 space-y-3">
+                    <p className="text-sm font-semibold text-rose-900">
+                      We can move you to another flight at no cost, or refund{" "}
+                      {money(disruption.refundable_minor, booking.currency_code)}.
+                    </p>
+                    {disruption.options.length > 0 && (
+                      <div className="space-y-2">
+                        {disruption.options.map((o) => (
+                          <label
+                            key={o.flight_id}
+                            className={`flex cursor-pointer flex-wrap items-center gap-3 rounded-xl border bg-white p-4 ${
+                              disruptionSel === o.flight_id ? "border-navy-700 ring-2 ring-navy-200" : "border-line"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="disruption-flight"
+                              className="accent-navy-700"
+                              checked={disruptionSel === o.flight_id}
+                              onChange={() => { setDisruptionSel(o.flight_id); }}
+                            />
+                            <span className="font-black text-navy-900">{o.flight_number}</span>
+                            <span className="text-sm text-ink-soft">
+                              {o.origin}→{o.destination} · {localTime(o.dep_at_utc)} → {localTime(o.arr_at_utc)}
+                            </span>
+                            <span className="ml-auto text-xs font-bold text-emerald-700">
+                              {o.available} seats · free move
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={busy || disruptionSel === null || needVerify}
+                        className="rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+                        onClick={() => run(async () => {
+                          if (disruptionSel === null) return;
+                          const r = await manageDisruptionRebook(booking.pnr, token, manageToken!, disruptionSel);
+                          setBooking(r.booking); setDisruption(null);
+                          setNotice("Rebooked — your updated itinerary is below. New documents are on the way.");
+                        })}
+                      >
+                        {needVerify ? "Verify to rebook" : "Move me (free)"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || needVerify}
+                        className="rounded-xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-bold text-rose-700 disabled:opacity-50"
+                        onClick={() => run(async () => {
+                          if (!window.confirm(`Refund ${money(disruption.refundable_minor, booking.currency_code)} and cancel this booking?`)) return;
+                          const r = await manageDisruptionRefund(booking.pnr, token, manageToken!, "provider");
+                          setBooking(r.booking); setDisruption(null);
+                          setNotice(r.refund
+                            ? `Refund ${money(r.refund.amount_minor, booking.currency_code)} issued (${r.refund.reference}).`
+                            : "Booking cancelled.");
+                        })}
+                      >
+                        Refund to card
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || needVerify}
+                        className="rounded-xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-bold text-rose-700 disabled:opacity-50"
+                        onClick={() => run(async () => {
+                          const r = await manageDisruptionRefund(booking.pnr, token, manageToken!, "voucher");
+                          setBooking(r.booking); setDisruption(null);
+                          setNotice(r.refund
+                            ? `Travel voucher issued (${r.refund.reference}) — check your email.`
+                            : "Booking cancelled.");
+                        })}
+                      >
+                        Take a voucher
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-rose-800">
+                    This disruption has been resolved — your itinerary below is current.
+                  </p>
+                )}
+              </section>
+            )}
 
             {/* OTP step-up */}
             {needVerify && confirmed && (

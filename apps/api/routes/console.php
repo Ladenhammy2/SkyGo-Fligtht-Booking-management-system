@@ -23,3 +23,8 @@ Schedule::command('bookings:expire-due --batch=200')
 Schedule::command('payments:reconcile')
     ->dailyAt('00:30')
     ->withoutOverlapping();
+
+// Ops alert sweep — payment spike, queue backlog, hold expiry, no-aircraft.
+Schedule::command('ops:check-alerts')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();

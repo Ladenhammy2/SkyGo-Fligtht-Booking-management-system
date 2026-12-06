@@ -18,6 +18,7 @@ class PublicTimetableController extends Controller
         $request->validate([
             'origin' => ['sometimes', 'string', 'size:3'],
             'destination' => ['sometimes', 'string', 'size:3'],
+            'flight_number' => ['sometimes', 'string', 'max:8'],
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date', 'after_or_equal:from'],
         ]);
@@ -26,7 +27,7 @@ class PublicTimetableController extends Controller
             ->withoutGlobalScopes()
             ->with(['route.origin', 'route.destination', 'aircraftType'])
             ->whereNotNull('published_at')
-            ->whereNotIn('status', ['cancelled'])
+            ->when($request->filled('flight_number'), fn ($q) => $q->where('flight_number', strtoupper((string) $request->query('flight_number'))))
             ->when($request->filled('origin'), function ($q) use ($request): void {
                 $q->whereHas('route.origin', fn ($a) => $a->where('iata_code', strtoupper((string) $request->query('origin'))));
             })
@@ -53,6 +54,12 @@ class PublicTimetableController extends Controller
                 )->format('Y-m-d H:i'),
                 'dep_at_utc' => $f->dep_at_utc->toISOString(),
                 'arr_at_utc' => $f->arr_at_utc->toISOString(),
+                'est_dep_local' => $f->est_dep_at_utc?->copy()->setTimezone(
+                    new \DateTimeZone($f->route?->origin->timezone ?? 'UTC'),
+                )->format('Y-m-d H:i'),
+                'est_arr_local' => $f->est_arr_at_utc?->copy()->setTimezone(
+                    new \DateTimeZone($f->route?->destination->timezone ?? 'UTC'),
+                )->format('Y-m-d H:i'),
                 'aircraft_type' => $f->aircraftType?->iata_code,
             ])->all(),
             'meta' => [

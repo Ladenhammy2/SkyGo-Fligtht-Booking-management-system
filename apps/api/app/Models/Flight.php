@@ -16,7 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'route_id', 'schedule_id', 'flight_number', 'flight_date',
-    'dep_at_utc', 'arr_at_utc', 'dep_terminal', 'dep_gate',
+    'dep_at_utc', 'arr_at_utc', 'est_dep_at_utc', 'est_arr_at_utc',
+    'dep_terminal', 'dep_gate',
     'arr_terminal', 'arr_gate', 'aircraft_type_id', 'aircraft_id',
     'seat_map_template_id', 'status', 'published_at', 'is_manual',
     'notes', 'created_by', 'company_id',
@@ -91,6 +92,8 @@ class Flight extends Model
             'flight_date' => 'date',
             'dep_at_utc' => 'datetime',
             'arr_at_utc' => 'datetime',
+            'est_dep_at_utc' => 'datetime',
+            'est_arr_at_utc' => 'datetime',
             'published_at' => 'datetime',
             'is_manual' => 'boolean',
         ];

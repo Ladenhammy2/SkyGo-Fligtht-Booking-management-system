@@ -944,6 +944,23 @@ export interface paths {
     patch: operations["v1.branches.update"];
     trace?: never;
   };
+  "/v1/broadcasting/auth": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Authenticate the request for channel access */
+    get: operations["v1."];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/admin/cities": {
     parameters: {
       query?: never;
@@ -1413,7 +1430,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Status transition with history — audited via flight_status_events */
+    /**
+     * Status transition with history — audited via flight_status_events;
+     *     cancellations and over-threshold delays open a disruption case
+     */
     post: operations["v1.admin.flights.status"];
     delete?: never;
     options?: never;
@@ -1801,6 +1821,60 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/manage/{pnr}/disruption": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Disruption offer for this booking — the open case row, what
+     *     happened to the flight, and the rebook options on the table
+     */
+    get: operations["v1.manage.disruption"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/manage/{pnr}/disruption/rebook": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Self-service rebook onto an offered alternative */
+    post: operations["v1.manage.disruption.rebook"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/manage/{pnr}/disruption/refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Self-service involuntary refund — provider rail or voucher */
+    post: operations["v1.manage.disruption.refund"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/manage/{pnr}/ancillaries/{line}/void": {
     parameters: {
       query?: never;
@@ -2045,6 +2119,182 @@ export interface paths {
     put?: never;
     /** Reset the user's password */
     post: operations["password.update"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/ops/board": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Dense ops board — flights departing within the window with load,
+     *     readiness flags, and open-disruption markers
+     */
+    get: operations["v1.admin.ops.board"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/flights/{flight}/ops-status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Status transition + optional delay minutes — the disruption
+     *     trigger lives in OperationsService
+     */
+    post: operations["v1.admin.flights.ops-status"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/disruptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Open disruptions w/ resolution counts */
+    get: operations["v1.admin.disruptions.index"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/disruptions/{disruption}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Case detail — affected bookings w/ per-row status + contact */
+    get: operations["v1.admin.disruptions.show"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/disruptions/{disruption}/notify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Re-notify any pending rows (idempotent) */
+    post: operations["v1.admin.disruptions.notify"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/disruptions/{disruption}/bookings/{row}/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Rebook options for one row (staff preview before resolving) */
+    get: operations["v1.admin.disruptions.options"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/disruptions/{disruption}/bookings/{row}/rebook": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Staff-side rebook for a non-responder */
+    post: operations["v1.admin.disruptions.rebook"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/disruptions/{disruption}/bookings/{row}/refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Staff-side refund/voucher for a non-responder */
+    post: operations["v1.admin.disruptions.refund"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/alerts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Ops alerts feed */
+    get: operations["v1.admin.alerts.index"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/alerts/{alert}/ack": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Acknowledge an alert — first claim wins */
+    post: operations["v1.admin.alerts.ack"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3097,6 +3347,23 @@ export interface components {
       status: string;
       created_at: string | null;
     };
+    /** Alert */
+    Alert: {
+      id: number;
+      company_id: number;
+      kind: string;
+      fingerprint: string;
+      severity: string;
+      detail: unknown[] | null;
+      status: string;
+      acked_by: number | null;
+      /** Format: date-time */
+      acked_at: string | null;
+      /** Format: date-time */
+      created_at: string | null;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
     /** AncillaryRequest */
     AncillaryRequest: {
       code: string;
@@ -3485,6 +3752,26 @@ export interface components {
       status: string;
       created_at: string | null;
     };
+    /** Disruption */
+    Disruption: {
+      id: number;
+      company_id: number;
+      flight_id: number;
+      kind: components["schemas"]["DisruptionKind"];
+      reason: string | null;
+      delay_minutes: number | null;
+      status: string;
+      created_by: number | null;
+      /** Format: date-time */
+      created_at: string | null;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
+    /**
+     * DisruptionKind
+     * @enum {string}
+     */
+    DisruptionKind: "delay" | "cancel";
     /** Document */
     Document: {
       id: number;
@@ -3599,6 +3886,41 @@ export interface components {
       status: string;
       created_at: string | null;
     };
+    /** Flight */
+    Flight: {
+      id: number;
+      company_id: number;
+      route_id: number;
+      schedule_id: number | null;
+      flight_number: string;
+      /** Format: date-time */
+      flight_date: string;
+      /** Format: date-time */
+      dep_at_utc: string;
+      /** Format: date-time */
+      est_dep_at_utc: string | null;
+      /** Format: date-time */
+      arr_at_utc: string;
+      /** Format: date-time */
+      est_arr_at_utc: string | null;
+      dep_terminal: string | null;
+      dep_gate: string | null;
+      arr_terminal: string | null;
+      arr_gate: string | null;
+      aircraft_type_id: number;
+      aircraft_id: number | null;
+      seat_map_template_id: number | null;
+      status: components["schemas"]["FlightStatus"];
+      /** Format: date-time */
+      published_at: string | null;
+      is_manual: boolean;
+      notes: string | null;
+      created_by: number | null;
+      /** Format: date-time */
+      created_at: string | null;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
     /** FlightInventoryResource */
     FlightInventoryResource: {
       id: number;
@@ -3624,6 +3946,8 @@ export interface components {
       flight_date: string;
       dep_at_utc: string | null;
       arr_at_utc: string | null;
+      est_dep_at_utc: string | null;
+      est_arr_at_utc: string | null;
       dep_terminal: string | null;
       dep_gate: string | null;
       arr_terminal: string | null;
@@ -3679,6 +4003,17 @@ export interface components {
      * @enum {string}
      */
     FlightSeatStatus: "available" | "blocked" | "held" | "occupied";
+    /**
+     * FlightStatus
+     * @enum {string}
+     */
+    FlightStatus:
+      | "scheduled"
+      | "delayed"
+      | "boarding"
+      | "departed"
+      | "arrived"
+      | "cancelled";
     /** FlightStatusEventResource */
     FlightStatusEventResource: {
       id: number;
@@ -4487,6 +4822,7 @@ export interface components {
       /** @enum {string} */
       status: "delayed" | "boarding" | "departed" | "arrived" | "cancelled";
       reason?: string | null;
+      delay_minutes?: number | null;
     };
     /** UpdateRouteRequest */
     UpdateRouteRequest: {
@@ -7720,6 +8056,26 @@ export interface operations {
       422: components["responses"]["ValidationException"];
     };
   };
+  "v1.": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
   "v1.cities.index": {
     parameters: {
       query?: {
@@ -9707,19 +10063,12 @@ export interface operations {
       };
     };
     responses: {
-      /** @description `FlightResource` */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            data: components["schemas"]["FlightResource"] &
-              Record<string, never>;
-            meta: {
-              request_id: string;
-            };
-          };
+          "application/json": string;
         };
       };
       401: components["responses"]["AuthenticationException"];
@@ -10556,6 +10905,170 @@ export interface operations {
       };
     };
   };
+  "v1.manage.disruption": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                data: {
+                  row_id: number;
+                  /** @enum {string} */
+                  kind: "delay" | "cancel";
+                  reason: string | null;
+                  delay_minutes: number | null;
+                  flight: {
+                    id: number;
+                    flight_number: string;
+                    dep_at_utc: string;
+                    est_dep_at_utc: string | null;
+                    origin: string | null;
+                    destination: string | null;
+                  };
+                  resolvable: boolean;
+                  options: unknown[];
+                  refundable_minor: number;
+                };
+              }
+            | {
+                data: null;
+              };
+        };
+      };
+      404: components["responses"]["ModelNotFoundException"];
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.manage.disruption.rebook": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+          };
+        };
+      };
+      /** @description An error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example No open disruption on this booking.
+             */
+            message: string;
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.manage.disruption.refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            refund: {
+              reference: string;
+              amount_minor: string;
+              status: string;
+            } | null;
+          };
+        };
+      };
+      /** @description An error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example No open disruption on this booking.
+             */
+            message: string;
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
   "v1.manage.ancillaries.void": {
     parameters: {
       query?: never;
@@ -11182,6 +11695,413 @@ export interface operations {
         };
       };
       422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.ops.board": {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+        status?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: string;
+              flight_number: string;
+              route_id: string;
+              origin: string | null;
+              destination: string | null;
+              flight_date: string;
+              dep_at_utc: string;
+              arr_at_utc: string;
+              est_dep_at_utc: string | null;
+              est_arr_at_utc: string | null;
+              status: string;
+              aircraft: string | null;
+              aircraft_type: string | null;
+              dep_terminal: string;
+              dep_gate: string;
+              sold: number;
+              pax: number;
+              capacity: number;
+              load_factor: number | null;
+              readiness: {
+                aircraft: boolean;
+                checkin_open: boolean;
+                boarding: boolean;
+                ticketed: boolean;
+              };
+              disruption: {
+                id: string;
+                kind: string;
+                unresolved: number;
+              } | null;
+            }[];
+            meta: {
+              window: {
+                from: string;
+                to: string;
+              };
+              company_id: string;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.flights.ops-status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The flight ID */
+        flight: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateFlightStatusRequest"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.disruptions.index": {
+    parameters: {
+      query?: {
+        status?: string;
+        kind?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            current_page: number;
+            data: components["schemas"]["Disruption"][];
+            first_page_url: string | null;
+            from: number | null;
+            last_page_url: string | null;
+            last_page: number;
+            /** @description Generated paginator links. */
+            links: {
+              url: string | null;
+              label: string;
+              active: boolean;
+            }[];
+            next_page_url: string | null;
+            /** @description Base path for paginator generated URLs. */
+            path: string | null;
+            /** @description Number of items shown per page. */
+            per_page: number;
+            prev_page_url: string | null;
+            /** @description Number of the last item in the slice. */
+            to: number | null;
+            /** @description Total number of items being paginated. */
+            total: number;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.disruptions.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The disruption ID */
+        disruption: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: number;
+              /** @enum {string} */
+              kind: "delay" | "cancel";
+              reason: string | null;
+              delay_minutes: number | null;
+              status: string;
+              flight: components["schemas"]["Flight"];
+              bookings: {
+                id: number;
+                booking_id: number;
+                pnr: string;
+                contact: string;
+                phone: string | null;
+                /** @enum {string} */
+                booking_status:
+                  | "draft"
+                  | "held"
+                  | "payment_pending"
+                  | "confirmed"
+                  | "expired"
+                  | "cancelled";
+                pax: unknown[];
+                total_minor: number;
+                currency_code: string;
+                /** @enum {string} */
+                status: "pending" | "notified" | "rebooked" | "refunded";
+                notified_at: string | null;
+                resolved_at: string | null;
+                resolution: unknown[] | null;
+              }[];
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.disruptions.notify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The disruption ID */
+        disruption: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              notified: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.disruptions.options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The disruption ID */
+        disruption: number;
+        row: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: unknown[];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.disruptions.rebook": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The disruption ID */
+        disruption: number;
+        row: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          flight_id: number;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              pnr: string;
+              /** @constant */
+              status: "rebooked";
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.disruptions.refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The disruption ID */
+        disruption: number;
+        row: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @enum {string|null} */
+          method?: "provider" | "voucher" | null;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              pnr: string;
+              /** @constant */
+              status: "refunded";
+              refund: {
+                id: string;
+                reference: string;
+                amount_minor: string;
+              } | null;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.alerts.index": {
+    parameters: {
+      query?: {
+        status?: string;
+        kind?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            current_page: number;
+            data: components["schemas"]["Alert"][];
+            first_page_url: string | null;
+            from: number | null;
+            last_page_url: string | null;
+            last_page: number;
+            /** @description Generated paginator links. */
+            links: {
+              url: string | null;
+              label: string;
+              active: boolean;
+            }[];
+            next_page_url: string | null;
+            /** @description Base path for paginator generated URLs. */
+            path: string | null;
+            /** @description Number of items shown per page. */
+            per_page: number;
+            prev_page_url: string | null;
+            /** @description Number of the last item in the slice. */
+            to: number | null;
+            /** @description Total number of items being paginated. */
+            total: number;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.alerts.ack": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The alert ID */
+        alert: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              status: string | null;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
     };
   };
   "passkey.confirm-options": {
@@ -12158,6 +13078,7 @@ export interface operations {
       query?: {
         origin?: string;
         destination?: string;
+        flight_number?: string;
         from?: string;
         to?: string;
       };
@@ -12192,6 +13113,8 @@ export interface operations {
               arr_local: string;
               dep_at_utc: string | null;
               arr_at_utc: string | null;
+              est_dep_local: string | null;
+              est_arr_local: string | null;
               aircraft_type: string | null;
             }[];
             meta: {

@@ -20,6 +20,8 @@ class FlightResource extends ApiResource
             'flight_date' => $this->flight_date->toDateString(),
             'dep_at_utc' => $this->dep_at_utc->toISOString(),
             'arr_at_utc' => $this->arr_at_utc->toISOString(),
+            'est_dep_at_utc' => $this->est_dep_at_utc?->toISOString(),
+            'est_arr_at_utc' => $this->est_arr_at_utc?->toISOString(),
             'dep_terminal' => $this->dep_terminal,
             'dep_gate' => $this->dep_gate,
             'arr_terminal' => $this->arr_terminal,
