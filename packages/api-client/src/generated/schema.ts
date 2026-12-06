@@ -156,6 +156,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/admin/bookings/{id}/ancillaries/{line}/void": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Staff void of an issued EMD inside its void window */
+    post: operations["v1.admin.bookings.ancillaries.void"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/bookings/{id}/ancillaries/{line}/refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Staff refund of an issued EMD — product must be refundable */
+    post: operations["v1.admin.bookings.ancillaries.refund"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/admin/fraud": {
     parameters: {
       query?: never;
@@ -498,6 +532,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/admin/ancillaries/revenue": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sold/refunded/voided EMD revenue per product — ?from=&to=&branch_id= */
+    get: operations["v1.admin.ancillaries.revenue"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/admin/ancillaries": {
     parameters: {
       query?: never;
@@ -751,7 +802,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** purchasable extras for the booking's routes — seat fees excluded */
+    /**
+     * Sellable catalogue for this booking: per-route/family/segment offers
+     *     resolved, limits + sales windows applied, seat fees excluded
+     */
     get: operations["v1.bookings.extras"];
     put?: never;
     post?: never;
@@ -1741,6 +1795,40 @@ export interface paths {
     put?: never;
     /** Post-confirm extras — returns the payment to collect, if any */
     post: operations["v1.manage.ancillaries"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/manage/{pnr}/ancillaries/{line}/void": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Void an issued EMD inside its void window — full refund */
+    post: operations["v1.manage.ancillaries.void"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/manage/{pnr}/ancillaries/{line}/refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Refund an issued EMD — refundable products only */
+    post: operations["v1.manage.ancillaries.refund"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3014,12 +3102,32 @@ export interface components {
       code: string;
       name: string;
       /** @enum {string} */
-      category: "seat_fee" | "baggage" | "meal" | "other";
+      category:
+        | "seat_fee"
+        | "baggage"
+        | "meal"
+        | "priority"
+        | "lounge"
+        | "sports"
+        | "assistance"
+        | "other";
+      /** @enum {string} */
+      per?: "booking" | "passenger" | "segment" | "pax_segment";
       /** @enum {string} */
       status?: "active" | "inactive";
+      max_per_booking?: number | null;
+      max_per_pax?: number | null;
+      max_per_segment?: number | null;
+      window_open_hours?: number | null;
+      window_close_hours?: number | null;
+      priced?: boolean;
+      refundable?: boolean;
+      void_hours?: number;
+      description?: string | null;
       prices?: {
         route_id?: number | null;
         seat_type?: string | null;
+        fare_family_id?: number | null;
         currency_code: string;
         amount_minor: number;
       }[];
@@ -3030,12 +3138,32 @@ export interface components {
       code: string;
       name: string;
       /** @enum {string} */
-      category: "seat_fee" | "baggage" | "meal" | "other";
+      category:
+        | "seat_fee"
+        | "baggage"
+        | "meal"
+        | "priority"
+        | "lounge"
+        | "sports"
+        | "assistance"
+        | "other";
+      /** @enum {string} */
+      per: "booking" | "passenger" | "segment" | "pax_segment";
       status: string;
+      max_per_booking: number | null;
+      max_per_pax: number | null;
+      max_per_segment: number | null;
+      window_open_hours: number | null;
+      window_close_hours: number | null;
+      priced: boolean;
+      refundable: boolean;
+      void_hours: number;
+      description: string | null;
       prices?: {
         id: number;
         route_id: number | null;
         seat_type: string | null;
+        fare_family_id: number | null;
         currency_code: string;
         amount_minor: number;
       }[];
@@ -3079,6 +3207,7 @@ export interface components {
         ancillary_id: number;
         qty?: number | null;
         booking_segment_id?: number | null;
+        booking_passenger_id?: number | null;
       }[];
     };
     /** BookingClassResource */
@@ -3186,7 +3315,21 @@ export interface components {
         ancillary_id: number;
         name: string;
         code: string;
+        /** @enum {string} */
+        category:
+          | "seat_fee"
+          | "baggage"
+          | "meal"
+          | "priority"
+          | "lounge"
+          | "sports"
+          | "assistance"
+          | "other";
         booking_segment_id: number | null;
+        booking_passenger_id: number | null;
+        /** @enum {string} */
+        status: "pending" | "issued" | "voided" | "refunded";
+        emd_number: string | null;
         qty: number;
         unit_minor: number;
         total_minor: number;
@@ -4956,6 +5099,100 @@ export interface operations {
       404: components["responses"]["ModelNotFoundException"];
     };
   };
+  "v1.admin.bookings.ancillaries.void": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: number;
+        line: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @enum {string|null} */
+          method?: "provider" | "manual" | "voucher" | null;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            refund: {
+              reference: string;
+              amount_minor: number;
+              /** @enum {string} */
+              status:
+                | "pending"
+                | "approved"
+                | "rejected"
+                | "processed"
+                | "failed"
+                | "cancelled";
+            } | null;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
+  "v1.admin.bookings.ancillaries.refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: number;
+        line: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @enum {string|null} */
+          method?: "provider" | "manual" | "voucher" | null;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            refund: {
+              reference: string;
+              amount_minor: number;
+              /** @enum {string} */
+              status:
+                | "pending"
+                | "approved"
+                | "rejected"
+                | "processed"
+                | "failed"
+                | "cancelled";
+            } | null;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
   "v1.admin.fraud.index": {
     parameters: {
       query?: never;
@@ -6127,6 +6364,39 @@ export interface operations {
       422: components["responses"]["ValidationException"];
     };
   };
+  "v1.admin.ancillaries.revenue": {
+    parameters: {
+      query?: {
+        from?: string | null;
+        to?: string | null;
+        branch_id?: number | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            rows: unknown[];
+            totals: {
+              gross_minor: number;
+              refunded_minor: number;
+              voided_minor: number;
+              net_minor: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      422: components["responses"]["ValidationException"];
+    };
+  };
   "v1.ancillaries.index": {
     parameters: {
       query?: never;
@@ -6902,8 +7172,38 @@ export interface operations {
               id: string;
               code: string;
               name: string;
+              description: string;
               category: string;
-              unit_minor: string | null;
+              per: string;
+              priced: string;
+              refundable: string;
+              limits: {
+                booking: string;
+                pax: string;
+                segment: string;
+              };
+              options: (
+                | {
+                    booking_segment_id: string;
+                    booking_passenger_id: string;
+                    unit_minor: number | null;
+                    available: boolean;
+                  }
+                | {
+                    booking_segment_id: string;
+                    unit_minor: number | null;
+                    available: boolean;
+                  }
+                | {
+                    booking_passenger_id: string;
+                    unit_minor: number | null;
+                    available: boolean;
+                  }
+                | {
+                    unit_minor: number | null;
+                    available: boolean;
+                  }
+              )[];
             }[];
             meta: {
               currency_code: string;
@@ -10238,6 +10538,104 @@ export interface operations {
               reference: string;
               amount_minor: number;
               redirect_url: unknown;
+            } | null;
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.manage.ancillaries.void": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+        line: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            refund: {
+              reference: string;
+              amount_minor: number;
+              /** @enum {string} */
+              status:
+                | "pending"
+                | "approved"
+                | "rejected"
+                | "processed"
+                | "failed"
+                | "cancelled";
+            } | null;
+          };
+        };
+      };
+      /** @description Too many requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.manage.ancillaries.refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pnr: string;
+        line: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BookingResource"] &
+              Record<string, never>;
+            refund: {
+              reference: string;
+              amount_minor: number;
+              /** @enum {string} */
+              status:
+                | "pending"
+                | "approved"
+                | "rejected"
+                | "processed"
+                | "failed"
+                | "cancelled";
             } | null;
           };
         };

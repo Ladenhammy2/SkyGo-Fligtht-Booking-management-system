@@ -147,28 +147,56 @@ class PricingSeeder extends Seeder
             ['discount_id' => $disc->id, 'valid_from' => '2026-01-01',
                 'valid_to' => '2027-12-31', 'max_uses' => 500, 'status' => 'active']);
 
-        // ancillaries
-        $bag = Ancillary::query()->firstOrCreate(
-            ['company_id' => $cid, 'code' => 'XBAG'],
-            ['name' => 'Extra bag 23kg', 'category' => 'baggage', 'status' => 'active']);
-        AncillaryPrice::query()->firstOrCreate(
-            ['ancillary_id' => $bag->id, 'route_id' => null, 'seat_type' => null],
-            ['currency_code' => 'USD', 'amount_minor' => 4500, 'status' => 'active']);
+        // ancillaries — per-scope products with limits/windows/family prices
+        $mk = function (string $code, array $attrs) use ($cid): Ancillary {
+            return Ancillary::query()->updateOrCreate(
+                ['company_id' => $cid, 'code' => $code],
+                $attrs + ['status' => 'active']);
+        };
+        $price = function (Ancillary $a, ?int $routeId, ?int $familyId, ?string $seatType, int $amount): void {
+            AncillaryPrice::query()->updateOrCreate(
+                ['ancillary_id' => $a->id, 'route_id' => $routeId, 'seat_type' => $seatType, 'fare_family_id' => $familyId],
+                ['currency_code' => 'USD', 'amount_minor' => $amount, 'status' => 'active']);
+        };
 
-        $seat = Ancillary::query()->firstOrCreate(
-            ['company_id' => $cid, 'code' => 'SEAT'],
-            ['name' => 'Paid seat selection', 'category' => 'seat_fee', 'status' => 'active']);
+        $seat = $mk('SEAT', ['name' => 'Paid seat selection', 'category' => 'seat_fee',
+            'per' => 'pax_segment', 'refundable' => true]);
         foreach ([['preferred', 1500], ['extra_legroom', 3500]] as [$type, $amt]) {
-            AncillaryPrice::query()->firstOrCreate(
-                ['ancillary_id' => $seat->id, 'route_id' => null, 'seat_type' => $type],
-                ['currency_code' => 'USD', 'amount_minor' => $amt, 'status' => 'active']);
+            $price($seat, null, null, $type, $amt);
         }
 
-        $meal = Ancillary::query()->firstOrCreate(
-            ['company_id' => $cid, 'code' => 'MEAL'],
-            ['name' => 'Hot meal', 'category' => 'meal', 'status' => 'active']);
-        AncillaryPrice::query()->firstOrCreate(
-            ['ancillary_id' => $meal->id, 'route_id' => null, 'seat_type' => null],
-            ['currency_code' => 'USD', 'amount_minor' => 1200, 'status' => 'active']);
+        $bag = $mk('XBAG', ['name' => 'Extra bag 23kg', 'category' => 'baggage',
+            'per' => 'pax_segment', 'max_per_pax' => 2, 'max_per_segment' => 6,
+            'refundable' => true, 'description' => 'One extra checked bag, 23kg.']);
+        $price($bag, null, null, null, 4500);
+
+        $sports = $mk('SPORTS', ['name' => 'Sports equipment 23kg', 'category' => 'sports',
+            'per' => 'pax_segment', 'max_per_pax' => 1,
+            'refundable' => true, 'description' => 'Golf, ski, or dive gear up to 23kg.']);
+        $price($sports, null, null, null, 8000);
+
+        $meal = $mk('MEAL', ['name' => 'Hot meal', 'category' => 'meal',
+            'per' => 'pax_segment', 'max_per_pax' => 1,
+            'window_close_hours' => 24, 'refundable' => true,
+            'description' => 'Pre-ordered hot meal — closes 24h before departure.']);
+        $price($meal, null, null, null, 1200);
+        $price($meal, null, $biz->id, null, 0); // included in Business
+
+        $prbrd = $mk('PRBRD', ['name' => 'Priority boarding', 'category' => 'priority',
+            'per' => 'passenger', 'max_per_pax' => 1, 'refundable' => false,
+            'description' => 'Board in the first group.']);
+        $price($prbrd, null, null, null, 1000);
+        $price($prbrd, null, $flex->id, null, 0); // included in Flex/Biz
+        $price($prbrd, null, $biz->id, null, 0);
+
+        $lounge = $mk('LNG', ['name' => 'Lounge access', 'category' => 'lounge',
+            'per' => 'segment', 'max_per_segment' => 1,
+            'window_close_hours' => 3, 'refundable' => true,
+            'description' => 'SkyGo lounge before this flight — closes 3h out.']);
+        $price($lounge, null, null, null, 3500);
+
+        $wchr = $mk('WCHR', ['name' => 'Wheelchair to aircraft door', 'category' => 'assistance',
+            'per' => 'pax_segment', 'priced' => false, 'refundable' => true,
+            'description' => 'Meet-and-assist wheelchair service — free.']);
     }
 }

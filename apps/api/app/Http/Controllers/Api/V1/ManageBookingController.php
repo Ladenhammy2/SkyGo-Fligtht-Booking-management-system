@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Ancillaries\Services\AncillaryService;
 use App\Domain\Servicing\Services\ManageAccessService;
 use App\Domain\Servicing\Services\RefundService;
 use App\Domain\Servicing\Services\ServicingService;
@@ -26,6 +27,7 @@ class ManageBookingController extends Controller
         private ServicingService $servicing,
         private ManageAccessService $access,
         private RefundService $refunds,
+        private AncillaryService $ancillaries,
     ) {}
 
     /** pnr + surname → booking + access_token. Uniform 404, always. */
@@ -129,9 +131,11 @@ class ManageBookingController extends Controller
         $booking = $this->resolve($pnr, $request);
         $this->access->assertActionScope($booking, $request);
         $data = Validator::validate($request->all(), [
-            'items' => 'required|array|min:1',
+            'items' => 'required|array|min:1|max:40',
             'items.*.ancillary_id' => 'required|integer',
-            'items.*.qty' => 'nullable|integer|min:1|max:20',
+            'items.*.qty' => 'nullable|integer|min:1|max:9',
+            'items.*.booking_segment_id' => 'nullable|integer',
+            'items.*.booking_passenger_id' => 'nullable|integer',
         ]);
 
         [$fresh, $payment] = $this->servicing->addAncillaries($booking, $data['items']);
@@ -144,6 +148,46 @@ class ManageBookingController extends Controller
                 'redirect_url' => $payment->meta['redirect_url'] ?? null,
             ] : null,
         ], 201);
+    }
+
+    /** Void an issued EMD inside its void window — full refund. */
+    public function ancillaryVoid(string $pnr, int $line, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $this->access->assertActionScope($booking, $request);
+        $data = Validator::validate($request->all(), [
+            'method' => 'nullable|in:provider,manual,voucher',
+        ]);
+        $row = $booking->ancillaries()->whereKey($line)->firstOrFail();
+        $refund = $this->ancillaries->voidLine($row, $request->user(), $data['method'] ?? 'provider');
+
+        return response()->json([
+            'data' => new BookingResource($booking->refresh()->loadMissing($this->loads())),
+            'refund' => $refund !== null ? [
+                'reference' => $refund->reference, 'amount_minor' => $refund->amount_minor,
+                'status' => $refund->status->value,
+            ] : null,
+        ]);
+    }
+
+    /** Refund an issued EMD — refundable products only. */
+    public function ancillaryRefund(string $pnr, int $line, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $this->access->assertActionScope($booking, $request);
+        $data = Validator::validate($request->all(), [
+            'method' => 'nullable|in:provider,manual,voucher',
+        ]);
+        $row = $booking->ancillaries()->whereKey($line)->firstOrFail();
+        $refund = $this->ancillaries->refundLine($row, $request->user(), $data['method'] ?? 'provider');
+
+        return response()->json([
+            'data' => new BookingResource($booking->refresh()->loadMissing($this->loads())),
+            'refund' => $refund !== null ? [
+                'reference' => $refund->reference, 'amount_minor' => $refund->amount_minor,
+                'status' => $refund->status->value,
+            ] : null,
+        ]);
     }
 
     /** Price a flight change — no mutation. */
@@ -273,7 +317,8 @@ class ManageBookingController extends Controller
         return [
             'segments.flight.route.origin', 'segments.flight.route.destination',
             'segments.fareFamily', 'segments.hold.seats', 'passengers',
-            'ancillaries.ancillary', 'statusEvents',
+            'ancillaries.ancillary', 'ancillaries.passenger', 'ancillaries.segment',
+            'statusEvents',
         ];
     }
 }

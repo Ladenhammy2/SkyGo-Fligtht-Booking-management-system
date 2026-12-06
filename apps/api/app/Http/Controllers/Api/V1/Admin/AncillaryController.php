@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Domain\Ancillaries\Services\AncillaryService;
 use App\Http\Controllers\Api\V1\Admin\Concerns\StagesPricingWrites;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AncillaryRequest;
 use App\Http\Resources\AncillaryResource;
 use App\Models\Ancillary;
+use App\Support\Tenancy\CompanyContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -43,5 +45,24 @@ class AncillaryController extends Controller
     public function destroy(Ancillary $ancillary): JsonResponse
     {
         return $this->stage('ancillary', 'delete', [], $ancillary);
+    }
+
+    /** Sold/refunded/voided EMD revenue per product — ?from=&to=&branch_id= */
+    public function revenue(Request $request, AncillaryService $service, CompanyContext $context): JsonResponse
+    {
+        $data = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+            'branch_id' => ['nullable', 'integer'],
+        ]);
+        $companyId = $context->companyId();
+        abort_if($companyId === null, 422, 'Select a company (X-Company-Id).');
+
+        return response()->json($service->revenue(
+            $companyId,
+            isset($data['branch_id']) ? (int) $data['branch_id'] : null,
+            $data['from'] ?? null,
+            $data['to'] ?? null,
+        ));
     }
 }

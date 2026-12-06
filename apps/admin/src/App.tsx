@@ -31,6 +31,7 @@ import RoutesPage from "@/pages/network/RoutesPage";
 import SchedulesPage from "@/pages/network/SchedulesPage";
 import BookingClassesPage from "@/pages/network/BookingClassesPage";
 import AncillariesPage from "@/pages/pricing/AncillariesPage";
+import AncillaryRevenuePage from "@/pages/pricing/AncillaryRevenuePage";
 import PaymentsPage from "@/pages/finance/PaymentsPage";
 import ReconciliationPage from "@/pages/finance/ReconciliationPage";
 import FraudPage from "@/pages/finance/FraudPage";
@@ -308,6 +309,14 @@ export default function App() {
           element={
             <RequirePermission permission="ancillaries.view">
               <AncillariesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pricing/ancillary-revenue"
+          element={
+            <RequirePermission permission="ancillaries.view">
+              <AncillaryRevenuePage />
             </RequirePermission>
           }
         />

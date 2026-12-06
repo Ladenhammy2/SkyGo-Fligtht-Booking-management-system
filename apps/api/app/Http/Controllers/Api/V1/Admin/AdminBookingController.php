@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Domain\Ancillaries\Services\AncillaryService;
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\Services\BookingService;
 use App\Domain\Documents\DocumentService;
@@ -240,8 +241,42 @@ class AdminBookingController extends Controller
         return response()->json(['queued' => true]);
     }
 
+    /** Staff void of an issued EMD inside its void window. */
+    public function ancillaryVoid(int $id, int $line, Request $request, AncillaryService $ancillaries): JsonResponse
+    {
+        $booking = Booking::query()->findOrFail($id);
+        $row = $booking->ancillaries()->whereKey($line)->firstOrFail();
+        $v = $request->validate(['method' => ['nullable', 'in:provider,manual,voucher']]);
+        $refund = $ancillaries->voidLine($row, $request->user(), $v['method'] ?? 'provider');
+
+        return response()->json([
+            'data' => new BookingResource($this->loadDetail($booking->refresh())),
+            'refund' => $refund !== null ? [
+                'reference' => $refund->reference, 'amount_minor' => $refund->amount_minor,
+                'status' => $refund->status->value,
+            ] : null,
+        ]);
+    }
+
+    /** Staff refund of an issued EMD — product must be refundable. */
+    public function ancillaryRefund(int $id, int $line, Request $request, AncillaryService $ancillaries): JsonResponse
+    {
+        $booking = Booking::query()->findOrFail($id);
+        $row = $booking->ancillaries()->whereKey($line)->firstOrFail();
+        $v = $request->validate(['method' => ['nullable', 'in:provider,manual,voucher']]);
+        $refund = $ancillaries->refundLine($row, $request->user(), $v['method'] ?? 'provider');
+
+        return response()->json([
+            'data' => new BookingResource($this->loadDetail($booking->refresh())),
+            'refund' => $refund !== null ? [
+                'reference' => $refund->reference, 'amount_minor' => $refund->amount_minor,
+                'status' => $refund->status->value,
+            ] : null,
+        ]);
+    }
+
     private function loadDetail(Booking $booking): Booking
     {
-        return $booking->loadMissing(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.fareFamily', 'segments.hold.seats', 'passengers', 'ancillaries.ancillary', 'statusEvents.actor']);
+        return $booking->loadMissing(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.fareFamily', 'segments.hold.seats', 'passengers', 'ancillaries.ancillary', 'ancillaries.passenger', 'ancillaries.segment', 'statusEvents.actor']);
     }
 }

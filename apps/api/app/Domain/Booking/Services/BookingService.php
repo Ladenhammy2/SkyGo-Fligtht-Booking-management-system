@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Booking\Services;
 
+use App\Domain\Ancillaries\Enums\BookingAncillaryStatus;
+use App\Domain\Ancillaries\Services\AncillaryService;
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\Enums\PaymentStatus;
 use App\Domain\Inventory\Enums\HoldStatus;
@@ -37,6 +39,7 @@ class BookingService
         private readonly PricingService $pricing,
         private readonly InventoryService $inventory,
         private readonly PnrAllocator $pnr,
+        private readonly AncillaryService $ancillaries,
     ) {}
 
     // ------------------------------------------------------------------
@@ -337,7 +340,7 @@ class BookingService
     // ------------------------------------------------------------------
 
     /**
-     * @param  list<array{ancillary_id: int, qty?: int, booking_segment_id?: int|null}>  $items
+     * @param  list<array{ancillary_id: int, qty?: int, booking_segment_id?: int|null, booking_passenger_id?: int|null}>  $items
      */
     public function setAncillaries(Booking $booking, array $items): Booking
     {
@@ -346,24 +349,8 @@ class BookingService
         return DB::transaction(function () use ($booking, $items): Booking {
             // keep seat rows; replace everything else
             $booking->ancillaries()->whereNull('meta->seat')->delete();
-            foreach ($items as $it) {
-                $anc = Ancillary::query()->withoutGlobalScopes()
-                    ->where('company_id', $booking->company_id)
-                    ->where('id', (int) $it['ancillary_id'])
-                    ->where('status', 'active')->firstOrFail();
-                $price = $anc->prices()->withoutGlobalScopes()
-                    ->whereNull('seat_type')->where('status', 'active')
-                    ->orderByRaw('route_id IS NULL')
-                    ->first();
-                abort_if($price === null, 422, "No price for {$anc->code}.");
-                $qty = max(1, (int) ($it['qty'] ?? 1));
-                $booking->ancillaries()->create([
-                    'ancillary_id' => $anc->id,
-                    'booking_segment_id' => $it['booking_segment_id'] ?? null,
-                    'qty' => $qty,
-                    'unit_minor' => $price->amount_minor,
-                    'total_minor' => $price->amount_minor * $qty,
-                ]);
+            foreach ($this->ancillaries->priceItems($booking, $items) as $row) {
+                $booking->ancillaries()->create($row);
             }
             $this->retotal($booking);
 
@@ -514,7 +501,8 @@ class BookingService
     private function retotal(Booking $booking): void
     {
         $base = (int) $booking->segments()->sum('fare_minor');
-        $extras = (int) $booking->ancillaries()->sum('total_minor');
+        $extras = (int) $booking->ancillaries()
+            ->whereIn('status', BookingAncillaryStatus::active())->sum('total_minor');
         $booking->update(['total_minor' => $base + $extras]);
     }
 

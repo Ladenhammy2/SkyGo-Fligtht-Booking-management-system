@@ -116,6 +116,7 @@ const NAV: NavGroup[] = [
       { to: "/pricing/discounts", label: "Discounts", icon: Tag, permission: "fares.view" },
       { to: "/pricing/promo-codes", label: "Promo codes", icon: ScrollText, permission: "fares.view" },
       { to: "/pricing/ancillaries", label: "Ancillaries", icon: Coins, permission: "ancillaries.view" },
+      { to: "/pricing/ancillary-revenue", label: "Ancillary revenue", icon: CircleDollarSign, permission: "ancillaries.view" },
     ],
   },
   {
@@ -167,6 +168,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/pricing/discounts": "Discounts",
   "/pricing/promo-codes": "Promo Codes",
   "/pricing/ancillaries": "Ancillaries",
+  "/pricing/ancillary-revenue": "Ancillary Revenue",
 };
 
 function CollapsibleGroup({ group }: { group: NavGroup }) {

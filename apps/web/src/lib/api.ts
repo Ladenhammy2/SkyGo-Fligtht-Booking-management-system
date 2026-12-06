@@ -135,6 +135,11 @@ export type BookingAncillary = {
   ancillary_id: number;
   name: string | null;
   code: string | null;
+  category: string | null;
+  booking_segment_id: number | null;
+  booking_passenger_id: number | null;
+  status: "pending" | "issued" | "voided" | "refunded";
+  emd_number: string | null;
   qty: number;
   unit_minor: number;
   total_minor: number;
@@ -184,13 +189,31 @@ export type SeatMap = {
   seats: SeatMapSeat[];
 };
 
+export type ExtraOption = {
+  booking_segment_id?: number;
+  booking_passenger_id?: number;
+  unit_minor: number;
+  available: boolean;
+};
+
 export type Extra = {
   id: number;
   code: string;
   name: string;
   description: string | null;
   category: string;
-  unit_minor: number;
+  per: "booking" | "passenger" | "segment" | "pax_segment";
+  priced: boolean;
+  refundable: boolean;
+  limits: { booking: number | null; pax: number | null; segment: number | null };
+  options: ExtraOption[];
+};
+
+export type AncillaryItem = {
+  ancillary_id: number;
+  qty?: number;
+  booking_segment_id?: number;
+  booking_passenger_id?: number;
 };
 
 async function send<T>(
@@ -309,7 +332,7 @@ export function getExtras(pnr: string, token: string): Promise<Extra[]> {
 export function putAncillaries(
   pnr: string,
   token: string,
-  items: { ancillary_id: number; qty: number }[],
+  items: AncillaryItem[],
 ): Promise<Booking> {
   return send<Booking>(tk(pnr, token, "/ancillaries"), "PUT", { items });
 }
@@ -567,9 +590,30 @@ export interface AncillariesResult {
 
 export async function manageAncillaries(
   pnr: string, token: string, manageToken: string,
-  items: { ancillary_id: number; qty: number }[],
+  items: AncillaryItem[],
 ): Promise<AncillariesResult> {
   const r = await sendRaw<{ data: Booking; payment: AncillariesResult["payment"] }>(
     mg(pnr, token, "/ancillaries", manageToken), "POST", { items });
   return { booking: r.data, payment: r.payment };
+}
+
+export interface AncillaryActionResult {
+  booking: Booking;
+  refund: { reference: string; amount_minor: number; status: string } | null;
+}
+
+export async function manageAncillaryVoid(
+  pnr: string, token: string, manageToken: string, line: number,
+): Promise<AncillaryActionResult> {
+  const r = await sendRaw<{ data: Booking; refund: AncillaryActionResult["refund"] }>(
+    mg(pnr, token, `/ancillaries/${line}/void`, manageToken), "POST", {});
+  return { booking: r.data, refund: r.refund };
+}
+
+export async function manageAncillaryRefund(
+  pnr: string, token: string, manageToken: string, line: number,
+): Promise<AncillaryActionResult> {
+  const r = await sendRaw<{ data: Booking; refund: AncillaryActionResult["refund"] }>(
+    mg(pnr, token, `/ancillaries/${line}/refund`, manageToken), "POST", {});
+  return { booking: r.data, refund: r.refund };
 }

@@ -56,7 +56,10 @@ class BookingResource extends ApiResource
             'ancillaries' => $this->whenLoaded('ancillaries', fn () => $this->ancillaries->map(fn ($a) => [
                 'id' => $a->id, 'ancillary_id' => $a->ancillary_id,
                 'name' => $a->ancillary?->name, 'code' => $a->ancillary?->code,
+                'category' => $a->ancillary?->category?->value,
                 'booking_segment_id' => $a->booking_segment_id,
+                'booking_passenger_id' => $a->booking_passenger_id,
+                'status' => $a->status->value, 'emd_number' => $a->emd_number,
                 'qty' => $a->qty, 'unit_minor' => $a->unit_minor,
                 'total_minor' => $a->total_minor, 'meta' => $a->meta,
             ])->all()),

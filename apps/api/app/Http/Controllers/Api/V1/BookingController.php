@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Ancillaries\Services\AncillaryService;
 use App\Domain\Booking\Services\BookingService;
 use App\Domain\Fleet\Enums\SeatKind;
 use App\Http\Controllers\Controller;
@@ -12,7 +13,6 @@ use App\Http\Requests\BookingCreateRequest;
 use App\Http\Requests\BookingSeatsRequest;
 use App\Http\Requests\BookingTravellersRequest;
 use App\Http\Resources\BookingResource;
-use App\Models\Ancillary;
 use App\Models\Booking;
 use App\Models\FlightSeat;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +24,10 @@ use Illuminate\Http\Request;
  */
 class BookingController extends Controller
 {
-    public function __construct(private readonly BookingService $bookings) {}
+    public function __construct(
+        private readonly BookingService $bookings,
+        private readonly AncillaryService $ancillaries,
+    ) {}
 
     /** quote → draft (idempotent on reference) */
     public function store(BookingCreateRequest $request): BookingResource
@@ -127,37 +130,18 @@ class BookingController extends Controller
         ]]);
     }
 
-    /** purchasable extras for the booking's routes — seat fees excluded */
+    /**
+     * Sellable catalogue for this booking: per-route/family/segment offers
+     * resolved, limits + sales windows applied, seat fees excluded.
+     */
     public function extras(string $pnr, Request $request): JsonResponse
     {
-        $booking = $this->resolve($pnr, $request)->loadMissing('segments.flight');
-        $routeIds = $booking->segments->pluck('flight.route_id')->unique()->values();
+        $booking = $this->resolve($pnr, $request);
 
-        $ancillaries = Ancillary::query()->withoutGlobalScopes()
-            ->where('company_id', $booking->company_id)
-            ->where('status', 'active')
-            ->where('category', '!=', 'seat_fee')
-            ->with(['prices' => fn ($p) => $p->withoutGlobalScopes()->where('status', 'active')
-                ->whereNull('seat_type')
-                ->where(fn ($q) => $q->whereIn('route_id', $routeIds)->orWhereNull('route_id'))])
-            ->orderBy('category')->orderBy('name')->get();
-
-        $items = [];
-        foreach ($ancillaries as $a) {
-            $unit = $a->prices->sortBy('route_id')->first()?->amount_minor;
-            if ($unit === null) {
-                continue;
-            }
-            $items[] = [
-                'id' => $a->id,
-                'code' => $a->code,
-                'name' => $a->name,
-                'category' => $a->category,
-                'unit_minor' => $unit,
-            ];
-        }
-
-        return response()->json(['data' => $items, 'meta' => ['currency_code' => $booking->currency_code]]);
+        return response()->json([
+            'data' => $this->ancillaries->catalogue($booking),
+            'meta' => ['currency_code' => $booking->currency_code],
+        ]);
     }
 
     public function ancillaries(string $pnr, BookingAncillariesRequest $request): BookingResource
@@ -195,7 +179,7 @@ class BookingController extends Controller
     {
         $booking = Booking::query()->withoutGlobalScopes()
             ->where('pnr', strtoupper($pnr))
-            ->with(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.fareFamily', 'segments.hold.seats', 'passengers', 'ancillaries.ancillary'])
+            ->with(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.fareFamily', 'segments.hold.seats', 'passengers', 'ancillaries.ancillary', 'ancillaries.passenger', 'ancillaries.segment'])
             ->firstOrFail();
 
         $token = $request->query('token') ?? $request->header('X-Booking-Token');

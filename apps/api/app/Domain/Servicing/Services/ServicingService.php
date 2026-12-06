@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Servicing\Services;
 
+use App\Domain\Ancillaries\Services\AncillaryService;
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\Enums\PaymentStatus;
 use App\Domain\Documents\DocumentService;
@@ -40,6 +41,7 @@ class ServicingService
         private PricingService $pricing,
         private PaymentService $payments,
         private RefundService $refunds,
+        private AncillaryService $ancillaries,
         private NotificationService $notifications,
         private DocumentService $documents,
         private TicketService $tickets,
@@ -153,7 +155,7 @@ class ServicingService
     // ------------------------------------------------------------------
 
     /**
-     * @param  list<array{ancillary_id: int, qty?: int}>  $items
+     * @param  list<array{ancillary_id: int, qty?: int, booking_segment_id?: int|null, booking_passenger_id?: int|null}>  $items
      * @return array{0: Booking, 1: ?Payment} payment to collect, if any
      */
     public function addAncillaries(Booking $booking, array $items): array
@@ -164,23 +166,12 @@ class ServicingService
 
         $added = 0;
         DB::transaction(function () use ($booking, $items, &$added): void {
-            foreach ($items as $item) {
-                $price = DB::table('ancillary_prices')
-                    ->where('ancillary_id', (int) $item['ancillary_id'])
-                    ->where('company_id', $booking->company_id)->first();
-                abort_unless($price !== null, 422, 'Unknown ancillary.');
-                $qty = max(1, (int) ($item['qty'] ?? 1));
-                $total = (int) $price->amount_minor * $qty;
-                $booking->ancillaries()->create([
-                    'ancillary_id' => (int) $item['ancillary_id'],
-                    'qty' => $qty,
-                    'unit_minor' => (int) $price->amount_minor,
-                    'total_minor' => $total,
-                    'meta' => ['post_booking' => true],
-                ]);
-                $added += $total;
+            foreach ($this->ancillaries->priceItems($booking, $items) as $row) {
+                $row['meta'] = ['post_booking' => true];
+                $booking->ancillaries()->create($row);
+                $added += (int) $row['total_minor'];
             }
-            $booking->update(['total_minor' => $booking->total_minor + $added]);
+            $this->ancillaries->syncTotal($booking->refresh());
         });
 
         $payment = null;
@@ -188,6 +179,10 @@ class ServicingService
             [$payment] = $this->payments->initiateServicingPayment(
                 $booking->refresh(), 'fake', $added, 'extras');
             $booking->update(['payment_status' => PaymentStatus::Pending]);
+        } else {
+            // family-included / non-priced — nothing to collect, issue EMDs now
+            $this->ancillaries->issueForBooking($booking->refresh());
+            $this->documents->generateAsync($booking);
         }
 
         return [$booking->refresh(), $payment];
@@ -370,7 +365,8 @@ class ServicingService
                 $refund = $this->refunds->request($booking->refresh(), $actor, 0, $reason ?? 'customer cancel', 'full');
             }
 
-            // e-tickets dead the moment the booking does — refund state decides void vs refunded
+            // EMDs follow product refundability; tickets die with the booking
+            $this->ancillaries->settleForCancel($booking->refresh());
             $this->tickets->voidForBooking($booking->refresh());
         });
 

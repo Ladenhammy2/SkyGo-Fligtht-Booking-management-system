@@ -584,12 +584,15 @@ export interface PromoCode {
   created_at: string | null;
 }
 
-export type AncillaryCategory = "seat_fee" | "baggage" | "meal" | "other";
+export type AncillaryCategory =
+  | "seat_fee" | "baggage" | "meal" | "priority" | "lounge" | "sports" | "assistance" | "other";
+export type AncillaryPer = "booking" | "passenger" | "segment" | "pax_segment";
 
 export interface AncillaryPrice {
   id?: number;
   route_id: number | null;
   seat_type: string | null;
+  fare_family_id: number | null;
   currency_code: string;
   amount_minor: number;
 }
@@ -599,9 +602,35 @@ export interface Ancillary {
   code: string;
   name: string;
   category: AncillaryCategory;
+  per: AncillaryPer;
   status: RowStatus;
+  max_per_booking: number | null;
+  max_per_pax: number | null;
+  max_per_segment: number | null;
+  window_open_hours: number | null;
+  window_close_hours: number | null;
+  priced: boolean;
+  refundable: boolean;
+  void_hours: number;
+  description: string | null;
   prices?: AncillaryPrice[];
   created_at: string | null;
+}
+
+export interface AncillaryRevenueRow {
+  id: number;
+  code: string;
+  name: string;
+  category: string;
+  qty_sold: number;
+  gross_minor: number;
+  refunded_minor: number;
+  voided_minor: number;
+  net_minor: number;
+}
+export interface AncillaryRevenue {
+  rows: AncillaryRevenueRow[];
+  totals: { gross_minor: number; refunded_minor: number; voided_minor: number; net_minor: number };
 }
 
 // --- Phase 9: payments, finance, notifications -------------------------------
@@ -727,7 +756,11 @@ export interface AdminBooking {
   created_at: string | null;
   passengers?: AdminBookingPassenger[];
   segments?: AdminBookingSegment[];
-  ancillaries?: { id: number; name: string | null; qty: number; total_minor: number }[];
+  ancillaries?: {
+    id: number; name: string | null; code: string | null; category: string | null;
+    qty: number; total_minor: number; status: string; emd_number: string | null;
+    booking_segment_id: number | null; booking_passenger_id: number | null;
+  }[];
   status_events?: { from: string | null; to: string; reason: string | null; at: string }[];
 }
 

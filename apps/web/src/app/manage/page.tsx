@@ -5,12 +5,14 @@ import { useSearchParams } from "next/navigation";
 import {
   manageLookup, manageSendOtp, manageVerifyOtp, manageContacts,
   manageAssistance, manageSeats, manageChangeQuote, manageChange,
-  manageRefundability, manageCancel, manageAncillaries, getSeatMap, getExtras,
+  manageRefundability, manageCancel, manageAncillaries,
+  manageAncillaryVoid, manageAncillaryRefund, getSeatMap, getExtras,
   searchFlights, documentUrl,
   type Booking, type ChangeQuote, type Refundability,
-  type SeatMap, type Extra, type SearchLeg,
+  type SeatMap, type Extra, type SearchLeg, type AncillaryItem,
 } from "@/lib/api";
 import { money, localTime } from "@/lib/api";
+import ExtrasCatalogue from "@/components/extras-catalogue";
 
 const SENSITIVE = "A verification code is required — confirm it with the code we emailed you.";
 
@@ -57,6 +59,7 @@ function Manage() {
 
   const [extras, setExtras] = useState<Extra[] | null>(null);
   const [extrasOpen, setExtrasOpen] = useState(false);
+  const [extraItems, setExtraItems] = useState<AncillaryItem[]>([]);
 
   const [changeLeg, setChangeLeg] = useState<number | null>(null);
   const [changeDate, setChangeDate] = useState("");
@@ -88,6 +91,14 @@ function Manage() {
   });
 
   const needVerify = !manageToken;
+
+  // provider hand-off — the sim page forwards pnr+token to its return
+  // link, so the redirect URL must carry them (same as checkout)
+  const payReturn = (url: string) => {
+    if (!booking) return url;
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}pnr=${encodeURIComponent(booking.pnr)}&token=${encodeURIComponent(token)}`;
+  };
 
   return (
     <main className="flex-1 bg-surface pt-24">
@@ -381,7 +392,7 @@ function Manage() {
                           });
                           setBooking(r.booking); setChangeLeg(null); setQuote(null);
                           if (r.payment?.redirect_url) {
-                            window.location.href = r.payment.redirect_url;
+                            window.location.href = payReturn(r.payment.redirect_url);
                             return;
                           }
                           if (r.refund) {
@@ -418,28 +429,91 @@ function Manage() {
                   )}
                 </div>
                 {booking.ancillaries.length > 0 && (
-                  <ul className="mt-2 space-y-1 text-sm text-ink-soft">
+                  <ul className="mt-2 space-y-1.5 text-sm text-ink-soft">
                     {booking.ancillaries.map((a) => (
-                      <li key={a.id}>{a.qty}× {a.name ?? a.code} — {money(a.total_minor, booking.currency_code)}</li>
+                      <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
+                        <span className={a.status === "issued" || a.status === "pending" ? "" : "line-through opacity-60"}>
+                          {a.qty}× {a.name ?? a.code}
+                          {a.booking_passenger_id && (
+                            <span className="text-xs"> · {booking.passengers.find((p) => p.id === a.booking_passenger_id)?.first_name ?? "pax"}</span>
+                          )}
+                          {" — "}{money(a.total_minor, booking.currency_code)}
+                          {a.emd_number && <span className="ml-1 font-mono text-xs text-ink-soft">[{a.emd_number}]</span>}
+                        </span>
+                        <span className="flex items-center gap-2">
+                          {a.status !== "issued" && a.status !== "pending" && (
+                            <Chip tone={a.status === "refunded" ? "gold" : "red"}>{a.status}</Chip>
+                          )}
+                          {a.status === "issued" && !needVerify && (
+                            <>
+                              <button
+                                type="button" disabled={busy}
+                                className="text-xs font-bold text-navy-700 underline disabled:opacity-40"
+                                onClick={() => run(async () => {
+                                  if (!manageToken) return;
+                                  const r = await manageAncillaryVoid(booking.pnr, token, manageToken, a.id);
+                                  setBooking(r.booking);
+                                  setNotice(r.refund
+                                    ? `EMD voided — ${money(r.refund.amount_minor, booking.currency_code)} refunded.`
+                                    : "EMD voided.");
+                                })}
+                              >
+                                Void
+                              </button>
+                              <button
+                                type="button" disabled={busy}
+                                className="text-xs font-bold text-rose-600 underline disabled:opacity-40"
+                                onClick={() => run(async () => {
+                                  if (!manageToken) return;
+                                  const r = await manageAncillaryRefund(booking.pnr, token, manageToken, a.id);
+                                  setBooking(r.booking);
+                                  setNotice(r.refund
+                                    ? `EMD refunded — ${money(r.refund.amount_minor, booking.currency_code)} (${r.refund.reference}).`
+                                    : "EMD refunded.");
+                                })}
+                              >
+                                Refund
+                              </button>
+                            </>
+                          )}
+                        </span>
+                      </li>
                     ))}
                   </ul>
                 )}
-                {extrasOpen && extras && (
-                  <ExtrasPicker
-                    extras={extras}
-                    busy={busy}
-                    onAdd={(items) => run(async () => {
-                      if (!manageToken) return;
-                      const r = await manageAncillaries(booking.pnr, token, manageToken, items);
-                      setBooking(r.booking); setExtrasOpen(false);
-                      if (r.payment?.redirect_url) {
-                        window.location.href = r.payment.redirect_url;
-                        return;
-                      }
-                      setNotice("Extras added.");
-                    })}
-                    onClose={() => { setExtrasOpen(false); }}
-                  />
+                {extrasOpen && extras && booking && (
+                  <div className="mt-3">
+                    <ExtrasCatalogue
+                      extras={extras}
+                      booking={booking}
+                      currency={booking.currency_code}
+                      onChange={(items) => setExtraItems(items)}
+                    />
+                    <div className="mt-3 flex gap-2">
+                      <button
+                        type="button" disabled={busy || extraItems.length === 0}
+                        onClick={() => run(async () => {
+                          if (!manageToken) return;
+                          const r = await manageAncillaries(booking.pnr, token, manageToken, extraItems);
+                          setBooking(r.booking); setExtrasOpen(false); setExtraItems([]);
+                          if (r.payment?.redirect_url) {
+                            window.location.href = payReturn(r.payment.redirect_url);
+                            return;
+                          }
+                          setNotice("Extras added.");
+                        })}
+                        className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+                      >
+                        Add & pay
+                      </button>
+                      <button
+                        type="button" onClick={() => { setExtrasOpen(false); setExtraItems([]); }}
+                        className="text-sm font-bold text-ink-soft"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
                 )}
               </section>
             )}
@@ -655,44 +729,6 @@ function ChangeFlow({ seg, date, setDate, options, sel, quote, busy, onSearch, o
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-function ExtrasPicker({ extras, busy, onAdd, onClose }: {
-  extras: Extra[]; busy: boolean;
-  onAdd: (items: { ancillary_id: number; qty: number }[]) => void;
-  onClose: () => void;
-}) {
-  const [qty, setQty] = useState<Record<number, number>>({});
-  const items = Object.entries(qty)
-    .filter(([, q]) => q > 0)
-    .map(([id, q]) => ({ ancillary_id: Number(id), qty: q }));
-  return (
-    <div className="mt-3 space-y-2">
-      {extras.map((x) => (
-        <div key={x.id} className="flex items-center justify-between rounded-lg border border-line p-3">
-          <div>
-            <p className="text-sm font-bold text-ink">{x.name}</p>
-            <p className="text-xs text-ink-soft">{money(x.unit_minor, "USD")} each</p>
-          </div>
-          <input
-            type="number" min={0} max={10} value={qty[x.id] ?? 0}
-            onChange={(e) => { setQty({ ...qty, [x.id]: Number(e.target.value) }); }}
-            className="w-16 rounded-lg border border-line px-2 py-1 text-center text-sm outline-none"
-          />
-        </div>
-      ))}
-      <div className="flex gap-2">
-        <button
-          type="button" disabled={busy || items.length === 0}
-          onClick={() => { onAdd(items); }}
-          className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
-        >
-          Add & pay
-        </button>
-        <button type="button" onClick={onClose} className="text-sm font-bold text-ink-soft">Close</button>
-      </div>
     </div>
   );
 }

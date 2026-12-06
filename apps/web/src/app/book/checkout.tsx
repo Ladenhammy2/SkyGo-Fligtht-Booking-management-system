@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type {
+  AncillaryItem,
   Booking,
   BookingDocument,
   Extra,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/api";
 import { CheckoutSidebar } from "./sidebar";
 import { SeatPicker } from "./seat-picker";
+import ExtrasCatalogue from "@/components/extras-catalogue";
 
 const LS_KEY = "skygo.checkout.v1";
 const STEPS = [
@@ -814,7 +816,7 @@ function ExtrasStep({
   const [maps, setMaps] = useState<Record<number, SeatMap>>({});
   const [picks, setPicks] = useState<Record<number, number[]>>({});
   const [extras, setExtras] = useState<Extra[]>([]);
-  const [qty, setQty] = useState<Record<number, number>>({});
+  const [extraItems, setExtraItems] = useState<AncillaryItem[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -835,11 +837,6 @@ function ExtrasStep({
         setMaps(m);
         setPicks(p);
         setExtras(ex);
-        const q: Record<number, number> = {};
-        for (const a of booking.ancillaries) {
-          if (!a.meta?.seat) q[a.ancillary_id] = a.qty;
-        }
-        setQty(q);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Load failed"));
     return () => {
@@ -864,10 +861,7 @@ function ExtrasStep({
         if (!r) return;
       }
     }
-    const items = Object.entries(qty)
-      .filter(([, q]) => q > 0)
-      .map(([id, q]) => ({ ancillary_id: Number(id), qty: q }));
-    const r = await run(() => putAncillaries(booking.pnr, token, items));
+    const r = await run(() => putAncillaries(booking.pnr, token, extraItems));
     if (r) onDone();
   };
 
@@ -900,55 +894,14 @@ function ExtrasStep({
         <p className="mt-1 text-sm text-ink-soft">
           Optional — nothing is pre-selected.
         </p>
-        <div className="mt-4 space-y-3">
-          {extras.length === 0 && (
-            <p className="text-sm text-ink-soft">No extras on this route.</p>
-          )}
-          {extras.map((x) => (
-            <div
-              key={x.id}
-              className="flex items-center justify-between gap-4 rounded-xl border border-line px-4 py-3"
-            >
-              <div>
-                <div className="text-sm font-bold text-ink">{x.name}</div>
-                {x.description && (
-                  <div className="text-xs text-ink-soft">{x.description}</div>
-                )}
-                <div className="mt-0.5 text-xs font-bold text-navy-700">
-                  {money(x.unit_minor, booking.currency_code)}
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-label={`Remove ${x.name}`}
-                  onClick={() =>
-                    setQty((q) => ({
-                      ...q,
-                      [x.id]: Math.max(0, (q[x.id] ?? 0) - 1),
-                    }))
-                  }
-                  className="grid size-8 place-items-center rounded-lg border border-line text-lg font-bold text-ink disabled:opacity-30"
-                  disabled={(qty[x.id] ?? 0) === 0}
-                >
-                  −
-                </button>
-                <span className="w-5 text-center text-sm font-bold">
-                  {qty[x.id] ?? 0}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Add ${x.name}`}
-                  onClick={() =>
-                    setQty((q) => ({ ...q, [x.id]: (q[x.id] ?? 0) + 1 }))
-                  }
-                  className="grid size-8 place-items-center rounded-lg border border-line text-lg font-bold text-ink"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="mt-4">
+          <ExtrasCatalogue
+            extras={extras}
+            booking={booking}
+            currency={booking.currency_code}
+            existing={booking.ancillaries}
+            onChange={(items) => setExtraItems(items)}
+          />
         </div>
       </section>
 

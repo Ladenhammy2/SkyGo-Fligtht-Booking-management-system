@@ -78,11 +78,24 @@ class ApplyPricingApproval
             if ($model === AncillaryPrice::class) {
                 unset($attrs['company_id']); // child of ancillary — no company column
             }
+            $prices = null;
+            if ($model === Ancillary::class && array_key_exists('prices', $attrs)) {
+                $prices = $attrs['prices'];
+                unset($attrs['prices']);
+            }
             $id = $payload['id'] ?? null;
             if ($id !== null) {
                 $model::query()->withoutGlobalScopes()->whereKey($id)->update($attrs);
+                $row = $model::query()->withoutGlobalScopes()->findOrFail($id);
             } else {
-                $model::query()->withoutGlobalScopes()->create($attrs);
+                $row = $model::query()->withoutGlobalScopes()->create($attrs);
+            }
+            // ancillary upserts carry their price list as children — replace
+            if ($prices !== null && $row instanceof Ancillary) {
+                $row->prices()->delete();
+                foreach ($prices as $p) {
+                    $row->prices()->create($p);
+                }
             }
         });
     }

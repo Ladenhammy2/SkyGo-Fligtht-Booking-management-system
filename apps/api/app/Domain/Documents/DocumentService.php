@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class DocumentService
 {
-    public const KINDS = ['itinerary', 'eticket', 'receipt'];
+    public const KINDS = ['itinerary', 'eticket', 'receipt', 'emd'];
 
     public function generateAsync(Booking $booking): void
     {
@@ -30,11 +30,16 @@ class DocumentService
         $booking->loadMissing([
             'segments.flight.route.origin', 'segments.flight.route.destination',
             'segments.fareFamily', 'passengers', 'tickets.coupons', 'payments',
+            'ancillaries.ancillary', 'ancillaries.passenger', 'ancillaries.segment',
         ]);
 
         foreach (self::KINDS as $kind) {
             // receipts only exist once money moved
             if ($kind === 'receipt' && $booking->payments->isEmpty()) {
+                continue;
+            }
+            // EMDs only exist once an ancillary issued (or was refunded/voided)
+            if ($kind === 'emd' && $booking->ancillaries->where('emd_number', '!=', null)->isEmpty()) {
                 continue;
             }
 

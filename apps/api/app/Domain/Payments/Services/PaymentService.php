@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Payments\Services;
 
+use App\Domain\Ancillaries\Services\AncillaryService;
 use App\Domain\Booking\Services\BookingService;
 use App\Domain\Documents\DocumentService;
 use App\Domain\Identity\Services\ApprovalService;
@@ -46,6 +47,7 @@ class PaymentService
         private readonly PaymentRegistry $registry,
         private readonly BookingService $bookings,
         private readonly TicketService $tickets,
+        private readonly AncillaryService $ancillaries,
         private readonly LedgerService $ledger,
         private readonly NotificationService $notifications,
         private readonly DocumentService $documents,
@@ -266,6 +268,7 @@ class PaymentService
 
         // exactly-once side-effects (all internally idempotent)
         $this->tickets->issueForBooking($booking);
+        $this->ancillaries->issueForBooking($booking, $payment);
         $this->ledger->postPaymentReceived($payment);
         $this->notifications->queueBooking($booking, 'booking_confirmed');
         $this->notifications->queueBooking($booking, 'payment_receipt');

@@ -121,6 +121,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::put('/{pnr}/assistance', [ManageBookingController::class, 'assistance'])->name('assistance');
             Route::put('/{pnr}/seats', [ManageBookingController::class, 'seats'])->name('seats');
             Route::post('/{pnr}/ancillaries', [ManageBookingController::class, 'ancillaries'])->name('ancillaries');
+            Route::post('/{pnr}/ancillaries/{line}/void', [ManageBookingController::class, 'ancillaryVoid'])->name('ancillaries.void');
+            Route::post('/{pnr}/ancillaries/{line}/refund', [ManageBookingController::class, 'ancillaryRefund'])->name('ancillaries.refund');
             Route::post('/{pnr}/change/quote', [ManageBookingController::class, 'changeQuote'])->name('change.quote');
             Route::post('/{pnr}/change', [ManageBookingController::class, 'change'])->name('change');
             Route::get('/{pnr}/refundability', [ManageBookingController::class, 'refundability'])->name('refundability');
@@ -241,6 +243,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:payments.refund')->name('admin.bookings.refund');
         Route::post('/admin/bookings/{id}/resend', [AdminBookingController::class, 'resend'])
             ->middleware('permission:bookings.update')->name('admin.bookings.resend');
+        Route::post('/admin/bookings/{id}/ancillaries/{line}/void', [AdminBookingController::class, 'ancillaryVoid'])
+            ->middleware('permission:payments.refund')->name('admin.bookings.ancillaries.void');
+        Route::post('/admin/bookings/{id}/ancillaries/{line}/refund', [AdminBookingController::class, 'ancillaryRefund'])
+            ->middleware('permission:payments.refund')->name('admin.bookings.ancillaries.refund');
 
         // Payments — staff console, offline capture (maker-checker), refunds
         Route::get('/admin/payments', [AdminPaymentController::class, 'index'])
@@ -357,6 +363,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:inventory.manage')->name('admin.flight-seats.toggle-block');
 
         // Pricing — reads view-gated; writes stage ApprovalRequests (202).
+        Route::get('/admin/ancillaries/revenue', [AncillaryController::class, 'revenue'])
+            ->middleware('permission:ancillaries.view')->name('admin.ancillaries.revenue');
         foreach ([
             ['fare-families', FareFamilyController::class, 'fareFamily', 'fares.view', 'fares.manage'],
             ['fares', FareController::class, 'fare', 'fares.view', 'fares.manage'],

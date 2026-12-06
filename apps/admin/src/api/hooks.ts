@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, getTenantSelection, getToken } from "./client";
 import type {
   AdminBooking,
+  AncillaryRevenue,
   ApprovalRequest,
   AuditLog,
   BookingTimeline,
@@ -730,6 +731,35 @@ export function useRefundBooking(id: number) {
     mutationFn: (v: { amount_minor?: number; reason?: string; method?: string }) =>
       api.post<unknown>(`/admin/bookings/${String(id)}/refund`, v),
     onSuccess: () => { invalidateBooking(qc, id); },
+  });
+}
+
+export function useAncillaryVoid(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ line, method }: { line: number; method?: string }) =>
+      api.post<unknown>(`/admin/bookings/${String(id)}/ancillaries/${String(line)}/void`, { method }),
+    onSuccess: () => { invalidateBooking(qc, id); },
+  });
+}
+
+export function useAncillaryRefund(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ line, method }: { line: number; method?: string }) =>
+      api.post<unknown>(`/admin/bookings/${String(id)}/ancillaries/${String(line)}/refund`, { method }),
+    onSuccess: () => { invalidateBooking(qc, id); },
+  });
+}
+
+export function useAncillaryRevenue(
+  params: { from?: string; to?: string; branch_id?: number },
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["/admin/ancillaries/revenue", params],
+    queryFn: () => api.get<AncillaryRevenue>("/admin/ancillaries/revenue", params),
+    enabled,
   });
 }
 

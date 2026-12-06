@@ -46,7 +46,7 @@ export default function FraudPage() {
       header: "Amount",
       cell: ({ row }) =>
         row.original.payment ? (
-          <MoneyText minor={row.original.payment.amount_minor} currency="USD" />
+          <MoneyText minor={row.original.payment.amount_minor} />
         ) : (
           "—"
         ),

@@ -16,6 +16,17 @@ class TicketNumberAllocator
 {
     public function next(int $companyId): string
     {
+        return $this->allocate($companyId, 'SKG');
+    }
+
+    /** EMD document numbers share the sequence — globally unique across kinds. */
+    public function nextEmd(int $companyId): string
+    {
+        return $this->allocate($companyId, 'EMD');
+    }
+
+    private function allocate(int $companyId, string $prefix): string
+    {
         // Atomic upsert: first row seeds next_value=2 and yields 1.
         DB::statement(
             'INSERT INTO ticket_sequences (company_id, next_value, created_at, updated_at)
@@ -26,6 +37,6 @@ class TicketNumberAllocator
 
         $seq = (int) DB::scalar('SELECT LAST_INSERT_ID()') - 1;
 
-        return sprintf('SKG-%s-%010d', $companyId, $seq);
+        return sprintf('%s-%s-%010d', $prefix, $companyId, $seq);
     }
 }

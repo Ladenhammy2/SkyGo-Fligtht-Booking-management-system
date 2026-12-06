@@ -5,7 +5,10 @@ import { X } from "lucide-react";
 import { z } from "zod";
 import { ApiError } from "@/api/client";
 import { useCreateResource, useDeleteResource, useResourceList, useUpdateResource } from "@/api/hooks";
-import type { Ancillary, AncillaryCategory, AncillaryPrice, NetworkRoute } from "@/api/types";
+import type {
+  Ancillary, AncillaryCategory, AncillaryPer, AncillaryPrice,
+  FareFamily, NetworkRoute,
+} from "@/api/types";
 import { Button, Card, ErrorText, Field, Input, Select } from "@/components/ui";
 import { SearchSelect, type SearchPick } from "@/components/SearchSelect";
 
@@ -13,7 +16,17 @@ const catOpts: { value: AncillaryCategory; label: string }[] = [
   { value: "seat_fee", label: "Seat fee" },
   { value: "baggage", label: "Baggage" },
   { value: "meal", label: "Meal" },
+  { value: "priority", label: "Priority" },
+  { value: "lounge", label: "Lounge" },
+  { value: "sports", label: "Sports" },
+  { value: "assistance", label: "Assistance" },
   { value: "other", label: "Other" },
+];
+const perOpts: { value: AncillaryPer; label: string }[] = [
+  { value: "booking", label: "Per booking" },
+  { value: "passenger", label: "Per passenger" },
+  { value: "segment", label: "Per flight" },
+  { value: "pax_segment", label: "Per pax × flight" },
 ];
 const statusOpts = [
   { value: "active", label: "Active" },
@@ -23,6 +36,7 @@ const statusOpts = [
 interface PriceRow {
   route: SearchPick | null;
   seat_type: string;
+  family: SearchPick | null;
   currency_code: string;
   amount: string; // major units in the form; converted to minor on submit
 }
@@ -31,25 +45,50 @@ interface AncForm {
   code: string;
   name: string;
   category: AncillaryCategory;
+  per: AncillaryPer;
   status: "active" | "inactive";
+  max_per_booking: string;
+  max_per_pax: string;
+  max_per_segment: string;
+  window_open_hours: string;
+  window_close_hours: string;
+  priced: boolean;
+  refundable: boolean;
+  void_hours: string;
+  description: string;
   prices: PriceRow[];
 }
 
 const schema = z.object({
   code: z.string().min(1, "Code is required").max(30).toUpperCase(),
   name: z.string().min(1, "Name is required"),
-  category: z.enum(["seat_fee", "baggage", "meal", "other"]),
+  category: z.enum(["seat_fee", "baggage", "meal", "priority", "lounge", "sports", "assistance", "other"]),
+  per: z.enum(["booking", "passenger", "segment", "pax_segment"]),
   status: z.enum(["active", "inactive"]),
 });
+
+const numOrNull = (v: string): number | null =>
+  v.trim() === "" ? null : Math.max(0, Math.trunc(Number(v)));
 
 const toForm = (a: Ancillary): AncForm => ({
   code: a.code,
   name: a.name,
   category: a.category,
+  per: a.per,
   status: a.status,
+  max_per_booking: a.max_per_booking?.toString() ?? "",
+  max_per_pax: a.max_per_pax?.toString() ?? "",
+  max_per_segment: a.max_per_segment?.toString() ?? "",
+  window_open_hours: a.window_open_hours?.toString() ?? "",
+  window_close_hours: a.window_close_hours?.toString() ?? "",
+  priced: a.priced,
+  refundable: a.refundable,
+  void_hours: a.void_hours.toString(),
+  description: a.description ?? "",
   prices: (a.prices ?? []).map((p: AncillaryPrice) => ({
     route: p.route_id ? { id: p.route_id, label: `#${String(p.route_id)}` } : null,
     seat_type: p.seat_type ?? "",
+    family: p.fare_family_id ? { id: p.fare_family_id, label: `#${String(p.fare_family_id)}` } : null,
     currency_code: p.currency_code,
     amount: (p.amount_minor / 100).toFixed(2),
   })),
@@ -59,18 +98,36 @@ const toPayload = (v: AncForm): Record<string, unknown> => ({
   code: v.code,
   name: v.name,
   category: v.category,
+  per: v.per,
   status: v.status,
+  max_per_booking: numOrNull(v.max_per_booking),
+  max_per_pax: numOrNull(v.max_per_pax),
+  max_per_segment: numOrNull(v.max_per_segment),
+  window_open_hours: numOrNull(v.window_open_hours),
+  window_close_hours: numOrNull(v.window_close_hours),
+  priced: v.priced,
+  refundable: v.refundable,
+  void_hours: numOrNull(v.void_hours) ?? 24,
+  description: v.description.trim() !== "" ? v.description.trim() : null,
   prices: v.prices
     .filter((p) => p.amount !== "" && p.currency_code.length === 3)
     .map((p) => ({
       route_id: p.route?.id ?? null,
       seat_type: p.seat_type || null,
+      fare_family_id: p.family?.id ?? null,
       currency_code: p.currency_code.toUpperCase(),
       amount_minor: Math.round(Number(p.amount) * 100),
     })),
 });
 
-const emptyRow: PriceRow = { route: null, seat_type: "", currency_code: "USD", amount: "" };
+const emptyRow: PriceRow = { route: null, seat_type: "", family: null, currency_code: "USD", amount: "" };
+const emptyForm: AncForm = {
+  code: "", name: "", category: "other", per: "booking", status: "active",
+  max_per_booking: "", max_per_pax: "", max_per_segment: "",
+  window_open_hours: "", window_close_hours: "",
+  priced: true, refundable: true, void_hours: "24", description: "",
+  prices: [],
+};
 
 export default function AncillariesPage() {
   const [params, setParams] = useState<Record<string, string | number | boolean | undefined>>({
@@ -81,7 +138,7 @@ export default function AncillariesPage() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [form, setForm] = useState<AncForm>({ code: "", name: "", category: "other", status: "active", prices: [] });
+  const [form, setForm] = useState<AncForm>({ ...emptyForm, prices: [] });
 
   const list = useResourceList<Ancillary>("/admin/ancillaries", params);
   const create = useCreateResource<Ancillary>("/admin/ancillaries");
@@ -129,6 +186,11 @@ export default function AncillariesPage() {
       cell: ({ row }) => <span className="capitalize">{row.original.category.replace("_", " ")}</span>,
     },
     {
+      accessorKey: "per",
+      header: "Scope",
+      cell: ({ row }) => perOpts.find((o) => o.value === row.original.per)?.label ?? row.original.per,
+    },
+    {
       id: "prices",
       header: "Prices",
       cell: ({ row }) =>
@@ -137,7 +199,11 @@ export default function AncillariesPage() {
             {(row.original.prices ?? []).map((p, i) => (
               <span key={p.id ?? i} className="mr-2 inline-block">
                 <MoneyText minor={p.amount_minor} currency={p.currency_code} />
-                {p.seat_type ? ` · ${p.seat_type}` : p.route_id ? ` · R${String(p.route_id)}` : " · all routes"}
+                {([
+                  p.seat_type,
+                  p.route_id ? `R${String(p.route_id)}` : null,
+                  p.fare_family_id ? `F${String(p.fare_family_id)}` : null,
+                ].filter((d): d is string => d !== null && d !== "").map((d) => ` · ${d}`).join("") || " · all routes")}
               </span>
             ))}
           </span>
@@ -196,7 +262,7 @@ export default function AncillariesPage() {
         actions={
           <Button
             onClick={() => {
-              setForm({ code: "", name: "", category: "other", status: "active", prices: [emptyRow] });
+              setForm({ ...emptyForm, prices: [{ ...emptyRow }] });
               setEditing(null);
               setError(null);
               setOpen(true);
@@ -255,6 +321,48 @@ export default function AncillariesPage() {
                     {catOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </Select>
                 </Field>
+                <Field label="Sold per">
+                  <Select value={form.per} onChange={(e) => { setForm((f) => ({ ...f, per: e.target.value as AncillaryPer })); }}>
+                    {perOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </Select>
+                </Field>
+                <div className="col-span-2">
+                  <Field label="Description">
+                    <Input value={form.description} onChange={(e) => { setForm((f) => ({ ...f, description: e.target.value })); }} placeholder="Shown to customers" />
+                  </Field>
+                </div>
+
+                <Field label="Max / booking">
+                  <Input type="number" min="0" value={form.max_per_booking} onChange={(e) => { setForm((f) => ({ ...f, max_per_booking: e.target.value })); }} placeholder="∞" />
+                </Field>
+                <Field label="Max / passenger">
+                  <Input type="number" min="0" value={form.max_per_pax} onChange={(e) => { setForm((f) => ({ ...f, max_per_pax: e.target.value })); }} placeholder="∞" />
+                </Field>
+                <Field label="Max / flight">
+                  <Input type="number" min="0" value={form.max_per_segment} onChange={(e) => { setForm((f) => ({ ...f, max_per_segment: e.target.value })); }} placeholder="∞" />
+                </Field>
+                <Field label="Void window (h)">
+                  <Input type="number" min="0" value={form.void_hours} onChange={(e) => { setForm((f) => ({ ...f, void_hours: e.target.value })); }} />
+                </Field>
+                <Field label="Sale opens (h before dep)">
+                  <Input type="number" min="0" value={form.window_open_hours} onChange={(e) => { setForm((f) => ({ ...f, window_open_hours: e.target.value })); }} placeholder="Always" />
+                </Field>
+                <Field label="Sale closes (h before dep)">
+                  <Input type="number" min="0" value={form.window_close_hours} onChange={(e) => { setForm((f) => ({ ...f, window_close_hours: e.target.value })); }} placeholder="Always" />
+                </Field>
+
+                <div className="col-span-2 flex gap-6">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={form.priced}
+                      onChange={(e) => { setForm((f) => ({ ...f, priced: e.target.checked })); }} />
+                    Priced (uncheck for free assistance)
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={form.refundable}
+                      onChange={(e) => { setForm((f) => ({ ...f, refundable: e.target.checked })); }} />
+                    Refundable
+                  </label>
+                </div>
 
                 <div className="col-span-2 mt-1 border-t border-(--color-border) pt-3">
                   <div className="mb-3 flex items-center justify-between">
@@ -268,7 +376,7 @@ export default function AncillariesPage() {
                   <div className="space-y-3">
                     {form.prices.map((p, i) => (
                       <div key={i} className="grid grid-cols-12 items-end gap-2 rounded-(--radius-md) border border-(--color-border) p-3">
-                        <div className="col-span-5">
+                        <div className="col-span-4">
                           <Field label="Route (blank = all)">
                             <SearchSelect<NetworkRoute>
                               endpoint="/admin/routes"
@@ -279,19 +387,30 @@ export default function AncillariesPage() {
                             />
                           </Field>
                         </div>
-                        <div className="col-span-3">
+                        <div className="col-span-4">
+                          <Field label="Fare family (opt)">
+                            <SearchSelect<FareFamily>
+                              endpoint="/admin/fare-families"
+                              value={p.family}
+                              onChange={(v) => { setPrice(i, { family: v }); }}
+                              getLabel={(r) => r.name}
+                              placeholder="All families"
+                            />
+                          </Field>
+                        </div>
+                        <div className="col-span-4">
                           <Field label="Seat type (opt)">
                             <Input value={p.seat_type} onChange={(e) => { setPrice(i, { seat_type: e.target.value }); }} placeholder="extra_legroom" />
                           </Field>
                         </div>
-                        <div className="col-span-2">
+                        <div className="col-span-4">
                           <Field label="CCY">
                             <Input value={p.currency_code} maxLength={3}
                               onChange={(e) => { setPrice(i, { currency_code: e.target.value.toUpperCase() }); }} />
                           </Field>
                         </div>
-                        <div className="col-span-2">
-                          <Field label="Amount">
+                        <div className="col-span-4">
+                          <Field label="Amount (0 = included)">
                             <Input type="number" min="0" step="0.01" value={p.amount}
                               onChange={(e) => { setPrice(i, { amount: e.target.value }); }} />
                           </Field>

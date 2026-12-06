@@ -5,6 +5,8 @@ import { ApiError } from "@/api/client";
 import {
   useAddBookingNote,
   useAdminBooking,
+  useAncillaryRefund,
+  useAncillaryVoid,
   useBookingTimeline,
   useCancelBooking,
   useRefundBooking,
@@ -28,6 +30,8 @@ export default function BookingDetailPage() {
   const resend = useResendBooking(bookingId ?? 0);
   const addNote = useAddBookingNote(bookingId ?? 0);
   const rename = useRenamePassenger(bookingId ?? 0);
+  const ancillaryVoid = useAncillaryVoid(bookingId ?? 0);
+  const ancillaryRefund = useAncillaryRefund(bookingId ?? 0);
 
   const [err, setErr] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -156,9 +160,47 @@ export default function BookingDetailPage() {
             <h2 className="text-lg font-bold">Contact</h2>
             <p className="mt-1 text-sm">{b.contact_email}{b.contact_phone ? ` · ${b.contact_phone}` : ""}</p>
             {(b.ancillaries ?? []).length > 0 && (
-              <ul className="mt-3 space-y-1 text-sm">
+              <ul className="mt-3 space-y-2 text-sm">
                 {(b.ancillaries ?? []).map((a) => (
-                  <li key={a.id}>{a.qty}× {a.name} — {money(a.total_minor)}</li>
+                  <li key={a.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>
+                      {a.qty}× {a.name} — {money(a.total_minor)}
+                    </span>
+                    {a.status && (
+                      <StatusBadge status={a.status} />
+                    )}
+                    {a.emd_number && (
+                      <span className="font-mono text-xs text-(--color-text-muted)">{a.emd_number}</span>
+                    )}
+                    {canRefund && a.status === "issued" && (
+                      <span className="ml-auto flex gap-1">
+                        <Button
+                          type="button" variant="ghost" disabled={ancillaryVoid.isPending}
+                          onClick={() => {
+                            if (!window.confirm(`Void EMD ${a.emd_number ?? ""}?`)) return;
+                            ancillaryVoid.mutate(
+                              { line: a.id },
+                              { onSuccess: () => { setNotice("Ancillary voided."); }, onError },
+                            );
+                          }}
+                        >
+                          Void
+                        </Button>
+                        <Button
+                          type="button" variant="ghost" disabled={ancillaryRefund.isPending}
+                          onClick={() => {
+                            if (!window.confirm(`Refund ${String(a.qty)}× ${a.name ?? "item"}?`)) return;
+                            ancillaryRefund.mutate(
+                              { line: a.id },
+                              { onSuccess: () => { setNotice("Ancillary refunded."); }, onError },
+                            );
+                          }}
+                        >
+                          Refund
+                        </Button>
+                      </span>
+                    )}
+                  </li>
                 ))}
               </ul>
             )}

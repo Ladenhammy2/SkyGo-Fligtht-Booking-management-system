@@ -324,6 +324,21 @@ kept object-free (`flight_date` `toDateString`).
 - **Gate**: limits, per-segment pricing, refund/void, fare-rule interplay,
   doc generation.
 
+DONE 2026-12-11. `AncillaryService`: scoped catalogue (`pax_segment`/
+`segment`/`passenger`/`booking`), per-route+family price resolution
+(route+family > family > route > network; family row at $0 = included),
+sell windows vs `dep_at_utc`, per-scope limits counting pending+existing
+rows. `BookingAncillary` lines `pending`→`issued`→`voided`/`refunded`;
+settle allocates `EMD-{co}-{seq}` via `TicketNumberAllocator::nextEmd` and
+emits the `emd` PDF document kind. Manage/customer: extras catalogue w/
+per-pax/segment pickers + running total, per-line void/refund (OTP-gated).
+Admin: catalogue form (scope/limits/windows/priced/refundable/void_hours,
+route+family price rows) + `/pricing/ancillary-revenue` report
+(gross/refunded/voided/net per product). Cancel settles lines per product
+refundability; `ApplyPricingApproval` now syncs `ancillary_prices` children
+(previously dropped on approval upsert). `AncillariesTest` 23/23, e2e
+`ancillaries.spec.ts` 2/2 (manage→OTP→buy→sim pay→EMD→void).
+
 ## Phase 12 — Operations & disruptions  *(`phase-12-operations`)*
 
 - Flight status mgmt + history/reasons; terminal/gate; alerts.
