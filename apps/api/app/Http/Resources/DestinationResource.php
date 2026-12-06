@@ -26,6 +26,8 @@ class DestinationResource extends ApiResource
             'seo_description' => $this->seo_description,
             'published' => $this->published,
             'featured_order' => $this->featured_order,
+            'visible_from' => $this->visible_from?->toISOString(),
+            'visible_until' => $this->visible_until?->toISOString(),
             'created_at' => $this->created_at?->toISOString(),
         ];
     }

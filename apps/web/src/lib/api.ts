@@ -757,3 +757,162 @@ export async function manageCheckinSubmit(
 export function checkinPassUrl(pnr: string, token: string, passengerId: number): string {
   return `${API}${mg(pnr, token, "/checkin/pass")}&passenger=${passengerId}`;
 }
+
+// ─── Phase 14: CMS + customer account ────────────────────────────────────────
+
+export type CmsContent = {
+  id: number;
+  type: "banner" | "offer" | "faq" | "page";
+  slug: string | null;
+  title: string;
+  payload: {
+    body?: string;
+    subtitle?: string;
+    cta_label?: string;
+    cta_url?: string;
+    image_media_id?: number;
+    tag?: string;
+  } | null;
+  sort_order: number;
+};
+
+export type AccountUser = {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  locale: string | null;
+  notification_prefs: Record<string, boolean> | null;
+};
+
+export type TokenResponse = {
+  token_type: "Bearer";
+  access_token: string;
+  user: AccountUser;
+};
+
+export type SavedTraveller = {
+  id: number;
+  type: "ADT" | "CHD" | "INF";
+  title: string | null;
+  first_name: string;
+  last_name: string;
+  dob: string | null;
+  document_no: string | null;
+  document_expiry: string | null;
+};
+
+export type MyBooking = {
+  pnr: string;
+  status: string;
+  payment_status: string;
+  created_at: string;
+  segments?: {
+    flight_number: string;
+    origin: string;
+    destination: string;
+    dep_at_utc: string;
+  }[];
+};
+
+export type PrivacyRow = {
+  id: number;
+  type: "export" | "erasure";
+  status: "pending" | "processing" | "completed" | "rejected";
+  note: string | null;
+  payload: { export?: Record<string, unknown> } | null;
+  created_at: string;
+  processed_at: string | null;
+};
+
+export function login(email: string, password: string): Promise<TokenResponse> {
+  return send<TokenResponse>("/login", "POST", { email, password });
+}
+
+export function register(
+  name: string,
+  email: string,
+  password: string,
+): Promise<TokenResponse> {
+  return send<TokenResponse>("/register", "POST", {
+    name, email, password, password_confirmation: password,
+  });
+}
+
+/** Authenticated /me call — bearer token, `data` envelope unwrapped. */
+async function authed<T>(
+  path: string,
+  token: string,
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET",
+  body?: unknown,
+): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = (await res.json().catch(() => null)) as
+    | ({ data: T } & { error?: { message?: string } })
+    | null;
+  if (!res.ok) throw new Error(json?.error?.message ?? `API ${res.status}`);
+  return json !== null && typeof json === "object" && "data" in json
+    ? (json as { data: T }).data
+    : (json as T);
+}
+
+export function me(token: string): Promise<AccountUser> {
+  return authed<AccountUser>("/me", token);
+}
+
+export function updateProfile(
+  token: string,
+  v: { name?: string; phone?: string | null; locale?: string | null },
+): Promise<AccountUser> {
+  return authed<AccountUser>("/me/profile", token, "PATCH", v);
+}
+
+export function updateNotificationPrefs(
+  token: string,
+  v: Record<string, boolean>,
+): Promise<Record<string, boolean>> {
+  return authed<Record<string, boolean>>("/me/notification-prefs", token, "PUT", v);
+}
+
+export function myBookings(token: string): Promise<MyBooking[]> {
+  return authed<MyBooking[]>("/me/bookings", token);
+}
+
+export function travellers(token: string): Promise<SavedTraveller[]> {
+  return authed<SavedTraveller[]>("/me/travellers", token);
+}
+
+export function saveTraveller(
+  token: string,
+  v: Partial<SavedTraveller> & { type: string; first_name: string; last_name: string },
+  id?: number,
+): Promise<SavedTraveller> {
+  return authed<SavedTraveller>(
+    id === undefined ? "/me/travellers" : `/me/travellers/${String(id)}`,
+    token, id === undefined ? "POST" : "PATCH", v,
+  );
+}
+
+export function deleteTraveller(token: string, id: number): Promise<null> {
+  return authed<null>(`/me/travellers/${String(id)}`, token, "DELETE");
+}
+
+export function privacyRequests(token: string): Promise<PrivacyRow[]> {
+  return authed<PrivacyRow[]>("/me/privacy-requests", token);
+}
+
+export function createPrivacyRequest(
+  token: string,
+  type: "export" | "erasure",
+  note?: string,
+): Promise<PrivacyRow> {
+  return authed<PrivacyRow>("/me/privacy-requests", token, "POST", { type, note });
+}

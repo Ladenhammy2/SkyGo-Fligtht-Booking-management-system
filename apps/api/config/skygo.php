@@ -50,4 +50,10 @@ return [
         'expiry_batch' => 200,
         'claim_timeout_seconds' => 120,
     ],
+
+    'throttle' => [
+        // Shared guest bucket for the booking/manage/checkin route groups
+        // ("maxAttempts,decayMinutes"). Dev + e2e need headroom for polling.
+        'public' => env('SKYGO_THROTTLE_PUBLIC', '60,1'),
+    ],
 ];

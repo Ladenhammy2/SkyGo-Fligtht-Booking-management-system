@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Plane } from "lucide-react";
-import { DateTimeText, EmptyState, StatusBadge } from "@skygo/ui";
+import { DateTimeText, EmptyState, MoneyText, StatusBadge } from "@skygo/ui";
 import {
   useApprovals,
   useAuditLogs,
   useBranches,
+  useDashboard,
   useUsers,
 } from "@/api/hooks";
 import type { Branch, Paginated } from "@/api/types";
@@ -26,16 +27,53 @@ export default function DashboardPage() {
   const canApprovals = hasPermission("approvals.view");
   const canAudit = hasPermission("audit.view");
   const canBranches = hasPermission("branches.view") || hasPermission("companies.view");
+  const canKpis = hasPermission("dashboard.view");
 
   const users = useUsers({ per_page: 5, type: type || undefined, status: status || undefined }, canUsers);
   const audit = useAuditLogs({ per_page: 5 }, canAudit);
   const approvals = useApprovals({ per_page: 5, status: "pending" }, canApprovals);
   const branches = useBranches(canBranches);
+  const kpis = useDashboard(canKpis);
 
   const branchList: Branch[] = rows(branches.data).slice(0, 4);
+  const k = kpis.data;
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+    <div className="space-y-5">
+      {/* KPI strip — aggregate-table reads, refreshed server-side every 5m */}
+      {canKpis && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+          <Kpi label="Bookings today" value={num(k?.today.bookings)} sub={`7d ${num(k?.trailing.bookings_7d)} · 30d ${num(k?.trailing.bookings_30d)}`} />
+          <Kpi
+            label="Revenue today"
+            value={<MoneyText minor={k?.today.revenue_minor ?? 0} />}
+            sub={<>7d <MoneyText minor={k?.trailing.revenue_7d_minor ?? 0} /></>}
+          />
+          <Kpi label="Pax today" value={num(k?.today.pax)} sub={`dep ${num(k?.today.departures)} / next 24h ${num(k?.next_24h_departures)}`} />
+          <Kpi
+            label="Load factor"
+            value={k?.load_factor.pct_today !== null && k !== undefined ? `${String(k.load_factor.pct_today)}%` : "—"}
+            sub={`${num(k?.load_factor.sold_today)}/${num(k?.load_factor.capacity_today)} seats`}
+          />
+          <Kpi label="Delayed" value={num(k?.today.delayed_deps)} sub={`7d ${num(k?.trailing.delayed_7d)} · avg ${num(k?.today.avg_delay_min)}m`} warn={(k?.today.delayed_deps ?? 0) > 0} />
+          <Kpi label="Pmt pending" value={num(k?.today.payments_pending)} sub="awaiting capture" />
+          <Kpi label="Pmt failed" value={num(k?.today.payments_failed)} sub="today" warn={(k?.today.payments_failed ?? 0) > 0} />
+        </div>
+      )}
+
+      {canKpis && (k?.top_routes.length ?? 0) > 0 && (
+        <Card title="Top Routes (30d)" actions={<span className="text-xs text-(--color-text-muted)">refreshed {k?.refreshed_at ? <DateTimeText value={k.refreshed_at} mode="time" /> : "—"}</span>}>
+          <div className="flex flex-wrap gap-2">
+            {k?.top_routes.map((r) => (
+              <span key={r.route} className="rounded-full bg-(--color-app-bg) px-3 py-1.5 text-xs font-medium">
+                {r.route} · {r.bookings} bkgs · <MoneyText minor={r.revenue_minor} />
+              </span>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
       {/* Left column — All Users + Recent activity (SkyNest: All Booking + Payment Transactions) */}
       <div className="space-y-5 xl:col-span-2">
         <Card
@@ -203,6 +241,26 @@ export default function DashboardPage() {
           )}
         </Card>
       </div>
+      </div>
+    </div>
+  );
+}
+
+function num(v: number | null | undefined): string {
+  return v === null || v === undefined ? "—" : String(v);
+}
+
+function Kpi({ label, value, sub, warn = false }: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  warn?: boolean;
+}) {
+  return (
+    <div className="rounded-(--radius-lg) border border-(--color-border) bg-(--color-card-bg,transparent) p-3 shadow-sm">
+      <p className="text-[11px] font-medium uppercase tracking-wide text-(--color-text-muted)">{label}</p>
+      <p className={`mt-1 text-xl font-semibold ${warn ? "text-(--color-danger,red)" : "text-(--color-text)"}`}>{value}</p>
+      {sub !== undefined && <p className="mt-0.5 text-xs text-(--color-text-muted)">{sub}</p>}
     </div>
   );
 }

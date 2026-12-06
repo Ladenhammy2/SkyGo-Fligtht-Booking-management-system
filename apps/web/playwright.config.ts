@@ -5,6 +5,7 @@ export default defineConfig({
   timeout: 60_000,
   retries: 1,
   reporter: [["list"]],
+  globalSetup: "./e2e/global-setup.ts",
   use: {
     baseURL: process.env.WEB_BASE_URL ?? "http://localhost:3001",
     channel: "chrome", // drive installed Chrome — no bundled browser download

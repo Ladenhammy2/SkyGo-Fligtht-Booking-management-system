@@ -6,6 +6,7 @@ const NAV = [
   { href: "/timetable", label: "Timetable" },
   { href: "/status", label: "Flight Status" },
   { href: "/manage", label: "Manage Booking" },
+  { href: "/account", label: "Account" },
 ];
 
 export default function SiteHeader() {
@@ -45,7 +46,7 @@ export default function SiteHeader() {
         </nav>
 
         <Link
-          href="/manage"
+          href="/account"
           className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition hover:bg-navy-50"
         >
           Sign in

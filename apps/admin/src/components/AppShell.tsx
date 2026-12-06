@@ -61,6 +61,7 @@ const NAV: NavGroup[] = [
       { to: "/users", label: "Users & Invites", icon: Users, permission: "users.view" },
       { to: "/roles", label: "Roles & Permissions", icon: KeyRound, permission: "roles.view" },
       { to: "/tenancy", label: "Companies & Branches", icon: Building2, permission: "companies.view" },
+      { to: "/settings", label: "Settings", icon: Wrench, permission: "settings.view" },
     ],
   },
   {
@@ -75,6 +76,7 @@ const NAV: NavGroup[] = [
       { to: "/master-data/airports", label: "Airports", icon: Plane, permission: "airports.manage" },
       { to: "/master-data/airlines", label: "Airlines", icon: Plane, permission: "airlines.manage" },
       { to: "/master-data/destinations", label: "Destinations", icon: MapPin, permission: "destinations.manage" },
+      { to: "/cms", label: "Site Content", icon: ScrollText, permission: "cms.manage" },
     ],
   },
   {
@@ -132,6 +134,7 @@ const NAV: NavGroup[] = [
     items: [
       { to: "/finance/payments", label: "Payments", icon: CircleDollarSign, permission: "payments.view" },
       { to: "/finance/reconciliation", label: "Reconciliation", icon: ClipboardCheck, permission: "reconciliation.manage" },
+      { to: "/finance/reports", label: "Reports", icon: ScrollText, permission: "reports.view" },
       { to: "/finance/fraud", label: "Fraud queue", icon: KeyRound, permission: "payments.view" },
       { to: "/finance/templates", label: "Notifications", icon: ScrollText, permission: "notifications.manage" },
     ],
@@ -154,6 +157,9 @@ const PAGE_TITLES: Record<string, string> = {
   "/tenancy": "Companies & Branches",
   "/approvals": "Approvals",
   "/audit": "Audit Log",
+  "/settings": "Settings",
+  "/cms": "Site Content",
+  "/finance/reports": "Reports",
   "/master-data/countries": "Countries",
   "/master-data/currencies": "Currencies",
   "/master-data/exchange-rates": "Exchange Rates",

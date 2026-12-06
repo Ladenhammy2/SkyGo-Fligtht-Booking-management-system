@@ -18,6 +18,8 @@ const schema = z.object({
   seo_description: z.string().max(255).nullable().optional(),
   published: z.boolean(),
   featured_order: z.coerce.number().int().min(0),
+  visible_from: z.string().nullable().optional(),
+  visible_until: z.string().nullable().optional(),
 });
 
 const columns: ColumnDef<Destination>[] = [
@@ -48,6 +50,20 @@ const columns: ColumnDef<Destination>[] = [
     header: "Published",
     cell: ({ row }) => <StatusBadge status={row.original.published ? "active" : "inactive"} />,
   },
+  {
+    id: "window",
+    header: "Window",
+    enableSorting: false,
+    cell: ({ row }) => {
+      const f = row.original.visible_from, u = row.original.visible_until;
+      if (!f && !u) return <span className="text-xs text-(--color-text-muted)">always</span>;
+      return (
+        <span className="text-xs text-(--color-text-muted)">
+          {f ? f.slice(0, 10) : "…"} → {u ? u.slice(0, 10) : "…"}
+        </span>
+      );
+    },
+  },
 ];
 
 const config: CrudConfig<Destination> = {
@@ -57,6 +73,7 @@ const config: CrudConfig<Destination> = {
   empty: {
     airport: null, city: null, slug: "", name: "", summary: "",
     hero: null, seo_title: "", seo_description: "", published: false, featured_order: 0,
+    visible_from: "", visible_until: "",
   },
   fields: [
     {
@@ -86,6 +103,8 @@ const config: CrudConfig<Destination> = {
     { name: "seo_description", label: "SEO description", type: "textarea" },
     { name: "published", label: "Published", type: "checkbox", half: true },
     { name: "featured_order", label: "Featured order", type: "number", half: true },
+    { name: "visible_from", label: "Visible from (UTC)", type: "datetime", half: true },
+    { name: "visible_until", label: "Visible until (UTC)", type: "datetime", half: true },
   ],
   toForm: (d) => ({
     airport: d.airport ? { id: d.airport.id, label: `${d.airport.iata_code} — ${d.airport.name}` } : null,
@@ -98,6 +117,8 @@ const config: CrudConfig<Destination> = {
     seo_description: d.seo_description ?? "",
     published: d.published,
     featured_order: d.featured_order,
+    visible_from: d.visible_from ? d.visible_from.slice(0, 16) : "",
+    visible_until: d.visible_until ? d.visible_until.slice(0, 16) : "",
   }),
   toPayload: (v) => ({
     airport_id: (v.airport as { id: number }).id,
@@ -110,6 +131,8 @@ const config: CrudConfig<Destination> = {
     seo_description: v.seo_description ?? null,
     published: v.published,
     featured_order: v.featured_order,
+    visible_from: typeof v.visible_from === "string" && v.visible_from ? new Date(v.visible_from).toISOString() : null,
+    visible_until: typeof v.visible_until === "string" && v.visible_until ? new Date(v.visible_until).toISOString() : null,
   }),
 };
 

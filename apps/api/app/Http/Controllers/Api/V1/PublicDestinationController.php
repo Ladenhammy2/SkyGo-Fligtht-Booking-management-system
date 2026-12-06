@@ -17,6 +17,7 @@ class PublicDestinationController extends Controller
     {
         $destinations = Destination::query()
             ->published()
+            ->live()
             ->with(['airport', 'city.country', 'hero'])
             ->orderBy('featured_order')
             ->orderBy('name')
@@ -30,6 +31,7 @@ class PublicDestinationController extends Controller
     {
         $destination = Destination::query()
             ->published()
+            ->live()
             ->with(['airport', 'city.country', 'hero'])
             ->where('slug', $slug)
             ->firstOrFail();

@@ -1,4 +1,6 @@
+import CmsBanner from "@/components/cms-banner";
 import DestinationGrid from "@/components/destination-grid";
+import FaqSection from "@/components/faq-section";
 import HeroVisual from "@/components/hero-visual";
 import SearchWidget from "@/components/search-widget";
 import TrustStrip from "@/components/trust-strip";
@@ -41,10 +43,18 @@ export default function Home() {
         </Suspense>
       </div>
 
+      <Suspense>
+        <CmsBanner />
+      </Suspense>
+
       <TrustStrip />
 
       <Suspense>
         <DestinationGrid />
+      </Suspense>
+
+      <Suspense>
+        <FaqSection />
       </Suspense>
 
       {/* network strip — SkyGo routes, not partner logos (no real airline

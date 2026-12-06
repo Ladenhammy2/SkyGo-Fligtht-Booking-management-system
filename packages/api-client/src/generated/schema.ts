@@ -1211,6 +1211,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/admin/cms-contents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.cms.index"];
+    put?: never;
+    post: operations["v1.admin.cms.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/cms-contents/{cmsContent}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.cms.show"];
+    put: operations["v1.admin.cms.update"];
+    post?: never;
+    delete: operations["v1.admin.cms.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/cms-contents/{cmsContent}/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.cms.publish"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/cms-contents/{cmsContent}/unpublish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.cms.unpublish"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/cms-contents/{cmsContent}/revert/{revision}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["v1.admin.cms.revert"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/companies": {
     parameters: {
       query?: never;
@@ -1387,6 +1467,110 @@ export interface paths {
     put: operations["v1.currencies.update"];
     post?: never;
     delete: operations["v1.currencies.destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/profile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** PATCH /me/profile — name/phone/locale */
+    patch: operations["v1.me.profile.update"];
+    trace?: never;
+  };
+  "/v1/me/notification-prefs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** PUT /me/notification-prefs — opaque pref map, validated shallowly */
+    put: operations["v1.me.prefs.update"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/travellers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.me.travellers.index"];
+    put?: never;
+    post: operations["v1.me.travellers.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/travellers/{traveller}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations["v1.me.travellers.destroy"];
+    options?: never;
+    head?: never;
+    patch: operations["v1.me.travellers.update"];
+    trace?: never;
+  };
+  "/v1/me/privacy-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.me.privacy.index"];
+    put?: never;
+    /**
+     * POST /me/privacy-requests — {type: export|erasure, note?}.
+     *     Export returns the request AND the export payload inline (the data
+     *     is the user's own); erasure queues for staff processing — bookings
+     *     hold financial records, so erasure = identity scrub after retention
+     */
+    post: operations["v1.me.privacy.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.dashboard"];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -2927,6 +3111,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/cms/{type}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.cms.public.index"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/cms/pages/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.cms.public.show"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/destinations": {
     parameters: {
       query?: never;
@@ -3004,6 +3220,40 @@ export interface paths {
     put?: never;
     /** Create a new registered user */
     post: operations["register.store"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** GET /admin/reports — list available kinds */
+    get: operations["v1.admin.reports.index"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/reports/{kind}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** GET /admin/reports/{kind} — run + render JSON/CSV/XLSX */
+    get: operations["v1.admin.reports.show"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -3279,6 +3529,22 @@ export interface paths {
     put?: never;
     /** Activate a validated draft so aircraft can be assigned to it */
     post: operations["v1.admin.seat-map-templates.activate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/admin/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["v1.admin.settings.index"];
+    put: operations["v1.admin.settings.update"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -3954,6 +4220,29 @@ export interface components {
       status: string;
       created_at: string | null;
     };
+    /** CmsContent */
+    CmsContent: {
+      id: number;
+      company_id: number;
+      type: string;
+      slug: string | null;
+      title: string;
+      payload: unknown[] | null;
+      status: string;
+      /** Format: date-time */
+      publish_at: string | null;
+      /** Format: date-time */
+      unpublish_at: string | null;
+      /** Format: date-time */
+      published_at: string | null;
+      published_by: number | null;
+      sort_order: number;
+      locale: string | null;
+      /** Format: date-time */
+      created_at: string | null;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
     /** CompanyResource */
     CompanyResource: {
       id: number;
@@ -3993,6 +4282,26 @@ export interface components {
       status: string;
       created_at: string | null;
     };
+    /** CustomerTraveller */
+    CustomerTraveller: {
+      id: number;
+      company_id: number | null;
+      user_id: number;
+      type: string;
+      title: string | null;
+      first_name: string;
+      last_name: string;
+      /** Format: date-time */
+      dob: string | null;
+      gender: string | null;
+      document_no: string | null;
+      /** Format: date-time */
+      document_expiry: string | null;
+      /** Format: date-time */
+      created_at: string | null;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
     /** DestinationResource */
     DestinationResource: {
       id: number;
@@ -4009,6 +4318,8 @@ export interface components {
       seo_description: string | null;
       published: boolean;
       featured_order: number;
+      visible_from: string | null;
+      visible_until: string | null;
       created_at: string | null;
     };
     /** DiscountRequest */
@@ -4593,6 +4904,23 @@ export interface components {
       expired: boolean;
       created_at: string | null;
     };
+    /** PrivacyRequest */
+    PrivacyRequest: {
+      id: number;
+      company_id: number | null;
+      user_id: number;
+      type: string;
+      status: string;
+      payload: unknown[] | null;
+      note: string | null;
+      /** Format: date-time */
+      processed_at: string | null;
+      processed_by: number | null;
+      /** Format: date-time */
+      created_at: string | null;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
     /** PromoCodeRequest */
     PromoCodeRequest: {
       code: string;
@@ -4761,6 +5089,18 @@ export interface components {
       /** Format: email */
       email: string;
     };
+    /** Setting */
+    Setting: {
+      id: number;
+      company_id: number | null;
+      key: string;
+      value: unknown[];
+      scope: number | null;
+      /** Format: date-time */
+      created_at: string | null;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
     /** StaffInviteResource */
     StaffInviteResource: {
       id: number;
@@ -4896,6 +5236,10 @@ export interface components {
       seo_description?: string | null;
       published?: boolean;
       featured_order?: number;
+      /** Format: date-time */
+      visible_from?: string | null;
+      /** Format: date-time */
+      visible_until?: string | null;
     };
     /** StoreExchangeRateRequest */
     StoreExchangeRateRequest: {
@@ -5141,6 +5485,10 @@ export interface components {
       seo_description?: string | null;
       published?: boolean;
       featured_order?: number;
+      /** Format: date-time */
+      visible_from?: string | null;
+      /** Format: date-time */
+      visible_until?: string | null;
     };
     /** UpdateExchangeRateRequest */
     UpdateExchangeRateRequest: {
@@ -5262,6 +5610,7 @@ export interface components {
       /** Format: date-time */
       two_factor_confirmed_at: string | null;
       locale: string;
+      notification_prefs: unknown[] | null;
       phone: string | null;
       /** Format: date-time */
       created_at: string | null;
@@ -9185,6 +9534,233 @@ export interface operations {
       404: components["responses"]["ModelNotFoundException"];
     };
   };
+  "v1.admin.cms.index": {
+    parameters: {
+      query?: {
+        type?: string;
+        status?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              current_page: number;
+              data: components["schemas"]["CmsContent"][];
+              first_page_url: string | null;
+              from: number | null;
+              last_page_url: string | null;
+              last_page: number;
+              /** @description Generated paginator links. */
+              links: {
+                url: string | null;
+                label: string;
+                active: boolean;
+              }[];
+              next_page_url: string | null;
+              /** @description Base path for paginator generated URLs. */
+              path: string | null;
+              /** @description Number of items shown per page. */
+              per_page: number;
+              prev_page_url: string | null;
+              /** @description Number of the last item in the slice. */
+              to: number | null;
+              /** @description Total number of items being paginated. */
+              total: number;
+            };
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.cms.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CmsContent"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.cms.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The cms content ID */
+        cmsContent: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CmsContent"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.cms.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The cms content ID */
+        cmsContent: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CmsContent"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.cms.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The cms content ID */
+        cmsContent: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: null;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.cms.publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The cms content ID */
+        cmsContent: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CmsContent"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.cms.unpublish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The cms content ID */
+        cmsContent: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CmsContent"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.admin.cms.revert": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The cms content ID */
+        cmsContent: number;
+        revision: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CmsContent"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
   "v1.companies.index": {
     parameters: {
       query?: never;
@@ -9816,6 +10392,265 @@ export interface operations {
       };
       401: components["responses"]["AuthenticationException"];
       404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.me.profile.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["User"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.me.prefs.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: unknown[] | null;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.me.travellers.index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CustomerTraveller"][];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.me.travellers.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CustomerTraveller"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.me.travellers.destroy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        traveller: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: null;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.me.travellers.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        traveller: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CustomerTraveller"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.me.privacy.index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PrivacyRequest"][];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.me.privacy.store": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PrivacyRequest"];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      /** @description An error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Error overview. */
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  "v1.admin.dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              today: {
+                bookings: number;
+                revenue_minor: number;
+                pax: number;
+                departures: number;
+                delayed_deps: number;
+                avg_delay_min: number;
+                payments_pending: number;
+                payments_failed: number;
+              };
+              trailing: {
+                bookings_7d: number;
+                revenue_7d_minor: number;
+                bookings_30d: number;
+                revenue_30d_minor: number;
+                departures_7d: number;
+                delayed_7d: number;
+              };
+              load_factor: {
+                capacity_today: number;
+                sold_today: number;
+                pct_today: number | null;
+              };
+              next_24h_departures: number;
+              top_routes: unknown[];
+              refreshed_at: string | null;
+            };
+            meta: {
+              request_id: string;
+            };
+          };
+        };
+      };
+      /** @description An error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example No company context.
+             */
+            message: string;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
     };
   };
   "v1.destinations.index": {
@@ -14238,6 +15073,56 @@ export interface operations {
       };
     };
   };
+  "v1.cms.public.index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        type: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: unknown[];
+          };
+        };
+      };
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
+  "v1.cms.public.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              [key: string]: unknown;
+            } | null;
+          };
+        };
+      };
+      404: components["responses"]["ModelNotFoundException"];
+    };
+  };
   "v1.destinations.public.index": {
     parameters: {
       query?: never;
@@ -14405,6 +15290,228 @@ export interface operations {
         };
         content: {
           "application/json": Record<string, never>;
+        };
+      };
+    };
+  };
+  "v1.admin.reports.index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: [
+              "sales",
+              "bookings",
+              "flight_performance",
+              "route_performance",
+              "load_factor",
+              "ancillary_revenue",
+              "refunds",
+              "payment_success",
+              "reconciliation",
+              "audit",
+            ];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.reports.show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          "Content-Disposition"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data:
+              | {
+                  columns: [
+                    "day",
+                    "bookings",
+                    "gross_minor",
+                    "refunds_minor",
+                    "net_minor",
+                  ];
+                  rows: unknown[];
+                  totals: {
+                    bookings: number;
+                    gross_minor: number;
+                    refunds_minor: number;
+                    net_minor: number;
+                  };
+                }
+              | {
+                  columns: [
+                    "pnr",
+                    "created_at",
+                    "status",
+                    "payment_status",
+                    "pax",
+                  ];
+                  rows: unknown[];
+                  totals: {
+                    rows: number;
+                  };
+                }
+              | {
+                  columns: [
+                    "flight",
+                    "route",
+                    "dep_at_utc",
+                    "status",
+                    "capacity",
+                    "sold",
+                    "load_pct",
+                    "delay_min",
+                  ];
+                  rows: unknown[];
+                  totals: {
+                    flights: number;
+                  };
+                }
+              | {
+                  columns: ["route", "flights", "bookings", "revenue_minor"];
+                  rows: unknown[];
+                  totals: {
+                    revenue_minor: number;
+                  };
+                }
+              | {
+                  columns: [
+                    "flight",
+                    "dep_at_utc",
+                    "class",
+                    "cabin",
+                    "capacity",
+                    "sold",
+                    "load_pct",
+                  ];
+                  rows: unknown[];
+                  totals: {
+                    capacity: number;
+                    sold: number;
+                  };
+                }
+              | {
+                  columns: ["code", "name", "qty", "revenue_minor"];
+                  rows: unknown[];
+                  totals: {
+                    qty: number;
+                    revenue_minor: number;
+                  };
+                }
+              | {
+                  columns: [
+                    "reference",
+                    "pnr",
+                    "kind",
+                    "method",
+                    "status",
+                    "amount_minor",
+                    "fee_minor",
+                    "created_at",
+                    "processed_at",
+                  ];
+                  rows: unknown[];
+                  totals: {
+                    rows: number;
+                    amount_minor: number;
+                  };
+                }
+              | {
+                  columns: [
+                    "provider",
+                    "initiated",
+                    "succeeded",
+                    "failed",
+                    "success_pct",
+                  ];
+                  rows: unknown[];
+                  totals: {
+                    initiated: number;
+                    succeeded: number;
+                  };
+                }
+              | {
+                  columns: [
+                    "day",
+                    "payments_minor",
+                    "ledger_minor",
+                    "diff_minor",
+                  ];
+                  rows: unknown[];
+                  totals: {
+                    payments_minor: number;
+                    ledger_minor: number;
+                    diff_minor: number;
+                  };
+                }
+              | {
+                  columns: ["at", "user", "event", "subject"];
+                  rows: unknown[];
+                  totals: {
+                    rows: number;
+                  };
+                };
+            meta: {
+              request_id: string;
+            };
+          };
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+          "text/csv; charset=UTF-8": string;
+        };
+      };
+      /** @description An error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example No company context.
+             */
+            message: string;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+      /** @description An error */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example reports.export required for downloads.
+             */
+            message: string;
+          };
         };
       };
     };
@@ -15489,6 +16596,65 @@ export interface operations {
               };
         };
       };
+    };
+  };
+  "v1.admin.settings.index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Setting"][];
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
+    };
+  };
+  "v1.admin.settings.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Setting"];
+          };
+        };
+      };
+      /** @description An error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /**
+             * @description Error overview.
+             * @example No company context.
+             */
+            message: string;
+          };
+        };
+      };
+      401: components["responses"]["AuthenticationException"];
     };
   };
   "v1.staff-invites.accept": {

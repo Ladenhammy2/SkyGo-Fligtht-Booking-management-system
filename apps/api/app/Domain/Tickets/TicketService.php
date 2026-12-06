@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Tickets;
 
+use App\Domain\Booking\Enums\PaymentStatus;
 use App\Models\Booking;
 use App\Models\Ticket;
 use App\Models\TicketCoupon;
@@ -55,7 +56,7 @@ class TicketService
      */
     public function voidForBooking(Booking $booking): void
     {
-        $refunded = $booking->payment_status === \App\Domain\Booking\Enums\PaymentStatus::Refunded;
+        $refunded = $booking->payment_status === PaymentStatus::Refunded;
         Ticket::query()->where('booking_id', $booking->id)
             ->where('status', TicketStatus::Issued->value)
             ->update(['status' => ($refunded ? TicketStatus::Refunded : TicketStatus::Void)->value]);

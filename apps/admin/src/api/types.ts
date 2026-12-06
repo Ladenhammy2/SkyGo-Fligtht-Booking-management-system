@@ -220,6 +220,8 @@ export interface Destination {
   seo_description: string | null;
   published: boolean;
   featured_order: number;
+  visible_from?: string | null;
+  visible_until?: string | null;
   created_at: string | null;
 }
 
@@ -978,4 +980,73 @@ export interface ManifestRow {
   ticket_no: string | null;
   pass_no: string | null;
   boarded_at: string | null;
+}
+
+// ─── Phase 14: dashboard, reports, CMS, settings ────────────────────────────
+
+export interface DashboardKpis {
+  today: {
+    bookings: number;
+    revenue_minor: number;
+    pax: number;
+    departures: number;
+    delayed_deps: number;
+    avg_delay_min: number;
+    payments_pending: number;
+    payments_failed: number;
+  };
+  trailing: {
+    bookings_7d: number;
+    revenue_7d_minor: number;
+    bookings_30d: number;
+    revenue_30d_minor: number;
+    departures_7d: number;
+    delayed_7d: number;
+  };
+  load_factor: { capacity_today: number; sold_today: number; pct_today: number | null };
+  next_24h_departures: number;
+  top_routes: { route: string; bookings: number; revenue_minor: number }[];
+  refreshed_at: string | null;
+}
+
+export interface ReportData {
+  columns: string[];
+  rows: Record<string, unknown>[];
+  totals: Record<string, unknown>;
+}
+
+export interface CmsRevision {
+  id: number;
+  revision: number;
+  title: string;
+  slug: string | null;
+  payload: Record<string, unknown> | null;
+  status: string;
+  user?: { id: number; name: string } | null;
+  created_at: string;
+}
+
+export interface CmsContent {
+  id: number;
+  type: "banner" | "offer" | "faq" | "page";
+  slug: string | null;
+  title: string;
+  payload: Record<string, unknown> | null;
+  status: "draft" | "published" | "archived";
+  publish_at: string | null;
+  unpublish_at: string | null;
+  published_at: string | null;
+  sort_order: number;
+  locale: string;
+  revisions?: CmsRevision[];
+  revisions_count?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SettingRow {
+  id: number;
+  company_id: number | null;
+  key: string;
+  value: unknown;
 }

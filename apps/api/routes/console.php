@@ -28,3 +28,8 @@ Schedule::command('payments:reconcile')
 Schedule::command('ops:check-alerts')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
+
+// Dashboard metric snapshots — aggregate tables keep /admin/dashboard <500ms.
+Schedule::command('metrics:refresh')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

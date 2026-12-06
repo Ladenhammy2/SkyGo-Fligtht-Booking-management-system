@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'airport_id', 'city_id', 'slug', 'name', 'summary', 'hero_media_id',
     'seo_title', 'seo_description', 'published', 'featured_order', 'company_id',
+    'visible_from', 'visible_until',
 ])]
 class Destination extends Model
 {
@@ -47,12 +48,29 @@ class Destination extends Model
         return $query->where('published', true);
     }
 
+    /**
+     * Published AND inside the scheduling window (open-ended bounds ok).
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeLive(Builder $query): Builder
+    {
+        $now = now('UTC');
+
+        return $query->where('published', true)
+            ->where(fn ($q) => $q->whereNull('visible_from')->orWhere('visible_from', '<=', $now))
+            ->where(fn ($q) => $q->whereNull('visible_until')->orWhere('visible_until', '>', $now));
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
             'published' => 'boolean',
             'featured_order' => 'integer',
+            'visible_from' => 'immutable_datetime',
+            'visible_until' => 'immutable_datetime',
         ];
     }
 }

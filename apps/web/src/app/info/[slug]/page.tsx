@@ -1,8 +1,23 @@
+import { cmsPage } from "@/lib/api-server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 type InfoPage = { title: string; summary: string; body: string[] };
+
+/** Resolve a slug: live CMS `page` wins, static registry is the fallback. */
+async function resolvePage(slug: string): Promise<InfoPage | null> {
+  const cms = await cmsPage(slug);
+  if (cms !== null) {
+    const body = (cms.payload?.body ?? "").split(/\n{2,}|\r?\n/).filter(Boolean);
+    return {
+      title: cms.title,
+      summary: cms.payload?.subtitle ?? "",
+      body: body.length > 0 ? body : [""],
+    };
+  }
+  return PAGES[slug] ?? null;
+}
 
 const PAGES: Record<string, InfoPage> = {
   about: {
@@ -70,7 +85,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const p = PAGES[slug];
+  const p = await resolvePage(slug);
   return p ? { title: p.title, description: p.summary } : { title: "SkyGo" };
 }
 
@@ -80,7 +95,7 @@ export default async function InfoPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const p = PAGES[slug];
+  const p = await resolvePage(slug);
   if (!p) notFound();
 
   return (

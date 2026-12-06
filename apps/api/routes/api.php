@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Reporting\Services\ReportService;
 use App\Http\Controllers\Api\V1\Admin\AdminBookingController;
 use App\Http\Controllers\Api\V1\Admin\AdminFraudController;
 use App\Http\Controllers\Api\V1\Admin\AdminLedgerController;
@@ -14,8 +15,10 @@ use App\Http\Controllers\Api\V1\Admin\AncillaryController;
 use App\Http\Controllers\Api\V1\Admin\BookingClassController;
 use App\Http\Controllers\Api\V1\Admin\CheckinController;
 use App\Http\Controllers\Api\V1\Admin\CityController;
+use App\Http\Controllers\Api\V1\Admin\CmsController;
 use App\Http\Controllers\Api\V1\Admin\CountryController;
 use App\Http\Controllers\Api\V1\Admin\CurrencyController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\DestinationController;
 use App\Http\Controllers\Api\V1\Admin\DiscountController;
 use App\Http\Controllers\Api\V1\Admin\ExchangeRateController;
@@ -26,9 +29,11 @@ use App\Http\Controllers\Api\V1\Admin\InventoryController;
 use App\Http\Controllers\Api\V1\Admin\MediaController;
 use App\Http\Controllers\Api\V1\Admin\OpsController;
 use App\Http\Controllers\Api\V1\Admin\PromoCodeController;
+use App\Http\Controllers\Api\V1\Admin\ReportController;
 use App\Http\Controllers\Api\V1\Admin\RouteController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController;
 use App\Http\Controllers\Api\V1\Admin\SeatMapTemplateController;
+use App\Http\Controllers\Api\V1\Admin\SettingsController;
 use App\Http\Controllers\Api\V1\Admin\TaxRuleController;
 use App\Http\Controllers\Api\V1\AirportAutocompleteController;
 use App\Http\Controllers\Api\V1\ApprovalController;
@@ -37,12 +42,14 @@ use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContextController;
+use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DisplaySettingsController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ManageBookingController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PricingController;
+use App\Http\Controllers\Api\V1\PublicCmsController;
 use App\Http\Controllers\Api\V1\PublicDestinationController;
 use App\Http\Controllers\Api\V1\PublicTimetableController;
 use App\Http\Controllers\Api\V1\RoleAdminController;
@@ -70,12 +77,17 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->name('destinations.public.show');
     Route::get('/timetable', PublicTimetableController::class)
         ->name('timetable.public');
+    // Public CMS — live content only; service-side versioned cache.
+    Route::get('/cms/{type}', [PublicCmsController::class, 'index'])
+        ->whereIn('type', ['banner', 'offer', 'faq'])->name('cms.public.index');
+    Route::get('/cms/pages/{slug}', [PublicCmsController::class, 'show'])
+        ->name('cms.public.show');
     // Search — public, rate-limited (AI_CONTEXT §10).
     Route::get('/search', SearchController::class)
-        ->middleware('throttle:60,1')->name('search');
+        ->middleware('throttle:'.config('skygo.throttle.public'))->name('search');
 
     // Pricing — public, rate-limited (AI_CONTEXT §10).
-    Route::middleware('throttle:60,1')->group(function (): void {
+    Route::middleware('throttle:'.config('skygo.throttle.public'))->group(function (): void {
         Route::post('/pricing/quote', [PricingController::class, 'quote'])
             ->name('pricing.quote');
         Route::get('/pricing/calendar', [PricingController::class, 'calendar'])
@@ -86,7 +98,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
     // Booking engine — guest checkout; pnr + access_token authorises reads
     // and mutations. Rate-limited per AI_CONTEXT §10.
-    Route::middleware('throttle:60,1')->prefix('bookings')->name('bookings.')->group(function (): void {
+    Route::middleware('throttle:'.config('skygo.throttle.public'))->prefix('bookings')->name('bookings.')->group(function (): void {
         Route::post('/', [BookingController::class, 'store'])->name('store');
         Route::get('/{pnr}', [BookingController::class, 'show'])->name('show');
         Route::put('/{pnr}/travellers', [BookingController::class, 'travellers'])->name('travellers');
@@ -119,7 +131,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/verify', [ManageBookingController::class, 'verifyOtp'])
             ->middleware('throttle:10,1,manage-verify')->name('verify');
 
-        Route::middleware('throttle:60,1')->group(function (): void {
+        Route::middleware('throttle:'.config('skygo.throttle.public'))->group(function (): void {
             Route::put('/{pnr}/contacts', [ManageBookingController::class, 'contacts'])->name('contacts');
             Route::put('/{pnr}/assistance', [ManageBookingController::class, 'assistance'])->name('assistance');
             Route::put('/{pnr}/seats', [ManageBookingController::class, 'seats'])->name('seats');
@@ -146,7 +158,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->middleware('throttle:120,1')->name('webhooks.store');
 
     // Customer payment polling + the fake-provider simulator (token-gated).
-    Route::middleware('throttle:60,1')->group(function (): void {
+    Route::middleware('throttle:'.config('skygo.throttle.public'))->group(function (): void {
         Route::get('/payments/{reference}', [PaymentController::class, 'show'])->name('payments.show');
         Route::post('/payments/{reference}/simulate', [PaymentController::class, 'simulate'])->name('payments.simulate');
     });
@@ -164,6 +176,24 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/me/bookings', [MeController::class, 'bookings'])->name('me.bookings');
         Route::get('/me/login-history', [MeController::class, 'loginHistory'])
             ->name('me.login-history');
+
+        // Customer account — profile, saved travellers, prefs, privacy.
+        Route::patch('/me/profile', [CustomerController::class, 'updateProfile'])
+            ->name('me.profile.update');
+        Route::put('/me/notification-prefs', [CustomerController::class, 'updatePrefs'])
+            ->name('me.prefs.update');
+        Route::get('/me/travellers', [CustomerController::class, 'travellers'])
+            ->name('me.travellers.index');
+        Route::post('/me/travellers', [CustomerController::class, 'storeTraveller'])
+            ->name('me.travellers.store');
+        Route::patch('/me/travellers/{traveller}', [CustomerController::class, 'updateTraveller'])
+            ->name('me.travellers.update');
+        Route::delete('/me/travellers/{traveller}', [CustomerController::class, 'destroyTraveller'])
+            ->name('me.travellers.destroy');
+        Route::get('/me/privacy-requests', [CustomerController::class, 'privacyRequests'])
+            ->name('me.privacy.index');
+        Route::post('/me/privacy-requests', [CustomerController::class, 'storePrivacyRequest'])
+            ->name('me.privacy.store');
 
         // Context switcher (top bar)
         Route::get('/context/options', [ContextController::class, 'options'])
@@ -403,6 +433,28 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:checkin.gate')->name('admin.checkin.scan-batch');
         Route::get('/admin/flights/{flight}/manifest', [CheckinController::class, 'manifest'])
             ->middleware('permission:manifests.view')->name('admin.checkin.manifest');
+
+        // Phase 14 — dashboard KPIs, reporting, CMS, settings
+        Route::get('/admin/dashboard', DashboardController::class)
+            ->middleware('permission:dashboard.view')->name('admin.dashboard');
+        Route::get('/admin/reports', [ReportController::class, 'index'])
+            ->middleware('permission:reports.view')->name('admin.reports.index');
+        Route::get('/admin/reports/{kind}', [ReportController::class, 'show'])
+            ->middleware('permission:reports.view')
+            ->whereIn('kind', ReportService::KINDS)
+            ->name('admin.reports.show');
+        Route::apiResource('admin/cms-contents', CmsController::class)
+            ->middleware('permission:cms.manage')->names('admin.cms');
+        Route::post('/admin/cms-contents/{cmsContent}/publish', [CmsController::class, 'publish'])
+            ->middleware('permission:cms.manage')->name('admin.cms.publish');
+        Route::post('/admin/cms-contents/{cmsContent}/unpublish', [CmsController::class, 'unpublish'])
+            ->middleware('permission:cms.manage')->name('admin.cms.unpublish');
+        Route::post('/admin/cms-contents/{cmsContent}/revert/{revision}', [CmsController::class, 'revert'])
+            ->middleware('permission:cms.manage')->name('admin.cms.revert');
+        Route::get('/admin/settings', [SettingsController::class, 'index'])
+            ->middleware('permission:settings.view')->name('admin.settings.index');
+        Route::put('/admin/settings', [SettingsController::class, 'update'])
+            ->middleware('permission:settings.manage')->name('admin.settings.update');
 
         // Inventory & holds
         Route::apiResource('admin/booking-classes', BookingClassController::class)

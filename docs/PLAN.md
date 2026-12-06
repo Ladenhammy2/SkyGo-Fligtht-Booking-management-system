@@ -447,6 +447,42 @@ BCBP QR pass→gate boards / auto-assign). `Card` gained `className`.
 - **Gate**: reports reconcile to ledger; dashboards <500 ms; CMS publishes
   w/o redeploy + cache invalidation.
 
+DONE 2026-12-14. `dashboard_snapshots` fact table + `MetricsService::snapshot`
+(bookings, revenue, pax, departures, delayed_deps, avg_delay, load factor
+from `flight_inventory`, payment pending/failed, top routes) refreshed by
+`metrics:refresh` (hourly schedule); `DashboardService::kpis` reads
+snapshots only (today's row cache-remembered 5 min as array — model
+serialization was unreliable under `file` cache). `ReportService` — all 10
+reports (sales, bookings, flight & route performance, load factor,
+ancillary, refunds, payment success, reconciliation, audit) +
+`XlsxWriter` (minimal OOXML, shared strings — Excel/Sheets-valid); CSV +
+XLSX exports behind `reports.export` (view behind `reports.view`).
+Reconciliation reconciles `payments` (succeeded + partially_refunded net
+of refunded_minor) to `ledger_entries` cash accounts (SIGNED casts —
+unsigned BIGINT subtraction underflows MariaDB). CMS —
+`cms_contents`/`cms_content_revisions` + `CmsService` (draft/published/
+archived, publish_at/unpublish_at windows, `live()` scope, version-bumped
+cache keys so any publish/unpublish/revert busts under any store);
+admin CRUD + publish/unpublish/revert routes; public `/cms/{type}` +
+`/cms/pages/{slug}`. `Destination.visible_from/until` scheduling + `live()`
+on the public endpoint. `settings` table + admin get/put (locale defaults
+seeded from `config/skygo.php`). Customer account — `/me/*` (profile,
+notification prefs, saved-travellers CRUD, trips, privacy requests;
+export returns the payload inline, erasure queues). Admin: dashboard KPI
+band, `finance/reports` (dynamic columns + CSV/XLSX), `cms` (type tabs,
+edit drawer, publish lifecycle, revision revert), `settings`,
+destination scheduling fields in the shared CrudPage. Web: `cms-banner`
++ `faq-section` homepage wiring, `/offers` live offers over statics,
+`/info/[slug]` CMS-first fallback, `/account` (Fortify token flow in
+`localStorage`, tabs: trips/travellers/profile/prefs/privacy) — `send()`
+unwraps the `data` envelope (sendRaw trap). E2E fixture pollution fixes:
+`e2e_inventory_setup.php` + playwright `globalSetup` tops up `authorized`
+on future flights; `skygo.throttle.public` env knob (guest buckets are
+domain|ip shared — the suite's settle-polling exceeded 60/min).
+`ReportingTest` 15, `CmsTest` 11, `CustomerAccountTest` 7 — all green;
+`cms-account.spec.ts` 5/5 incl. full-suite 38/38 (queue worker +
+reverb required for settle/broadcast).
+
 ## Phase 15 — Hardening & go-live  *(`phase-15-hardening`)*
 
 - OWASP-style review, dep audit, CSP/headers, CORS/rate-limit/upload/

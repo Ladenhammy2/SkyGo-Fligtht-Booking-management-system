@@ -797,13 +797,17 @@ import type {
   CheckinDesk,
   CheckinSeatCell,
   CheckinSummary,
+  CmsContent,
+  DashboardKpis,
   DisruptionDetail,
   DisruptionSummary,
   ManifestRow,
   OpsAlert,
   OpsBoard,
   RebookOption,
+  ReportData,
   ScanResult,
+  SettingRow,
 } from "./types";
 import { useEffect } from "react";
 import { getEcho } from "./echo";
@@ -1109,4 +1113,140 @@ export function useFlightCheckinChannel(flightId: number | null) {
       conn.leaveChannel(`private-flight.${String(flightId)}`);
     };
   }, [qc, flightId]);
+}
+
+// ─── Phase 14: dashboard, reports, CMS, settings ────────────────────────────
+
+export function useDashboard(enabled = true) {
+  return useQuery({
+    queryKey: ["/admin/dashboard"],
+    queryFn: () => api.get<{ data: DashboardKpis }>("/admin/dashboard").then((r) => r.data),
+    enabled,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useReportKinds(enabled = true) {
+  return useQuery({
+    queryKey: ["/admin/reports"],
+    queryFn: () => api.get<{ data: string[] }>("/admin/reports").then((r) => r.data),
+    enabled,
+  });
+}
+
+export function useReport(
+  kind: string | null,
+  params: { from?: string; to?: string; branch_id?: number },
+  enabled = true,
+) {
+  const qs = new URLSearchParams(
+    Object.entries(params)
+      .filter(([, v]) => String(v) !== "")
+      .map(([k, v]) => [k, String(v)]),
+  );
+  return useQuery({
+    queryKey: ["/admin/reports", kind, params],
+    queryFn: () =>
+      api.get<{ data: ReportData }>(`/admin/reports/${kind ?? ""}?${qs.toString()}`)
+        .then((r) => r.data),
+    enabled: enabled && kind !== null,
+  });
+}
+
+export function useCmsContents(params: ListParams & { type?: string }, enabled = true) {
+  return useQuery({
+    queryKey: ["/admin/cms-contents", params],
+    queryFn: () =>
+      api.get<Paginated<CmsContent>>("/admin/cms-contents",
+        Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)]))),
+    enabled,
+  });
+}
+
+export function useCmsContent(id: number | null) {
+  return useQuery({
+    queryKey: ["/admin/cms-contents", id],
+    queryFn: () =>
+      api.get<{ data: CmsContent }>(`/admin/cms-contents/${String(id)}`).then((r) => r.data),
+    enabled: id !== null,
+  });
+}
+
+function invalidateCms(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: ["/admin/cms-contents"] });
+}
+
+export function useCreateCms() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: Record<string, unknown>) =>
+      api.post<{ data: CmsContent }>("/admin/cms-contents", v).then((r) => r.data),
+    onSuccess: () => { invalidateCms(qc); },
+  });
+}
+
+export function useUpdateCms() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number } & Record<string, unknown>) => {
+      const { id, ...body } = v;
+      return api.put<{ data: CmsContent }>(`/admin/cms-contents/${String(id)}`, body).then((r) => r.data);
+    },
+    onSuccess: () => { invalidateCms(qc); },
+  });
+}
+
+export function usePublishCms() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; publish_at?: string; unpublish_at?: string }) => {
+      const { id, ...body } = v;
+      return api.post<{ data: CmsContent }>(`/admin/cms-contents/${String(id)}/publish`, body).then((r) => r.data);
+    },
+    onSuccess: () => { invalidateCms(qc); },
+  });
+}
+
+export function useUnpublishCms() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      api.post<{ data: CmsContent }>(`/admin/cms-contents/${String(id)}/unpublish`, {}).then((r) => r.data),
+    onSuccess: () => { invalidateCms(qc); },
+  });
+}
+
+export function useRevertCms() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; revision: number }) =>
+      api.post<{ data: CmsContent }>(`/admin/cms-contents/${String(v.id)}/revert/${String(v.revision)}`, {})
+        .then((r) => r.data),
+    onSuccess: () => { invalidateCms(qc); },
+  });
+}
+
+export function useDeleteCms() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.delete(`/admin/cms-contents/${String(id)}`),
+    onSuccess: () => { invalidateCms(qc); },
+  });
+}
+
+export function useSettings(enabled = true) {
+  return useQuery({
+    queryKey: ["/admin/settings"],
+    queryFn: () => api.get<{ data: SettingRow[] }>("/admin/settings").then((r) => r.data),
+    enabled,
+  });
+}
+
+export function usePutSetting() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { key: string; value: unknown; global?: boolean }) =>
+      api.put<{ data: SettingRow }>("/admin/settings", v).then((r) => r.data),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["/admin/settings"] }); },
+  });
 }

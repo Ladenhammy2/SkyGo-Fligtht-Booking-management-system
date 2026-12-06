@@ -28,6 +28,8 @@ class UpdateDestinationRequest extends FormRequest
             'seo_description' => ['nullable', 'string', 'max:255'],
             'published' => ['sometimes', 'boolean'],
             'featured_order' => ['sometimes', 'integer', 'min:0'],
+            'visible_from' => ['nullable', 'date'],
+            'visible_until' => ['nullable', 'date', 'after:visible_from'],
         ];
     }
 }

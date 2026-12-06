@@ -1,4 +1,4 @@
-import { destinations } from "@/lib/api-server";
+import { cmsList, destinations } from "@/lib/api-server";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -36,6 +36,9 @@ export default async function OffersPage() {
   } catch {
     featured = [];
   }
+  const offers = await cmsList("offer");
+  const hero = offers[0];
+  const rest = offers.slice(1);
 
   return (
     <main className="flex-1 bg-surface pt-24">
@@ -47,28 +50,52 @@ export default async function OffersPage() {
           Deals worth flying for
         </h1>
 
-        {/* hero offer */}
+        {/* hero offer — live CMS offer, static fallback when none published */}
         <section className="relative mt-8 overflow-hidden rounded-3xl bg-navy-900 p-8 text-white md:p-12">
           <div className="hero-sky absolute inset-0 opacity-60" aria-hidden />
           <div className="relative">
             <span className="rounded-full bg-gold-500 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-navy-950">
-              Seasonal
+              {hero?.payload?.tag ?? "Seasonal"}
             </span>
             <h2 className="mt-4 font-display text-4xl font-black md:text-5xl">
-              Up to 20% off Saver
+              {hero?.title ?? "Up to 20% off Saver"}
             </h2>
             <p className="mt-2 max-w-lg text-white/80">
-              Network-wide sale on selected travel dates. Search any route —
-              discounted Saver prices appear automatically at checkout.
+              {hero?.payload?.body ??
+                "Network-wide sale on selected travel dates. Search any route — discounted Saver prices appear automatically at checkout."}
             </p>
             <Link
-              href="/"
+              href={hero?.payload?.cta_url ?? "/"}
               className="mt-6 inline-block rounded-xl bg-white px-6 py-3 text-sm font-bold text-navy-950"
             >
-              Search flights →
+              {hero?.payload?.cta_label ?? "Search flights →"}
             </Link>
           </div>
         </section>
+
+        {/* further live offers */}
+        {rest.length > 0 && (
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {rest.map((o) => (
+              <div key={o.id} className="rounded-3xl border border-line bg-white p-6">
+                {o.payload?.tag !== undefined && (
+                  <span className="rounded bg-navy-50 px-2 py-1 text-[10px] font-bold uppercase text-navy-700">
+                    {o.payload.tag}
+                  </span>
+                )}
+                <h3 className="mt-3 font-display text-2xl font-bold text-ink">{o.title}</h3>
+                {o.payload?.body !== undefined && (
+                  <p className="mt-2 text-sm leading-6 text-ink-soft">{o.payload.body}</p>
+                )}
+                {o.payload?.cta_url !== undefined && (
+                  <Link href={o.payload.cta_url} className="mt-4 inline-block text-xs font-bold text-gold-500">
+                    {o.payload.cta_label ?? "View →"}
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* fare family perks */}
         <div className="mt-8 grid gap-5 md:grid-cols-3">

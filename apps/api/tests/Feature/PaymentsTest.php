@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\Enums\PaymentStatus;
-use App\Domain\Booking\Services\BookingService;
 use App\Domain\Ledger\Services\ReconciliationService;
 use App\Domain\Payments\Enums\PaymentRecordStatus;
 use App\Domain\Payments\Services\PaymentService;
 use App\Domain\Tickets\TicketService;
 use App\Models\ApprovalRequest;
-use App\Models\Booking;
 use App\Models\FraudReview;
 use App\Models\LedgerJournal;
 use App\Models\Payment;
@@ -18,9 +16,7 @@ use App\Models\PaymentEvent;
 use App\Models\Ticket;
 use Carbon\CarbonImmutable;
 use Database\Seeders\NotificationTemplateSeeder;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;

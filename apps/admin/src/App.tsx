@@ -7,10 +7,12 @@ import { useDisplaySettings } from "@/api/hooks";
 import { TenantProvider } from "@/stores/tenant";
 import ApprovalsPage from "@/pages/ApprovalsPage";
 import AuditLogsPage from "@/pages/AuditLogsPage";
+import CmsPage from "@/pages/CmsPage";
 import DashboardPage from "@/pages/DashboardPage";
 import InviteAcceptPage from "@/pages/InviteAcceptPage";
 import LoginPage from "@/pages/LoginPage";
 import RolesPage from "@/pages/RolesPage";
+import SettingsPage from "@/pages/SettingsPage";
 import TenancyPage from "@/pages/TenancyPage";
 import UsersPage from "@/pages/UsersPage";
 import AirlinesPage from "@/pages/masterdata/AirlinesPage";
@@ -34,6 +36,7 @@ import AncillariesPage from "@/pages/pricing/AncillariesPage";
 import AncillaryRevenuePage from "@/pages/pricing/AncillaryRevenuePage";
 import PaymentsPage from "@/pages/finance/PaymentsPage";
 import ReconciliationPage from "@/pages/finance/ReconciliationPage";
+import ReportsPage from "@/pages/finance/ReportsPage";
 import FraudPage from "@/pages/finance/FraudPage";
 import NotificationTemplatesPage from "@/pages/finance/NotificationTemplatesPage";
 import BookingsPage from "@/pages/bookings/BookingsPage";
@@ -130,6 +133,22 @@ export default function App() {
           element={
             <RequirePermission permission="audit.view">
               <AuditLogsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="settings"
+          element={
+            <RequirePermission permission="settings.view">
+              <SettingsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="cms"
+          element={
+            <RequirePermission permission="cms.manage">
+              <CmsPage />
             </RequirePermission>
           }
         />
@@ -394,6 +413,14 @@ export default function App() {
           element={
             <RequirePermission permission="reconciliation.manage">
               <ReconciliationPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="finance/reports"
+          element={
+            <RequirePermission permission="reports.view">
+              <ReportsPage />
             </RequirePermission>
           }
         />

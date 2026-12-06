@@ -20,7 +20,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'type', 'company_id', 'branch_id', 'status', 'locale', 'phone'])]
+#[Fillable(['name', 'email', 'password', 'type', 'company_id', 'branch_id', 'status', 'locale', 'phone', 'notification_prefs'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable implements PasskeyUser
 {
@@ -87,6 +87,18 @@ class User extends Authenticatable implements PasskeyUser
         return $this->hasMany(Booking::class);
     }
 
+    /** @return HasMany<CustomerTraveller, $this> */
+    public function travellers(): HasMany
+    {
+        return $this->hasMany(CustomerTraveller::class);
+    }
+
+    /** @return HasMany<PrivacyRequest, $this> */
+    public function privacyRequests(): HasMany
+    {
+        return $this->hasMany(PrivacyRequest::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -99,6 +111,7 @@ class User extends Authenticatable implements PasskeyUser
             'last_login_at' => 'datetime',
             'locked_until' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'notification_prefs' => 'array',
         ];
     }
 }
