@@ -49,6 +49,23 @@ class TicketService
         });
     }
 
+    /**
+     * Void a cancelled booking's tickets + coupons so they can't be
+     * used at check-in. Refunded bookings get Refunded, unpaid ones Void.
+     */
+    public function voidForBooking(Booking $booking): void
+    {
+        $refunded = $booking->payment_status === \App\Domain\Booking\Enums\PaymentStatus::Refunded;
+        Ticket::query()->where('booking_id', $booking->id)
+            ->where('status', TicketStatus::Issued->value)
+            ->update(['status' => ($refunded ? TicketStatus::Refunded : TicketStatus::Void)->value]);
+        TicketCoupon::query()
+            ->whereIn('ticket_id', Ticket::query()->withoutGlobalScopes()
+                ->where('booking_id', $booking->id)->select('id'))
+            ->where('status', CouponStatus::Open->value)
+            ->update(['status' => ($refunded ? CouponStatus::Refunded : CouponStatus::Void)->value]);
+    }
+
     /** @param  int|string  $passengerId */
     private function ticketFor(Booking $booking, $passengerId): Ticket
     {

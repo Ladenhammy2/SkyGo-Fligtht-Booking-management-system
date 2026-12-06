@@ -111,6 +111,46 @@ class PaymentService
         return [$payment->refresh(), $result];
     }
 
+    /**
+     * Servicing collection — an extra amount on a booking outside the
+     * checkout flow (change diff, post-confirm ancillaries). Same rail:
+     * provider initiate → redirect/instructions → webhook → markPaid.
+     *
+     * @return array{0: Payment, 1: object}
+     */
+    public function initiateServicingPayment(
+        Booking $booking, string $providerKey, int $amountMinor, string $kind,
+        ?string $returnUrl = null,
+    ): array {
+        $provider = $this->registry->get($providerKey);
+        abort_if($provider === null, 422, "Unknown payment provider {$providerKey}.");
+        abort_if($amountMinor <= 0, 422, 'Amount must be positive.');
+
+        $payment = Payment::query()->create([
+            'company_id' => $booking->company_id,
+            'booking_id' => $booking->id,
+            'provider' => $provider->key(),
+            'method' => $provider->method(),
+            'reference' => 'PAY-'.Str::upper(Str::random(12)),
+            'idempotency_key' => 'svc-'.$kind.'-'.$booking->id.'-'.Str::random(8),
+            'status' => PaymentRecordStatus::Initiated,
+            'amount_minor' => $amountMinor,
+            'currency_code' => $booking->currency_code,
+            'return_url' => $returnUrl,
+            'initiated_at' => now('UTC'),
+            'meta' => ['servicing' => $kind],
+        ]);
+
+        $result = $provider->initiate($payment);
+        $payment->update([
+            'status' => $result->status,
+            'provider_ref' => $result->providerRef,
+            'meta' => $payment->meta + ['instructions' => $result->instructions, 'redirect_url' => $result->redirectUrl],
+        ]);
+
+        return [$payment->refresh(), $result];
+    }
+
     /** Inbound webhook — store fast, ack fast, process queued. */
     public function handleWebhook(string $providerKey, Request $request): int
     {
@@ -338,16 +378,33 @@ class PaymentService
     }
 
     /** Staff refund — marks refunded + posts the reversal journal. */
-    public function refund(Payment $payment, User $actor, ?string $reason = null): Payment
-    {
+    /**
+     * Refund (full or partial). The conditional UPDATE claims the
+     * cumulative amount atomically — a second refund racing past the
+     * cap loses at the UPDATE, not the math.
+     */
+    public function refund(
+        Payment $payment, ?User $actor, ?string $reason = null,
+        ?int $amountMinor = null, string $method = 'provider',
+    ): Payment {
+        $amount = $amountMinor ?? $payment->amount_minor - (int) $payment->refunded_minor;
+        abort_if($amount <= 0, 422, 'Nothing left to refund.');
+
+        $newStatus = $amount >= $payment->amount_minor - (int) $payment->refunded_minor
+            ? PaymentRecordStatus::Refunded->value
+            : PaymentRecordStatus::PartiallyRefunded->value;
         $won = DB::table('payments')
             ->where('id', $payment->id)
-            ->where('status', PaymentRecordStatus::Succeeded->value)
-            ->update(['status' => PaymentRecordStatus::Refunded->value, 'updated_at' => now('UTC')]);
-        abort_if($won === 0, 422, 'Only a succeeded payment can be refunded.');
+            ->whereIn('status', [PaymentRecordStatus::Succeeded->value, PaymentRecordStatus::PartiallyRefunded->value])
+            ->whereRaw('refunded_minor + ? <= amount_minor', [$amount])
+            ->increment('refunded_minor', $amount, [
+                'status' => $newStatus,
+                'updated_at' => now('UTC'),
+            ]) ? 1 : 0;
+        abort_if($won === 0, 422, 'Only a succeeded payment can be refunded, or the amount exceeds what is left.');
 
         $payment->refresh();
-        $this->ledger->postRefund($payment);
+        $this->ledger->postRefund($payment, $amount, $method);
         $booking = $payment->booking()->firstOrFail();
         $this->notifications->queue(
             $payment->company_id, 'email', (string) $booking->contact_email,

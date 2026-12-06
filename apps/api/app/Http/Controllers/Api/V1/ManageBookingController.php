@@ -1,0 +1,279 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domain\Servicing\Services\ManageAccessService;
+use App\Domain\Servicing\Services\RefundService;
+use App\Domain\Servicing\Services\ServicingService;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\BookingResource;
+use App\Models\Booking;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+/**
+ * Self-serve "manage my booking": pnr+surname is the knowledge
+ * credential (uniform 404s, hard-throttled at the route), the booking
+ * access_token carries reads/low-risk edits, and money-moving actions
+ * additionally need an email-OTP-verified manage_token.
+ */
+class ManageBookingController extends Controller
+{
+    public function __construct(
+        private ServicingService $servicing,
+        private ManageAccessService $access,
+        private RefundService $refunds,
+    ) {}
+
+    /** pnr + surname → booking + access_token. Uniform 404, always. */
+    public function lookup(Request $request): JsonResponse
+    {
+        $data = Validator::validate($request->all(), [
+            'pnr' => 'required|string|size:6',
+            'surname' => 'required|string|max:80',
+        ]);
+
+        $booking = $this->access->lookup($data['pnr'], $data['surname']);
+        abort_if($booking === null, 404, 'Booking not found — check the PNR and surname.');
+
+        return response()->json(['data' => new BookingResource(
+            $booking->loadMissing([
+                'segments.flight.route.origin', 'segments.flight.route.destination',
+                'segments.fareFamily', 'segments.hold.seats', 'passengers',
+                'ancillaries.ancillary', 'statusEvents',
+            ]),
+        )]);
+    }
+
+    /** Send a verification code to the contact email. Always 200. */
+    public function sendOtp(Request $request): JsonResponse
+    {
+        $data = Validator::validate($request->all(), [
+            'pnr' => 'required|string|size:6',
+            'surname' => 'required|string|max:80',
+        ]);
+
+        $booking = $this->access->lookup($data['pnr'], $data['surname']);
+        if ($booking !== null) {
+            $this->access->sendOtp($booking);
+        }
+
+        return response()->json(['sent' => true]);
+    }
+
+    /** code → manage_token (60min bearer for sensitive actions). */
+    public function verifyOtp(Request $request): JsonResponse
+    {
+        $data = Validator::validate($request->all(), [
+            'pnr' => 'required|string|size:6',
+            'surname' => 'required|string|max:80',
+            'code' => 'required|string|size:6',
+        ]);
+
+        $booking = $this->access->lookup($data['pnr'], $data['surname']);
+        abort_if($booking === null, 404, 'Booking not found — check the PNR and surname.');
+        $token = $this->access->verifyOtp($booking, $data['code']);
+        abort_if($token === null, 422, 'Invalid or expired code.');
+
+        return response()->json(['manage_token' => $token]);
+    }
+
+    public function contacts(string $pnr, Request $request): BookingResource
+    {
+        $booking = $this->resolve($pnr, $request);
+        $data = Validator::validate($request->all(), [
+            'contact_email' => 'nullable|email|max:190',
+            'contact_phone' => 'nullable|string|max:40',
+        ]);
+
+        return new BookingResource($this->servicing->updateContacts(
+            $booking, $data['contact_email'] ?? null, $data['contact_phone'] ?? null
+        )->loadMissing($this->loads()));
+    }
+
+    public function assistance(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $data = Validator::validate($request->all(), [
+            'passenger_id' => 'required|integer',
+            'assistance' => 'nullable|string|max:200',
+        ]);
+        $pax = $this->servicing->updateAssistance($booking, (int) $data['passenger_id'], $data['assistance'] ?? null);
+
+        return response()->json(['data' => [
+            'id' => $pax->id, 'assistance' => $pax->assistance,
+        ]]);
+    }
+
+    /** Post-confirm seat re-pick on the same flight. */
+    public function seats(string $pnr, Request $request): BookingResource
+    {
+        $booking = $this->resolve($pnr, $request);
+        $data = Validator::validate($request->all(), [
+            'leg' => 'required|integer|min:0|max:5',
+            'seat_ids' => 'required|array|min:1',
+            'seat_ids.*' => 'integer',
+        ]);
+
+        return new BookingResource($this->servicing->changeSeats(
+            $booking, (int) $data['leg'], array_values(array_map('intval', $data['seat_ids']))
+        )->loadMissing($this->loads()));
+    }
+
+    /** Post-confirm extras — returns the payment to collect, if any. */
+    public function ancillaries(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $this->access->assertActionScope($booking, $request);
+        $data = Validator::validate($request->all(), [
+            'items' => 'required|array|min:1',
+            'items.*.ancillary_id' => 'required|integer',
+            'items.*.qty' => 'nullable|integer|min:1|max:20',
+        ]);
+
+        [$fresh, $payment] = $this->servicing->addAncillaries($booking, $data['items']);
+
+        return response()->json([
+            'data' => new BookingResource($fresh->loadMissing($this->loads())),
+            'payment' => $payment !== null ? [
+                'reference' => $payment->reference,
+                'amount_minor' => $payment->amount_minor,
+                'redirect_url' => $payment->meta['redirect_url'] ?? null,
+            ] : null,
+        ], 201);
+    }
+
+    /** Price a flight change — no mutation. */
+    public function changeQuote(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $data = Validator::validate($request->all(), [
+            'leg' => 'required|integer|min:0|max:5',
+            'flight_id' => 'required|integer',
+            'fare_family_id' => 'required|integer',
+        ]);
+
+        return response()->json(['data' => $this->servicing->quoteChange(
+            $booking, (int) $data['leg'], (int) $data['flight_id'], (int) $data['fare_family_id'],
+        )]);
+    }
+
+    /** Apply a flight change — one tx, money settles after. */
+    public function change(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $this->access->assertActionScope($booking, $request);
+        $data = Validator::validate($request->all(), [
+            'leg' => 'required|integer|min:0|max:5',
+            'flight_id' => 'required|integer',
+            'fare_family_id' => 'required|integer',
+        ]);
+
+        $r = $this->servicing->applyChange(
+            $booking, (int) $data['leg'], (int) $data['flight_id'], (int) $data['fare_family_id'],
+            $request->user(),
+        );
+
+        return response()->json([
+            'data' => new BookingResource($r['booking']->loadMissing($this->loads())),
+            'due_minor' => $r['due_minor'],
+            'payment' => $r['payment'] !== null ? [
+                'reference' => $r['payment']->reference,
+                'amount_minor' => $r['payment']->amount_minor,
+                'redirect_url' => $r['payment']->meta['redirect_url'] ?? null,
+            ] : null,
+            'refund' => $r['refund'] !== null ? [
+                'reference' => $r['refund']->reference,
+                'amount_minor' => $r['refund']->amount_minor,
+                'status' => $r['refund']->status->value,
+            ] : null,
+        ]);
+    }
+
+    /** What a full cancellation would return right now. */
+    public function refundability(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+
+        return response()->json(['data' => $this->refunds->refundability($booking)]);
+    }
+
+    /** Cancel — releases inventory, opens the rule-computed refund. */
+    public function cancel(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $this->access->assertActionScope($booking, $request);
+        $data = Validator::validate($request->all(), [
+            'reason' => 'nullable|string|max:200',
+            'method' => 'nullable|in:provider,voucher,manual',
+        ]);
+
+        [$fresh, $refund] = $this->servicing->cancelBooking($booking, $request->user(), $data['reason'] ?? null);
+
+        return response()->json([
+            'data' => new BookingResource($fresh->loadMissing($this->loads())),
+            'refund' => $refund !== null ? [
+                'reference' => $refund->reference,
+                'amount_minor' => $refund->amount_minor,
+                'status' => $refund->status->value,
+            ] : null,
+        ]);
+    }
+
+    /** Request a refund without cancelling (e.g. voucher credit). */
+    public function refund(string $pnr, Request $request): JsonResponse
+    {
+        $booking = $this->resolve($pnr, $request);
+        $this->access->assertActionScope($booking, $request);
+        $data = Validator::validate($request->all(), [
+            'amount_minor' => 'nullable|integer|min:1',
+            'reason' => 'nullable|string|max:200',
+            'method' => 'nullable|in:provider,voucher,manual',
+        ]);
+
+        $r = $this->refunds->request(
+            $booking, $request->user(), (int) ($data['amount_minor'] ?? 0),
+            $data['reason'] ?? 'customer request', 'full',
+            $data['method'] ?? 'provider',
+        );
+
+        return response()->json([
+            'refund' => $r !== null ? [
+                'reference' => $r->reference,
+                'amount_minor' => $r->amount_minor,
+                'status' => $r->status->value,
+            ] : null,
+        ]);
+    }
+
+    /** pnr + access_token/owner → booking. Same contract as BookingController. */
+    private function resolve(string $pnr, Request $request): Booking
+    {
+        $booking = Booking::query()->withoutGlobalScopes()
+            ->where('pnr', strtoupper($pnr))
+            ->with($this->loads())
+            ->firstOrFail();
+
+        $token = $request->query('token') ?? $request->header('X-Booking-Token');
+        abort_unless(
+            ($request->user() !== null && $booking->user_id === $request->user()->id)
+                || (is_string($token) && hash_equals($booking->access_token, $token)),
+            403, 'Booking token required.'
+        );
+
+        return $booking;
+    }
+
+    /** @return list<string> */
+    private function loads(): array
+    {
+        return [
+            'segments.flight.route.origin', 'segments.flight.route.destination',
+            'segments.fareFamily', 'segments.hold.seats', 'passengers',
+            'ancillaries.ancillary', 'statusEvents',
+        ];
+    }
+}

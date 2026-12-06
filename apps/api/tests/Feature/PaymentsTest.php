@@ -31,44 +31,6 @@ beforeEach(function (): void {
     config()->set('queue.default', 'sync'); // ProcessPaymentEvent runs inline
 });
 
-function heldBooking(array $ctx): Booking
-{
-    $b = bkHeld($ctx);
-
-    return app(BookingService::class)->choosePayment($b->refresh(), 'card_fake');
-}
-
-function initiate(Booking $b, string $provider = 'fake', ?string $idem = null): Payment
-{
-    [$payment] = app(PaymentService::class)->initiate($b, $provider, $idem);
-
-    return $payment->refresh();
-}
-
-function fakeWebhook(Payment $payment, string $type = 'payment.succeeded', ?string $eventId = null, ?string $secret = null): Response|TestResponse
-{
-    // Mirror the real flow: the provider-side outcome exists BEFORE its
-    // webhook lands (the simulator sets meta.sim_outcome first). Tests may
-    // pre-set sim_outcome explicitly — we never overwrite it.
-    $meta = $payment->meta ?? [];
-    if (! isset($meta['sim_outcome'])) {
-        $meta['sim_outcome'] = $type === 'payment.succeeded' ? 'succeeded' : 'failed';
-        $payment->update(['meta' => $meta]);
-    }
-
-    $body = json_encode([
-        'event_id' => $eventId ?? 'evt_'.bin2hex(random_bytes(6)),
-        'reference' => $payment->reference,
-        'type' => $type,
-    ]);
-    $secret ??= (string) config('payments.webhook_secrets.fake');
-
-    return test()->call('POST', '/api/v1/webhooks/fake', [], [], [], [
-        'CONTENT_TYPE' => 'application/json',
-        'HTTP_X_Fake_Signature' => 'sha256='.hash_hmac('sha256', $body, $secret),
-    ], $body);
-}
-
 // ---------------------------------------------------------------------------
 // happy path
 // ---------------------------------------------------------------------------

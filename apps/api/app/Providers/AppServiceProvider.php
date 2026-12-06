@@ -6,6 +6,7 @@ use App\Domain\Identity\Events\ApprovalApproved;
 use App\Domain\Notifications\Contracts\SmsGateway;
 use App\Domain\Notifications\Services\LogSms;
 use App\Domain\Payments\Listeners\ApplyOfflinePaymentApproval;
+use App\Domain\Payments\Listeners\ApplyRefundApproval;
 use App\Domain\Pricing\Listeners\ApplyPricingApproval;
 use App\Models\User;
 use App\Support\Tenancy\CompanyContext;
@@ -30,5 +31,6 @@ class AppServiceProvider extends ServiceProvider
         // maker-checker: pricing payloads execute on approval
         Event::listen(ApprovalApproved::class, ApplyPricingApproval::class);
         Event::listen(ApprovalApproved::class, ApplyOfflinePaymentApproval::class);
+        Event::listen(ApprovalApproved::class, ApplyRefundApproval::class);
     }
 }

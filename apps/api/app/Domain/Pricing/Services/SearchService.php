@@ -169,7 +169,7 @@ final class SearchService
         return [
             'id' => $flight->id,
             'flight_number' => $flight->flight_number,
-            'flight_date' => $flight->flight_date,
+            'flight_date' => $flight->flight_date->toDateString(),
             'dep_at_utc' => $flight->dep_at_utc->toIso8601String(),
             'arr_at_utc' => $flight->arr_at_utc->toIso8601String(),
             'duration_minutes' => (int) $flight->dep_at_utc->diffInMinutes($flight->arr_at_utc),

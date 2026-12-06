@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'company_id', 'branch_id', 'booking_id', 'provider', 'method', 'reference',
     'idempotency_key', 'status', 'amount_minor', 'currency_code', 'provider_ref',
-    'return_url', 'failure_reason', 'meta', 'initiated_at', 'paid_at',
+    'return_url', 'failure_reason', 'meta', 'initiated_at', 'paid_at', 'refunded_minor',
 ])]
 class Payment extends Model
 {
@@ -41,6 +41,7 @@ class Payment extends Model
         return [
             'status' => PaymentRecordStatus::class,
             'amount_minor' => 'integer',
+            'refunded_minor' => 'integer',
             'meta' => 'array',
             'initiated_at' => 'datetime',
             'paid_at' => 'datetime',

@@ -89,6 +89,7 @@ export type BookingStatus =
   | "cancelled";
 
 export type BookingPassenger = {
+  id?: number;
   seq: number;
   type: "ADT" | "CHD" | "INF";
   title: string | null;
@@ -96,6 +97,7 @@ export type BookingPassenger = {
   last_name: string;
   dob: string | null;
   document_no: string | null;
+  assistance?: string | null;
 };
 
 export type BookingSegment = {
@@ -144,7 +146,7 @@ export type Booking = {
   pnr: string;
   access_token: string;
   status: BookingStatus;
-  payment_status: "unpaid" | "pending" | "paid" | "refunded";
+  payment_status: "unpaid" | "pending" | "paid" | "partially_refunded" | "refunded";
   payment_method: string | null;
   contact_email: string;
   contact_phone: string | null;
@@ -156,6 +158,7 @@ export type Booking = {
   passengers: BookingPassenger[];
   segments: BookingSegment[];
   ancillaries: BookingAncillary[];
+  status_events?: { from: string | null; to: string; reason: string | null; at: string }[];
 };
 
 export type SeatMapSeat = {
@@ -208,7 +211,31 @@ async function send<T>(
     const first = fields ? Object.values(fields)[0]?.[0] : null;
     throw new Error(first ?? json?.error?.message ?? `API ${res.status}`);
   }
-  return (json as { data: T }).data;
+  return json !== null && "data" in json
+    ? (json as { data: T }).data
+    : (json as T); // manage otp/verify return flat bodies (no data envelope)
+}
+
+/** send, but the whole body — for responses with fields next to `data`. */
+async function sendRaw<T>(
+  path: string,
+  method: "POST" | "PUT",
+  body: unknown,
+): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json().catch(() => null)) as
+    | (T & { error?: { message?: string; details?: { fields?: Record<string, string[]> } } })
+    | null;
+  if (!res.ok) {
+    const fields = json?.error?.details?.fields;
+    const first = fields ? Object.values(fields)[0]?.[0] : null;
+    throw new Error(first ?? json?.error?.message ?? `API ${res.status}`);
+  }
+  return json as T;
 }
 
 const tk = (pnr: string, token: string, suffix = "") =>
@@ -428,4 +455,121 @@ export function localTime(isoUtc: string, tz?: string | null): string {
   } catch {
     return isoUtc.slice(11, 16);
   }
+}
+
+// --- Phase 10: manage booking ------------------------------------------------
+
+const mg = (pnr: string, token: string, suffix = "", manageToken?: string) =>
+  `/manage/${encodeURIComponent(pnr)}${suffix}?token=${encodeURIComponent(token)}` +
+  (manageToken ? `&manage_token=${encodeURIComponent(manageToken)}` : "");
+
+export async function manageLookup(pnr: string, surname: string): Promise<Booking> {
+  const r = await send<Booking>("/manage/lookup", "POST", { pnr, surname });
+  return r;
+}
+
+export function manageSendOtp(pnr: string, surname: string): Promise<{ sent: boolean }> {
+  return send<{ sent: boolean }>("/manage/otp", "POST", { pnr, surname });
+}
+
+export async function manageVerifyOtp(
+  pnr: string, surname: string, code: string,
+): Promise<string> {
+  const r = await send<{ manage_token: string }>("/manage/verify", "POST", {
+    pnr, surname, code,
+  });
+  return r.manage_token;
+}
+
+export function manageContacts(
+  pnr: string, token: string,
+  v: { contact_email?: string; contact_phone?: string },
+): Promise<Booking> {
+  return send<Booking>(mg(pnr, token, "/contacts"), "PUT", v);
+}
+
+export function manageAssistance(
+  pnr: string, token: string,
+  v: { passenger_id: number; assistance: string | null },
+): Promise<{ id: number; assistance: string | null }> {
+  return send<{ id: number; assistance: string | null }>(
+    mg(pnr, token, "/assistance"), "PUT", v);
+}
+
+export function manageSeats(
+  pnr: string, token: string, leg: number, seatIds: number[],
+): Promise<Booking> {
+  return send<Booking>(mg(pnr, token, "/seats"), "PUT", {
+    leg, seat_ids: seatIds,
+  });
+}
+
+export interface ChangeQuote {
+  old_fare_minor: number;
+  new_total_minor: number;
+  fare_diff_minor: number;
+  change_fee_minor: number;
+  total_due_minor: number;
+  currency_code: string;
+}
+
+export interface ChangeResult {
+  booking: Booking;
+  due_minor: number;
+  payment: { reference: string; amount_minor: number; redirect_url: string | null } | null;
+  refund: { reference: string; amount_minor: number; status: string } | null;
+}
+
+export function manageChangeQuote(
+  pnr: string, token: string,
+  v: { leg: number; flight_id: number; fare_family_id: number },
+): Promise<ChangeQuote> {
+  return send<ChangeQuote>(mg(pnr, token, "/change/quote"), "POST", v);
+}
+
+export async function manageChange(
+  pnr: string, token: string, manageToken: string,
+  v: { leg: number; flight_id: number; fare_family_id: number },
+): Promise<ChangeResult> {
+  const r = await sendRaw<{
+    data: Booking; due_minor: number;
+    payment: ChangeResult["payment"]; refund: ChangeResult["refund"];
+  }>(mg(pnr, token, "/change", manageToken), "POST", v);
+  return { booking: r.data, due_minor: r.due_minor, payment: r.payment, refund: r.refund };
+}
+
+export interface Refundability {
+  paid_minor: number;
+  refundable_minor: number;
+  fee_minor: number;
+  within_24h: boolean;
+  rule_refundable: boolean;
+  currency: string;
+}
+
+export async function manageRefundability(pnr: string, token: string): Promise<Refundability> {
+  const r = await get<{ data: Refundability }>(mg(pnr, token, "/refundability"));
+  return r.data;
+}
+
+export async function manageCancel(
+  pnr: string, token: string, manageToken: string, reason?: string,
+): Promise<{ booking: Booking; refund: ChangeResult["refund"] }> {
+  const r = await sendRaw<{ data: Booking; refund: ChangeResult["refund"] }>(
+    mg(pnr, token, "/cancel", manageToken), "POST", { reason });
+  return { booking: r.data, refund: r.refund };
+}
+
+export interface AncillariesResult {
+  booking: Booking;
+  payment: { reference: string; amount_minor: number; redirect_url: string | null } | null;
+}
+
+export async function manageAncillaries(
+  pnr: string, token: string, manageToken: string,
+  items: { ancillary_id: number; qty: number }[],
+): Promise<AncillariesResult> {
+  const r = await sendRaw<{ data: Booking; payment: AncillariesResult["payment"] }>(
+    mg(pnr, token, "/ancillaries", manageToken), "POST", { items });
+  return { booking: r.data, payment: r.payment };
 }

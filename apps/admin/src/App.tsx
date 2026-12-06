@@ -35,6 +35,8 @@ import PaymentsPage from "@/pages/finance/PaymentsPage";
 import ReconciliationPage from "@/pages/finance/ReconciliationPage";
 import FraudPage from "@/pages/finance/FraudPage";
 import NotificationTemplatesPage from "@/pages/finance/NotificationTemplatesPage";
+import BookingsPage from "@/pages/bookings/BookingsPage";
+import BookingDetailPage from "@/pages/bookings/BookingDetailPage";
 import DiscountsPage from "@/pages/pricing/DiscountsPage";
 import FareFamiliesPage from "@/pages/pricing/FareFamiliesPage";
 import FaresPage from "@/pages/pricing/FaresPage";
@@ -306,6 +308,22 @@ export default function App() {
           element={
             <RequirePermission permission="ancillaries.view">
               <AncillariesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="bookings"
+          element={
+            <RequirePermission permission="bookings.view">
+              <BookingsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="bookings/:id"
+          element={
+            <RequirePermission permission="bookings.view">
+              <BookingDetailPage />
             </RequirePermission>
           }
         />

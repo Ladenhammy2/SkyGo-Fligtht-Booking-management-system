@@ -28,6 +28,7 @@ use App\Models\User;
 use App\Support\Tenancy\CompanyContext;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Parallel-contention worker for the Phase 5 hard gate.
@@ -339,6 +340,104 @@ switch ($cmd) {
             echo json_encode(['pnr' => $b->pnr, 'id' => $b->id]);
             exit(0);
         } catch (ValidationException) {
+            exit(1);
+        } catch (Throwable $e) {
+            fwrite(STDERR, $e->getMessage()."\n");
+            exit(2);
+        }
+
+    case 'svcsetup':
+        // servicing race fixture: bookable flight + refundable family +
+        // an alternative flight on the same route with inventory
+        $company = Company::factory()->create();
+        Currency::firstOrCreate(['code' => 'USD'], [
+            'name' => 'US Dollar', 'symbol' => '$', 'precision' => 2, 'status' => 'active',
+        ]);
+        $airports = Airport::factory()->count(2)->create();
+        $route = Route::factory()->create([
+            'company_id' => $company->id,
+            'origin_airport_id' => $airports[0]->id,
+            'destination_airport_id' => $airports[1]->id,
+        ]);
+        $cls = BookingClass::factory()->create([
+            'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
+        ]);
+        $family = FareFamily::factory()->create([
+            'company_id' => $company->id, 'code' => 'FLEX',
+            'booking_class_id' => $cls->id,
+            'rules' => ['refundable' => true, 'changeable' => true, 'change_fee_minor' => 0],
+        ]);
+        Fare::factory()->create([
+            'company_id' => $company->id, 'route_id' => $route->id,
+            'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+            'pax_type' => 'ADT', 'amount_minor' => 10000,
+        ]);
+        $flights = [];
+        foreach (['2027-05-01', '2027-05-02'] as $d) {
+            $f = Flight::factory()->published()->create([
+                'company_id' => $company->id, 'route_id' => $route->id,
+                'flight_date' => $d, 'status' => 'scheduled',
+            ]);
+            FlightInventory::factory()->create([
+                'flight_id' => $f->id, 'booking_class_id' => $cls->id,
+                'cabin' => 'economy', 'authorized' => 50, 'sold' => 0, 'held' => 0,
+            ]);
+            $flights[] = $f->id;
+        }
+        echo json_encode([
+            'company_id' => $company->id,
+            'airport_ids' => $airports->pluck('id')->all(),
+            'route_id' => $route->id,
+            'flight_ids' => $flights,
+            'family_id' => $family->id,
+            'cls_id' => $cls->id,
+        ]);
+        exit(0);
+
+    case 'svcpay':
+        // svcpay <flight_id> <family_id> — full settle in one committed process:
+        // draft → travellers → hold → payment_pending → paid (tickets+ledger)
+        try {
+            $flight = Flight::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+            app(CompanyContext::class)->setCompanyId($flight->company_id);
+            $bs = app(BookingService::class);
+            $b = $bs->createDraft([(int) $argv[2]], [(int) $argv[3]],
+                ['ADT' => 1, 'CHD' => 0, 'INF' => 0], 'svcpay@t.dev');
+            $b = $bs->updateTravellers($b, [['type' => 'ADT', 'first_name' => 'Svc', 'last_name' => 'Pay']],
+                'svcpay@t.dev', null);
+            $b = $bs->createHolds($b, 30);
+            $b = $bs->choosePayment($b->refresh(), 'card_fake');
+            [$payment] = app(\App\Domain\Payments\Services\PaymentService::class)
+                ->initiate($b->refresh(), 'fake');
+            app(\App\Domain\Payments\Services\PaymentService::class)->markPaid($payment->refresh());
+            echo json_encode(['booking_id' => $b->id, 'pnr' => $b->pnr]);
+            exit(0);
+        } catch (Throwable $e) {
+            fwrite(STDERR, $e->getMessage()."\n");
+            exit(2);
+        }
+
+    case 'svcinv':
+        // svcinv <flight_id> — committed inventory state the test tx can't see
+        $rows = DB::table('flight_inventory')->where('flight_id', (int) $argv[2])
+            ->select('booking_class_id', 'sold', 'held', 'available')->get();
+        echo json_encode($rows->all());
+        exit(0);
+
+    case 'svcchange':
+        // svcchange <booking_id> <flight_id> <family_id> — 0 changed, 1 validation, 2 crash
+        try {
+            $booking = \App\Models\Booking::withoutGlobalScopes()->findOrFail((int) $argv[2]);
+            app(CompanyContext::class)->setCompanyId($booking->company_id);
+            app(\App\Domain\Servicing\Services\ServicingService::class)
+                ->applyChange($booking, 0, (int) $argv[3], (int) $argv[4]);
+            echo json_encode(['flight' => (int) $argv[3]]);
+            exit(0);
+        } catch (ValidationException $e) {
+            echo json_encode(['err' => 'validation']);
+            exit(1);
+        } catch (HttpException $e) {
+            echo json_encode(['err' => 'http']);
             exit(1);
         } catch (Throwable $e) {
             fwrite(STDERR, $e->getMessage()."\n");

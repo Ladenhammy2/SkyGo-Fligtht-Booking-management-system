@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['booking_id', 'seq', 'type', 'title', 'first_name', 'last_name', 'dob', 'document_no'])]
+#[Fillable(['booking_id', 'seq', 'type', 'title', 'first_name', 'last_name', 'dob', 'document_no', 'assistance'])]
 class BookingPassenger extends Model
 {
     /** @return BelongsTo<Booking, $this> */

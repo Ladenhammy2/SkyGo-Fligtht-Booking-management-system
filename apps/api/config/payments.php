@@ -18,6 +18,13 @@ return [
     'offline_threshold_minor' => (int) env('PAYMENTS_OFFLINE_THRESHOLD_MINOR', 5_000_000),
 
     /*
+     * Staff-initiated refunds at or above this minor-unit amount stage through
+     * maker-checker (ApprovalService). Customer-initiated refunds ($actor null)
+     * always execute — the fare rules are the check.
+     */
+    'refund_threshold_minor' => (int) env('PAYMENTS_REFUND_THRESHOLD_MINOR', 1_000_000),
+
+    /*
      * Webhook shared secrets per provider. The 'fake' provider defaults to
      * a public dev secret; real providers MUST be env-configured.
      */

@@ -24,9 +24,12 @@ class LedgerService
 
     public const REFUNDS = '5000';
 
+    public const VOUCHERS = '2100';
+
     /** @var array<int, array{name: string, type: LedgerAccountType}> */
     private const CHART = [
         self::CASH => ['name' => 'Cash & settlements', 'type' => LedgerAccountType::Asset],
+        self::VOUCHERS => ['name' => 'Vouchers issued', 'type' => LedgerAccountType::Liability],
         self::REVENUE => ['name' => 'Ticket revenue', 'type' => LedgerAccountType::Revenue],
         self::REFUNDS => ['name' => 'Refunds paid', 'type' => LedgerAccountType::Expense],
     ];
@@ -48,18 +51,22 @@ class LedgerService
     }
 
     /** Post a refund: debit refunds expense, credit cash back out. */
-    public function postRefund(Payment $payment): LedgerJournal
+    /** Post a refund: debit refunds-paid, credit cash (money out) or vouchers-issued (credit out). */
+    public function postRefund(Payment $payment, ?int $amountMinor = null, string $method = 'provider'): LedgerJournal
     {
+        $amount = $amountMinor ?? $payment->amount_minor;
+        $credit = $method === 'voucher' ? self::VOUCHERS : self::CASH;
+
         return $this->post(
             companyId: $payment->company_id,
             lines: [
-                ['account' => self::REFUNDS, 'debit' => $payment->amount_minor, 'memo' => 'Refund '.$payment->reference],
-                ['account' => self::CASH, 'credit' => $payment->amount_minor, 'memo' => 'Refund '.$payment->reference],
+                ['account' => self::REFUNDS, 'debit' => $amount, 'memo' => 'Refund '.$payment->reference],
+                ['account' => $credit, 'credit' => $amount, 'memo' => 'Refund '.$payment->reference],
             ],
             source: 'payment',
             bookingId: $payment->booking_id,
             paymentId: $payment->id,
-            memo: 'Refund issued '.$payment->reference,
+            memo: 'Refund issued '.$payment->reference.($amount !== $payment->amount_minor ? ' (partial)' : ''),
         );
     }
 

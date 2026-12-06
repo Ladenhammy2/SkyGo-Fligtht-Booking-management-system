@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\BookingResource;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Support\Tenancy\CompanyContext;
@@ -26,6 +27,18 @@ class MeController extends Controller
             ],
             'meta' => ['request_id' => $request->attributes->get('request_id')],
         ]);
+    }
+
+    /** "My trips" — the signed-in customer's bookings, newest first. */
+    public function bookings(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $bookings = $user->bookings()
+            ->with(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.fareFamily', 'passengers'])
+            ->latest('id')->paginate(10);
+
+        return BookingResource::collection($bookings)->response();
     }
 
     /** Active Sanctum tokens ("sessions") for the current user. */

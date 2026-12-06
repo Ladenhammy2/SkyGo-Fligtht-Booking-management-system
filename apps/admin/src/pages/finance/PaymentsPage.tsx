@@ -130,8 +130,9 @@ export default function PaymentsPage() {
           <Select
             value={status}
             onChange={(e) => { setStatus(e.target.value); }}
-            options={statusOpts}
-          />
+          >
+            {statusOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </Select>
         </Field>
         <Field label="Provider">
           <Input

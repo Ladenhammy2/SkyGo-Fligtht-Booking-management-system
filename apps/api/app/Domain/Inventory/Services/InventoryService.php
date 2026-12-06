@@ -7,6 +7,7 @@ namespace App\Domain\Inventory\Services;
 use App\Domain\Inventory\Actions\ConfirmHoldInventory;
 use App\Domain\Inventory\Actions\ExpireHolds;
 use App\Domain\Inventory\Actions\ReleaseHoldInventory;
+use App\Domain\Inventory\Actions\ReleaseSoldInventory;
 use App\Domain\Inventory\Actions\ReserveInventory;
 use App\Domain\Inventory\Actions\ReserveSeat;
 use App\Domain\Inventory\Enums\HoldStatus;
@@ -36,6 +37,7 @@ final class InventoryService
         private readonly ReserveInventory $reserveInventory,
         private readonly ReserveSeat $reserveSeat,
         private readonly ReleaseHoldInventory $releaseInventory,
+        private readonly ReleaseSoldInventory $releaseSoldInventory,
         private readonly ConfirmHoldInventory $confirmInventory,
     ) {}
 
@@ -146,6 +148,35 @@ final class InventoryService
                 DB::table('flight_seats')
                     ->whereIn('id', $hold->seats->pluck('id'))
                     ->where('status', 'held')
+                    ->update(['status' => 'available', 'updated_at' => now('UTC')]);
+            }
+        });
+        $this->broadcast($hold->flight_id);
+    }
+
+    /**
+     * Un-sell confirmed inventory (post-sale cancel/void/change):
+     * confirmed → released, sold → available, occupied seats freed.
+     * Idempotent — a confirmed hold already released is a no-op.
+     */
+    public function releaseConfirmedHold(Hold $hold): void
+    {
+        DB::transaction(function () use ($hold): void {
+            $flipped = DB::table('holds')
+                ->where('id', $hold->id)
+                ->where('status', 'confirmed')
+                ->update(['status' => 'released', 'updated_at' => now('UTC')]);
+            if ($flipped === 0) {
+                return; // not confirmed — nothing to un-sell
+            }
+            $hold->loadMissing(['items', 'seats']);
+            foreach ($hold->items as $item) {
+                $this->releaseSoldInventory->run($item->flight_inventory_id, $item->qty);
+            }
+            if ($hold->seats->isNotEmpty()) {
+                DB::table('flight_seats')
+                    ->whereIn('id', $hold->seats->pluck('id'))
+                    ->where('status', 'occupied')
                     ->update(['status' => 'available', 'updated_at' => now('UTC')]);
             }
         });

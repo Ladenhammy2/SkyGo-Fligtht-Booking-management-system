@@ -160,3 +160,55 @@ function bkHeld(array $ctx, array $pax = ['ADT' => 1, 'CHD' => 0, 'INF' => 0]): 
 
     return $svc->createHolds($b, 30);
 }
+
+// ---------------------------------------------------------------------------
+// Phase 9+ payment helpers — shared by PaymentsTest / ServicingTest
+// ---------------------------------------------------------------------------
+
+function heldBooking(array $ctx): Booking
+{
+    $b = bkHeld($ctx);
+
+    return app(BookingService::class)->choosePayment($b->refresh(), 'card_fake');
+}
+
+function initiate(Booking $b, string $provider = 'fake', ?string $idem = null): \App\Models\Payment
+{
+    [$payment] = app(\App\Domain\Payments\Services\PaymentService::class)->initiate($b, $provider, $idem);
+
+    return $payment->refresh();
+}
+
+function fakeWebhook(\App\Models\Payment $payment, string $type = 'payment.succeeded', ?string $eventId = null, ?string $secret = null): \Illuminate\Http\Response|\Illuminate\Testing\TestResponse
+{
+    // Mirror the real flow: the provider-side outcome exists BEFORE its
+    // webhook lands (the simulator sets meta.sim_outcome first). Tests may
+    // pre-set sim_outcome explicitly — we never overwrite it.
+    $meta = $payment->meta ?? [];
+    if (! isset($meta['sim_outcome'])) {
+        $meta['sim_outcome'] = $type === 'payment.succeeded' ? 'succeeded' : 'failed';
+        $payment->update(['meta' => $meta]);
+    }
+
+    $body = json_encode([
+        'event_id' => $eventId ?? 'evt_'.bin2hex(random_bytes(6)),
+        'reference' => $payment->reference,
+        'type' => $type,
+    ]);
+    $secret ??= (string) config('payments.webhook_secrets.fake');
+
+    return test()->call('POST', '/api/v1/webhooks/fake', [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_X_Fake_Signature' => 'sha256='.hash_hmac('sha256', $body, $secret),
+    ], $body);
+}
+
+/** book → hold → choose → initiate → settle — a paid+confirmed booking */
+function svcPaidBooking(array $ctx): Booking
+{
+    $b = heldBooking($ctx);
+    $payment = initiate($b);
+    fakeWebhook($payment);
+
+    return $b->refresh();
+}

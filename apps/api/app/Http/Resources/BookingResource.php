@@ -31,9 +31,11 @@ class BookingResource extends ApiResource
                 ? max(0, now('UTC')->diffInSeconds($this->hold_expires_at, false))
                 : 0,
             'passengers' => $this->whenLoaded('passengers', fn () => $this->passengers->map(fn ($p) => [
+                'id' => $p->id,
                 'seq' => $p->seq, 'type' => $p->type->value, 'title' => $p->title,
                 'first_name' => $p->first_name, 'last_name' => $p->last_name,
                 'dob' => $p->dob?->toDateString(), 'document_no' => $p->document_no,
+                'assistance' => $p->assistance,
             ])->all()),
             'segments' => $this->whenLoaded('segments', fn () => $this->segments->map(fn ($s) => [
                 'id' => $s->id, 'leg' => $s->leg,

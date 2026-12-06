@@ -99,12 +99,13 @@ export default function FraudPage() {
           <Select
             value={status}
             onChange={(e) => { setStatus(e.target.value); }}
-            options={[
+          >
+            {[
               { value: "open", label: "Open" },
               { value: "cleared", label: "Cleared" },
               { value: "confirmed", label: "Confirmed" },
-            ]}
-          />
+            ].map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </Select>
         </Field>
       </div>
       <ErrorText>{error}</ErrorText>

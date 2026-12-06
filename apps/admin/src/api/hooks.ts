@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, getTenantSelection, getToken } from "./client";
 import type {
+  AdminBooking,
   ApprovalRequest,
   AuditLog,
+  BookingTimeline,
   Branch,
   Company,
   Flight,
@@ -665,5 +667,96 @@ export function useSaveTemplate() {
       void qc.invalidateQueries({
         queryKey: ["/admin/notification-templates"],
       }),
+  });
+}
+
+// --- Phase 10: bookings servicing --------------------------------------------
+
+export function useAdminBookings(params: Record<string, string | undefined>) {
+  const clean = Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== ""),
+  ) as Record<string, string>;
+  return useQuery({
+    queryKey: ["/admin/bookings", clean],
+    queryFn: () => api.get<Paginated<AdminBooking>>("/admin/bookings", clean),
+  });
+}
+
+export function useAdminBooking(id: number | null) {
+  return useQuery({
+    queryKey: ["/admin/bookings", id],
+    queryFn: () =>
+      api.get<{ data: AdminBooking }>(`/admin/bookings/${String(id)}`)
+        .then((r) => r.data),
+    enabled: id !== null,
+  });
+}
+
+export function useBookingTimeline(id: number | null) {
+  return useQuery({
+    queryKey: ["/admin/bookings", id, "timeline"],
+    queryFn: () =>
+      api.get<{ data: BookingTimeline }>(`/admin/bookings/${String(id)}/timeline`)
+        .then((r) => r.data),
+    enabled: id !== null,
+  });
+}
+
+function invalidateBooking(qc: ReturnType<typeof useQueryClient>, id: number) {
+  void qc.invalidateQueries({ queryKey: ["/admin/bookings"] });
+  void qc.invalidateQueries({ queryKey: ["/admin/bookings", id] });
+}
+
+export function useCancelBooking(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { reason?: string }) =>
+      api.post<unknown>(`/admin/bookings/${String(id)}/cancel`, v),
+    onSuccess: () => { invalidateBooking(qc, id); },
+  });
+}
+
+export function useVoidBooking(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<unknown>(`/admin/bookings/${String(id)}/void`, {}),
+    onSuccess: () => { invalidateBooking(qc, id); },
+  });
+}
+
+export function useRefundBooking(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { amount_minor?: number; reason?: string; method?: string }) =>
+      api.post<unknown>(`/admin/bookings/${String(id)}/refund`, v),
+    onSuccess: () => { invalidateBooking(qc, id); },
+  });
+}
+
+export function useResendBooking(id: number) {
+  return useMutation({
+    mutationFn: () => api.post<unknown>(`/admin/bookings/${String(id)}/resend`, {}),
+  });
+}
+
+export function useAddBookingNote(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { body: string }) =>
+      api.post<unknown>(`/admin/bookings/${String(id)}/notes`, v),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["/admin/bookings", id, "timeline"] });
+    },
+  });
+}
+
+export function useRenamePassenger(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { passenger: number; first_name?: string; last_name?: string; title?: string }) =>
+      api.put<unknown>(`/admin/bookings/${String(id)}/passengers/${String(v.passenger)}`, {
+        first_name: v.first_name, last_name: v.last_name, title: v.title,
+      }),
+    onSuccess: () => { invalidateBooking(qc, id); },
   });
 }

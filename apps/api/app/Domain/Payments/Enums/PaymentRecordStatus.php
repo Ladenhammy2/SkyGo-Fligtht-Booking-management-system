@@ -12,6 +12,7 @@ enum PaymentRecordStatus: string
     case Succeeded = 'succeeded';
     case Failed = 'failed';
     case Cancelled = 'cancelled';
+    case PartiallyRefunded = 'partially_refunded';
     case Refunded = 'refunded';
 
     /** @return list<self> */
@@ -20,7 +21,8 @@ enum PaymentRecordStatus: string
         return match ($this) {
             self::Initiated => [self::Pending, self::Succeeded, self::Failed, self::Cancelled],
             self::Pending => [self::Succeeded, self::Failed, self::Cancelled],
-            self::Succeeded => [self::Refunded],
+            self::Succeeded => [self::PartiallyRefunded, self::Refunded],
+            self::PartiallyRefunded => [self::PartiallyRefunded, self::Refunded],
             self::Failed, self::Cancelled, self::Refunded => [],
         };
     }

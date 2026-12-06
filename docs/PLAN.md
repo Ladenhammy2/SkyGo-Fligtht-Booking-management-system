@@ -297,6 +297,21 @@ typed client now replaces the Phase-0 stub).
   enumeration resistance, cross-customer authz; E2E book→change→refund w/
   inventory+ledger verified.
 
+DONE 2026-12-06. `ManageAccessService` (PNR+surname, uniform 404s,
+OTP→60min manage_token for money actions) + `ServicingService`
+(contacts/assistance/seats/ancillaries + atomic flight change: conditional
+claim on `booking_segments` → hold+confirm new inventory → release old →
+retotal → collect diff or `RefundService`) + `RefundService` (fare-rules +
+24h void, maker-checker over `payments.refunds.approval_threshold_minor`,
+provider/manual/voucher rails, ledger reversal, `partially_refunded`).
+`/me/bookings`, admin list+detail (timeline/notes/rename/void/refund/
+resend/cancel), customer `/manage` full flow, tickets voided on cancel.
+`ServicingTest` 20/20, e2e `manage.spec.ts` 2/2. Hardened en route:
+guest-throttle keys are `domain|ip` (shared across unprefixed routes) →
+dedicated `manage-lookup`/`manage-otp`/`manage-verify` buckets; manage
+mutations `loadMissing` itinerary relations (client crash); search cache
+kept object-free (`flight_date` `toDateString`).
+
 ## Phase 11 — Ancillaries  *(`phase-11-ancillaries`)*
 
 - Products: extra baggage, paid seats, meals, priority boarding, lounge,

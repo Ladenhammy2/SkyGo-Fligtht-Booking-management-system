@@ -32,13 +32,14 @@ use App\Http\Controllers\Api\V1\AirportAutocompleteController;
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\BookingController;
-use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContextController;
 use App\Http\Controllers\Api\V1\DisplaySettingsController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\ManageBookingController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PricingController;
 use App\Http\Controllers\Api\V1\PublicDestinationController;
 use App\Http\Controllers\Api\V1\PublicTimetableController;
@@ -102,6 +103,32 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/{pnr}/documents/{kind}', [PaymentController::class, 'document'])->name('document');
     });
 
+    // Manage booking — pnr+surname is the knowledge credential (uniform
+    // 404s); lookup/OTP are hard-throttled against enumeration. Guest
+    // throttle keys are domain|ip — shared across routes WITHOUT a prefix,
+    // so each sensitive route gets a dedicated bucket (a spammed lookup
+    // must not starve the OTP surface, and general traffic never counts).
+    Route::prefix('manage')->name('manage.')->group(function (): void {
+        Route::post('/lookup', [ManageBookingController::class, 'lookup'])
+            ->middleware('throttle:10,1,manage-lookup')->name('lookup');
+        Route::post('/otp', [ManageBookingController::class, 'sendOtp'])
+            ->middleware('throttle:5,1,manage-otp')->name('otp');
+        Route::post('/verify', [ManageBookingController::class, 'verifyOtp'])
+            ->middleware('throttle:10,1,manage-verify')->name('verify');
+
+        Route::middleware('throttle:60,1')->group(function (): void {
+            Route::put('/{pnr}/contacts', [ManageBookingController::class, 'contacts'])->name('contacts');
+            Route::put('/{pnr}/assistance', [ManageBookingController::class, 'assistance'])->name('assistance');
+            Route::put('/{pnr}/seats', [ManageBookingController::class, 'seats'])->name('seats');
+            Route::post('/{pnr}/ancillaries', [ManageBookingController::class, 'ancillaries'])->name('ancillaries');
+            Route::post('/{pnr}/change/quote', [ManageBookingController::class, 'changeQuote'])->name('change.quote');
+            Route::post('/{pnr}/change', [ManageBookingController::class, 'change'])->name('change');
+            Route::get('/{pnr}/refundability', [ManageBookingController::class, 'refundability'])->name('refundability');
+            Route::post('/{pnr}/cancel', [ManageBookingController::class, 'cancel'])->name('cancel');
+            Route::post('/{pnr}/refund', [ManageBookingController::class, 'refund'])->name('refund');
+        });
+    });
+
     // Provider webhooks — public, signature is the auth, 200-fast.
     Route::post('/webhooks/{provider}', [WebhookController::class, 'store'])
         ->middleware('throttle:120,1')->name('webhooks.store');
@@ -118,6 +145,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/me/sessions', [MeController::class, 'sessions'])->name('me.sessions');
         Route::delete('/me/sessions/{token}', [MeController::class, 'revokeSession'])
             ->name('me.sessions.revoke');
+        Route::get('/me/bookings', [MeController::class, 'bookings'])->name('me.bookings');
         Route::get('/me/login-history', [MeController::class, 'loginHistory'])
             ->name('me.login-history');
 
@@ -201,6 +229,18 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:bookings.create')->name('admin.bookings.store');
         Route::post('/admin/bookings/{id}/cancel', [AdminBookingController::class, 'cancel'])
             ->middleware('permission:bookings.cancel')->name('admin.bookings.cancel');
+        Route::get('/admin/bookings/{id}/timeline', [AdminBookingController::class, 'timeline'])
+            ->middleware('permission:bookings.view')->name('admin.bookings.timeline');
+        Route::post('/admin/bookings/{id}/notes', [AdminBookingController::class, 'note'])
+            ->middleware('permission:bookings.update')->name('admin.bookings.notes');
+        Route::put('/admin/bookings/{id}/passengers/{passenger}', [AdminBookingController::class, 'renamePassenger'])
+            ->middleware('permission:bookings.update')->name('admin.bookings.passengers.update');
+        Route::post('/admin/bookings/{id}/void', [AdminBookingController::class, 'void'])
+            ->middleware('permission:payments.refund')->name('admin.bookings.void');
+        Route::post('/admin/bookings/{id}/refund', [AdminBookingController::class, 'refund'])
+            ->middleware('permission:payments.refund')->name('admin.bookings.refund');
+        Route::post('/admin/bookings/{id}/resend', [AdminBookingController::class, 'resend'])
+            ->middleware('permission:bookings.update')->name('admin.bookings.resend');
 
         // Payments — staff console, offline capture (maker-checker), refunds
         Route::get('/admin/payments', [AdminPaymentController::class, 'index'])

@@ -28,6 +28,15 @@ class NotificationTemplateSeeder extends Seeder
             ['hold_expiring', 'email',
                 'Your seat hold {{pnr}} expires soon',
                 "Your seats on booking {{pnr}} are held for a limited time — complete payment before the countdown ends.\n\n— SkyGo Airways"],
+            ['manage_otp', 'email',
+                'Your SkyGo verification code',
+                "Your verification code for booking {{pnr}} is: {{code}}\nIt expires in 10 minutes. If you didn't request it, ignore this email.\n\n— SkyGo Airways"],
+            ['booking_changed', 'email',
+                'Your SkyGo booking {{pnr}} changed',
+                "Hello,\n\nYour booking {{pnr}} was changed. Review the updated itinerary with your PNR.\n\n— SkyGo Airways"],
+            ['refund_processed', 'email',
+                'Refund processed for {{pnr}}',
+                "Your refund {{ref}} of {{amount}} for booking {{pnr}} has been processed.\n\n— SkyGo Airways"],
         ];
 
         foreach ($rows as [$key, $channel, $subject, $body]) {

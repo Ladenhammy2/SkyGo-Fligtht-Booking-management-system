@@ -98,6 +98,14 @@ const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Operations",
+    icon: Tickets,
+    collapsible: true,
+    items: [
+      { to: "/bookings", label: "Bookings", icon: Tickets, permission: "bookings.view" },
+    ],
+  },
+  {
     label: "Pricing",
     icon: Tag,
     collapsible: true,

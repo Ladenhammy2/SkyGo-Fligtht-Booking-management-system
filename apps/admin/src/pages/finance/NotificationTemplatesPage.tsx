@@ -164,11 +164,12 @@ export default function NotificationTemplatesPage() {
                       channel: e.target.value as "email" | "sms",
                     }); }
                   }
-                  options={[
+                >
+                  {[
                     { value: "email", label: "Email" },
                     { value: "sms", label: "SMS" },
-                  ]}
-                />
+                  ].map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </Select>
               </Field>
             </div>
             <Field label="Subject (email only)">

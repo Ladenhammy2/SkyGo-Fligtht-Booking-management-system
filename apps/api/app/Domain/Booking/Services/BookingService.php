@@ -397,7 +397,14 @@ class BookingService
      */
     public function markPaid(Booking $booking, ?Payment $payment = null): Booking
     {
-        abort_if($booking->status === BookingStatus::Confirmed, 422, 'Already confirmed.');
+        // Servicing collection (change diff, post-confirm extras) settling
+        // on an already-confirmed booking — holds were consumed at the
+        // original checkout; just settle the payment side.
+        if ($booking->status === BookingStatus::Confirmed) {
+            $booking->update(['payment_status' => PaymentStatus::Paid]);
+
+            return $booking->refresh()->load(['segments.flight.route.origin', 'segments.flight.route.destination', 'passengers', 'ancillaries', 'segments.hold']);
+        }
 
         return DB::transaction(function () use ($booking, $payment): Booking {
             $queued = [];

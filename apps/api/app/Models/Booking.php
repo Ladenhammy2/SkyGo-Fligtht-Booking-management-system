@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
     'company_id', 'branch_id', 'pnr', 'access_token', 'reference',
     'price_quote_id', 'user_id', 'status', 'payment_status', 'payment_method',
     'contact_email', 'contact_phone', 'pax', 'currency_code', 'total_minor',
-    'hold_expires_at', 'meta',
+    'hold_expires_at', 'meta', 'manage_token_hash', 'manage_token_expires_at',
 ])]
 class Booking extends Model
 {
@@ -101,6 +101,7 @@ class Booking extends Model
             'meta' => 'array',
             'total_minor' => 'integer',
             'hold_expires_at' => 'datetime',
+            'manage_token_expires_at' => 'immutable_datetime',
         ];
     }
 }

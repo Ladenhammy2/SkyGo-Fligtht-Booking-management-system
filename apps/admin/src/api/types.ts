@@ -678,3 +678,64 @@ export interface NotificationTemplate {
   body: string;
   active: boolean;
 }
+
+// --- Phase 10: bookings servicing --------------------------------------------
+
+export interface AdminBookingPassenger {
+  id: number | null;
+  seq: number;
+  type: "ADT" | "CHD" | "INF";
+  title: string | null;
+  first_name: string;
+  last_name: string;
+  dob: string | null;
+  document_no: string | null;
+  assistance: string | null;
+}
+
+export interface AdminBookingSegment {
+  id: number;
+  leg: number;
+  flight: {
+    id: number;
+    flight_number: string;
+    flight_date: string;
+    dep_at_utc: string;
+    arr_at_utc: string;
+    route: {
+      origin: { iata_code: string; municipality: string | null };
+      destination: { iata_code: string; municipality: string | null };
+    };
+  };
+  fare_family: { id: number; code: string; name: string } | null;
+  fare_minor: number;
+  hold: { id: number; status: string; expires_at: string; seats: { id: number; number: string }[] } | null;
+}
+
+export interface AdminBooking {
+  id: number;
+  pnr: string;
+  status: string;
+  payment_status: string;
+  payment_method: string | null;
+  contact_email: string;
+  contact_phone: string | null;
+  pax: Record<string, number>;
+  currency_code: string;
+  total_minor: number;
+  branch_id: number | null;
+  created_at: string | null;
+  passengers?: AdminBookingPassenger[];
+  segments?: AdminBookingSegment[];
+  ancillaries?: { id: number; name: string | null; qty: number; total_minor: number }[];
+  status_events?: { from: string | null; to: string; reason: string | null; at: string }[];
+}
+
+export interface BookingTimeline {
+  events: { from: string | null; to: string; actor: string | null; reason: string | null; at: string | null }[];
+  notes: { id: number; kind: string; body: string; user: string | null; at: string | null }[];
+  refunds: {
+    id: number; reference: string; status: string; kind: string; method: string;
+    amount_minor: number; fee_minor: number; voucher: string | null; processed_at: string | null;
+  }[];
+}
