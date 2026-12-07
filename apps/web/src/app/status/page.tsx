@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import StatusLiveFeed from "@/components/status-live-feed";
 
@@ -73,6 +74,7 @@ async function StatusSearch({
     return (Array.isArray(v) ? v[0] : v) ?? "";
   };
   const flight = pick("flight").toUpperCase();
+  await connection();
   const date = pick("date") || new Date().toISOString().slice(0, 10);
 
   let rows: Row[] = [];

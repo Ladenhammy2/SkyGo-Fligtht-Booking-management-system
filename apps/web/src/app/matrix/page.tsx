@@ -1,5 +1,6 @@
 import { money } from "@/lib/api";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 export const metadata: Metadata = { title: "Price matrix" };
@@ -67,6 +68,7 @@ async function Matrix({
     return (Array.isArray(v) ? v[0] : v) ?? "";
   };
   const routeId = Number(pick("route") || 0);
+  await connection();
   const date = pick("date") || new Date().toISOString().slice(0, 10);
   const rows = routeId ? await loadMatrix(routeId, date) : [];
   const fams = [

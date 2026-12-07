@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ async function load(
   origin: string | null,
   destination: string | null,
 ): Promise<Row[]> {
+  await connection();
   const from = new Date().toISOString().slice(0, 10);
   const to = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
   const params = new URLSearchParams({ from, to });
