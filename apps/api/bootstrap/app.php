@@ -3,6 +3,7 @@
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\AuthenticateViaSanctumOrWeb;
 use App\Http\Middleware\EnsureWritable;
+use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\ResolveCompanyContext;
 use App\Http\Middleware\SecurityHeaders;
@@ -38,6 +39,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Fortify's protected routes (2FA, passkeys) accept bearer tokens
         // AND the session the login flow establishes.
         $middleware->alias([
+            // Token API clients may re-login with a live session; only HTML
+            // browser requests keep Fortify's guest redirect.
+            'guest' => RedirectIfAuthenticated::class,
             'fortify.auth' => AuthenticateViaSanctumOrWeb::class,
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,

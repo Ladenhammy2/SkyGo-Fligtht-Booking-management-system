@@ -114,12 +114,16 @@ async function request<T>(path: string, opts: ApiOptions = {}): Promise<T> {
     );
   }
 
+  // A 200 that isn't JSON (e.g. a followed redirect to an HTML page) has no
+  // usable payload — throw rather than return null into caller property reads.
+  if (json === null) {
+    throw new ApiError(res.status, "unexpected_response", "The server returned an unexpected response");
+  }
   // 2FA challenge marker rides on a 200-level payload, pass through untouched.
-  if (json?.two_factor === true) return json as T;
+  if (json.two_factor === true) return json as T;
   // Paginated collections keep `data` + `meta.pagination` siblings — the
   // caller needs both, so only unwrap plain `{ data }` payloads.
   if (
-    json !== null &&
     typeof json === "object" &&
     "data" in json &&
     !("meta" in json && typeof json.meta === "object" && json.meta !== null && "current_page" in json.meta)

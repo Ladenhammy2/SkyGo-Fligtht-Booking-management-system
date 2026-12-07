@@ -234,7 +234,10 @@ async function send<T>(
     const first = fields ? Object.values(fields)[0]?.[0] : null;
     throw new Error(first ?? json?.error?.message ?? `API ${res.status}`);
   }
-  return json !== null && "data" in json
+  // A 200 that isn't JSON (e.g. a followed redirect to an HTML page) has no
+  // usable payload — throw rather than return null into caller property reads.
+  if (json === null) throw new Error("Unexpected response from the server");
+  return "data" in json
     ? (json as { data: T }).data
     : (json as T); // manage otp/verify return flat bodies (no data envelope)
 }
@@ -942,7 +945,8 @@ async function authed<T>(
     | ({ data: T } & { error?: { message?: string } })
     | null;
   if (!res.ok) throw new Error(json?.error?.message ?? `API ${res.status}`);
-  return json !== null && typeof json === "object" && "data" in json
+  if (json === null) throw new Error("Unexpected response from the server");
+  return typeof json === "object" && "data" in json
     ? (json as { data: T }).data
     : (json as T);
 }
