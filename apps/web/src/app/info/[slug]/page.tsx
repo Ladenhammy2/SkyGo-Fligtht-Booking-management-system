@@ -2,6 +2,7 @@ import { cmsPage } from "@/lib/api-server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 type InfoPage = { title: string; summary: string; body: string[] };
 
@@ -89,7 +90,27 @@ export async function generateMetadata({
   return p ? { title: p.title, description: p.summary } : { title: "SkyGo" };
 }
 
-export default async function InfoPage({
+export default function InfoPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <main className="flex-1 bg-surface pt-24">
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-3xl px-5 pb-20">
+            <p className="mt-10 animate-pulse text-ink-soft">Loading…</p>
+          </div>
+        }
+      >
+        <InfoBody params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function InfoBody({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -99,27 +120,25 @@ export default async function InfoPage({
   if (!p) notFound();
 
   return (
-    <main className="flex-1 bg-surface pt-24">
-      <article className="mx-auto max-w-3xl px-5 pb-20">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-500">
-          SkyGo
-        </p>
-        <h1 className="mt-2 font-display text-5xl font-black text-ink">
-          {p.title}
-        </h1>
-        <p className="mt-3 text-lg text-ink-soft">{p.summary}</p>
-        <div className="mt-8 space-y-5 rounded-2xl border border-line bg-white p-7 leading-7 text-ink-soft">
-          {p.body.map((para, i) => (
-            <p key={i}>{para}</p>
-          ))}
-        </div>
-        <Link
-          href="/"
-          className="mt-8 inline-block text-sm font-bold text-navy-800 hover:underline"
-        >
-          ← Back to home
-        </Link>
-      </article>
-    </main>
+    <article className="mx-auto max-w-3xl px-5 pb-20">
+      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-500">
+        SkyGo
+      </p>
+      <h1 className="mt-2 font-display text-5xl font-black text-ink">
+        {p.title}
+      </h1>
+      <p className="mt-3 text-lg text-ink-soft">{p.summary}</p>
+      <div className="mt-8 space-y-5 rounded-2xl border border-line bg-white p-7 leading-7 text-ink-soft">
+        {p.body.map((para, i) => (
+          <p key={i}>{para}</p>
+        ))}
+      </div>
+      <Link
+        href="/"
+        className="mt-8 inline-block text-sm font-bold text-navy-800 hover:underline"
+      >
+        ← Back to home
+      </Link>
+    </article>
   );
 }

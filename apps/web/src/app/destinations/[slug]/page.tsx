@@ -2,6 +2,7 @@ import { destination, destinations, nextDepartureDate } from "@/lib/api-server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 export async function generateStaticParams() {
   try {
@@ -34,7 +35,25 @@ export async function generateMetadata({
   }
 }
 
-export default async function DestinationPage({
+export default function DestinationPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <main className="flex-1 bg-surface">
+      <Suspense
+        fallback={
+          <section className="min-h-[420px] animate-pulse bg-navy-900 pt-28" />
+        }
+      >
+        <DestinationBody params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function DestinationBody({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -51,7 +70,7 @@ export default async function DestinationPage({
   const bookHref = `/results?o=JUB&d=${d.airport?.iata_code ?? ""}&date=${dep}&adt=1`;
 
   return (
-    <main className="flex-1 bg-surface">
+    <>
       {/* hero */}
       <section className="relative flex min-h-[420px] items-end overflow-hidden bg-navy-900 pt-28">
         <div className="hero-sky hero-grain absolute inset-0" />
@@ -145,6 +164,6 @@ export default async function DestinationPage({
           }),
         }}
       />
-    </main>
+    </>
   );
 }
