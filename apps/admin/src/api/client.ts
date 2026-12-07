@@ -10,6 +10,7 @@
 
 const TOKEN_KEY = "skygo.token";
 const TENANT_KEY = "skygo.tenant";
+const API_BASE: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
 export interface TenantSelection {
   company_id: number | null;
@@ -73,7 +74,7 @@ export interface ApiOptions {
 }
 
 async function request<T>(path: string, opts: ApiOptions = {}): Promise<T> {
-  const url = new URL(opts.absolutePath ?? `/api/v1${path}`, window.location.origin);
+  const url = new URL(opts.absolutePath ?? `${API_BASE}${path}`, window.location.origin);
   for (const [key, value] of Object.entries(opts.params ?? {})) {
     if (value !== undefined && value !== "") {
       url.searchParams.set(key, String(value));
@@ -139,7 +140,7 @@ export const api = {
 
 /** Authenticated file download — same headers as `request`, saved as `filename`. */
 export async function apiDownload(path: string, filename: string): Promise<void> {
-  const url = new URL(`/api/v1${path}`, window.location.origin);
+  const url = new URL(`${API_BASE}${path}`, window.location.origin);
   const headers: Record<string, string> = { "X-Requested-With": "XMLHttpRequest" };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;

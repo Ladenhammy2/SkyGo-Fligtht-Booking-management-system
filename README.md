@@ -63,3 +63,17 @@ curl http://localhost:8000/api/v1/health
   branch-operational) via `BelongsToCompany`/`BelongsToBranch` traits.
 - Every admin list uses the shared `DataTable`; no hand-rolled tables.
 - `Idempotency-Key` on booking/payment creation; webhook-confirmed payments only.
+
+### Apache layout (XAMPP)
+
+Everything is served from `http://localhost/flight` via
+`apache/conf/extra/httpd-flight.conf` (Include'd from `httpd.conf`):
+
+| App | URL | Served by |
+|---|---|---|
+| Web (public site) | `http://localhost/flight` | Apache → proxy → `next dev` on :3000 (`basePath: /flight`) |
+| API | `http://localhost/flight/api/v1` | Apache/PHP → `apps/api/public` via rewrite → `/flight/index.php` |
+| Admin | `http://localhost/flight/admin` | Apache → `apps/admin/dist` (run `npm run build` in `apps/admin`) |
+
+Dev servers (`:8000`, `:3000`, `:5173`) still work directly; only the web
+needs node under Apache — HMR websockets are proxied too.
