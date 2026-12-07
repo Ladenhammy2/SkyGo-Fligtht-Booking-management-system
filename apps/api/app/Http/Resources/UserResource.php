@@ -19,6 +19,7 @@ class UserResource extends ApiResource
             'status' => $this->status->value,
             'locale' => $this->locale,
             'phone' => $this->phone,
+            'notification_prefs' => $this->notification_prefs,
             'company_id' => $this->company_id,
             'branch_id' => $this->branch_id,
             'two_factor_enabled' => $this->two_factor_secret !== null,

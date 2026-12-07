@@ -948,7 +948,8 @@ async function authed<T>(
 }
 
 export function me(token: string): Promise<AccountUser> {
-  return authed<AccountUser>("/me", token);
+  // /me wraps the user in { user, context } inside the data envelope.
+  return authed<{ user: AccountUser }>("/me", token).then((d) => d.user);
 }
 
 export function updateProfile(

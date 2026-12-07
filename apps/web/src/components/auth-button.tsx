@@ -17,7 +17,11 @@ export default function AuthButton({ dark }: { dark: boolean }) {
   const refresh = useCallback(() => {
     const token = localStorage.getItem(CUSTOMER_TOKEN_KEY);
     const name = localStorage.getItem(CUSTOMER_NAME_KEY);
-    setFirstName(token !== null && name !== null ? name.split(" ")[0] : null);
+    // "undefined" can persist from an older bug that wrote u.name off the
+    // /me envelope — treat any blank/bad value as signed-out until the
+    // account page re-heals the key.
+    const valid = token !== null && name !== null && name !== "" && name !== "undefined";
+    setFirstName(valid ? name.split(" ")[0] : null);
   }, []);
 
   useEffect(() => {
