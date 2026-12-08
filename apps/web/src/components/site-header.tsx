@@ -14,15 +14,15 @@ const NAV = [
 ];
 
 /**
- * Header is absolutely overlaid on every page (pages pad for it). The
- * homepage has a dark hero → white-on-dark chrome; inner pages sit on
- * `bg-surface` → navy-on-light chrome so links stay readable.
+ * Header is absolutely overlaid on every page (pages pad for it). Only
+ * the destination detail page keeps a dark band under it → white-on-dark
+ * chrome; everything else is light → navy-on-light chrome.
  */
 export default function SiteHeader() {
   const pathname = usePathname();
-  // Dark-hero pages: homepage + destination detail (navy band under the
-  // overlay header). The destinations list itself is light.
-  const dark = pathname === "/" || pathname.startsWith("/destinations/");
+  // Dark-hero pages: destination detail only (navy band under the overlay
+  // header). The homepage hero is now a light cloud scene.
+  const dark = pathname.startsWith("/destinations/");
 
   return (
     <header className="absolute inset-x-0 top-0 z-40">

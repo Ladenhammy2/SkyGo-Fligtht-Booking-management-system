@@ -69,7 +69,7 @@ export default function SearchWidget() {
   const paxLabel = `${total} Traveller${total > 1 ? "s" : ""}`;
 
   return (
-    <div className="relative z-20 mx-auto -mt-16 w-full max-w-6xl rounded-3xl bg-white p-5 shadow-2xl shadow-navy-950/20 md:-mt-20 md:p-6">
+    <div className="relative z-20 mx-auto mt-10 w-full max-w-6xl rounded-3xl bg-white p-5 shadow-2xl shadow-navy-950/20 md:p-6">
       {/* tabs */}
       <div className="flex items-center gap-1 border-b border-line pb-3">
         {TABS.map((t) => (

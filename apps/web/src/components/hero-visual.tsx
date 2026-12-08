@@ -1,29 +1,36 @@
 import Image from "next/image";
 
 /**
- * Hero art — real photograph of a 737 in SkyGo livery rotating off the
- * apron (Wikimedia Commons source, fuselage titles composited via GD).
- * Navy-graded so white copy reads; grain + bottom fade for texture.
+ * Hero art — SkyGo-liveried 737-600 on approach through a light cloud sea
+ * (Wikimedia Commons source, CC BY-SA — livery composited via GD, see
+ * ops/assets/hero/composite-westjet.php). Light sky + CSS cloud billows so
+ * dark hero copy reads; the jet rides the bottom band of the frame.
  */
 export default function HeroVisual() {
   return (
     <div
-      className="hero-grain absolute inset-0 overflow-hidden bg-navy-950"
+      className="hero-grain absolute inset-0 overflow-hidden bg-gradient-to-b from-[#c4dcee] via-[#dcebf6] to-[#f2f8fc]"
       aria-hidden
     >
       {/* src carries the /flight basePath — the dev optimizer doesn't
           resolve bare /images/* when basePath is set (next.config.ts) */}
       <Image
-        src="/flight/images/hero-plane.jpg"
+        src="/flight/images/hero-jet.jpg"
         alt=""
         fill
         priority
         sizes="(min-width: 768px) calc(100vw - 40px), calc(100vw - 24px)"
-        className="object-cover object-[50%_42%]"
+        className="object-cover object-[50%_72%]"
       />
-      {/* legibility: cool tint + navy vignette toward the copy zone */}
-      <div className="absolute inset-0 bg-gradient-to-b from-navy-950/45 via-navy-900/15 to-navy-950/80" />
-      <div className="absolute inset-x-0 bottom-0 h-[22%] bg-gradient-to-b from-transparent via-navy-950/70 to-navy-950" />
+
+      {/* blend the photo's sky into the page gradient */}
+      <div className="absolute inset-x-0 top-0 h-[22%] bg-gradient-to-b from-[#c4dcee] to-transparent" />
+
+      {/* volumetric cloud billows — the plane emerges from a cloud sea */}
+      <div className="absolute -bottom-16 -left-16 h-72 w-[55%] rounded-full bg-white/80 blur-3xl" />
+      <div className="absolute -bottom-20 left-1/3 h-80 w-[60%] rounded-full bg-white/90 blur-3xl" />
+      <div className="absolute -bottom-14 -right-10 h-64 w-[45%] rounded-full bg-white/75 blur-3xl" />
+      <div className="absolute bottom-0 inset-x-0 h-24 bg-gradient-to-b from-transparent to-[#f2f8fc]" />
     </div>
   );
 }
