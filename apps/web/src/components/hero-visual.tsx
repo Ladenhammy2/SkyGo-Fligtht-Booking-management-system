@@ -15,7 +15,7 @@ export default function HeroVisual() {
       {/* src carries the /flight basePath — the dev optimizer doesn't
           resolve bare /images/* when basePath is set (next.config.ts) */}
       <Image
-        src="/flight/images/hero-jet.jpg"
+        src="/flight/images/hero-jet-v2.jpg"
         alt=""
         fill
         priority
