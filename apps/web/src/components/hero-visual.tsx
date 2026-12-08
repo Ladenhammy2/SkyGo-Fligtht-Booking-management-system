@@ -1,9 +1,9 @@
 import Image from "next/image";
 
 /**
- * Hero art — SkyGo-liveried 737-600 on approach through a light cloud sea
- * (Wikimedia Commons source, CC BY-SA — livery composited via GD, see
- * ops/assets/hero/composite-westjet.php). Light sky + CSS cloud billows so
+ * Hero art — black SkyGo-liveried G650 bizjet over a pale cloud sea
+ * (Wikimedia Commons source, CC BY-SA — remapped + composited via GD, see
+ * ops/assets/hero/composite-g650.php). Light sky + CSS cloud billows so
  * dark hero copy reads; the jet rides the bottom band of the frame.
  */
 export default function HeroVisual() {
