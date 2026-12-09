@@ -25,9 +25,12 @@ const PER_LABELS: Record<ExtraShowcaseItem["per"], string> = {
   pax_segment: "per person · flight",
 };
 
-function priceLine(x: ExtraShowcaseItem): string {
-  if (x.from_minor === null) return "Free";
-  return `from ${money(x.from_minor, x.currency_code)} · ${PER_LABELS[x.per]}`;
+function priceParts(x: ExtraShowcaseItem): { main: string; unit: string } {
+  if (x.from_minor === null) return { main: "Free", unit: "" };
+  return {
+    main: `from ${money(x.from_minor, x.currency_code)}`,
+    unit: PER_LABELS[x.per],
+  };
 }
 
 /**
@@ -64,35 +67,50 @@ export default async function TravelExtras() {
       </Reveal>
 
       <div className="mt-8 grid gap-5 sm:grid-cols-2 md:grid-cols-3">
-        {extras.map((x, i) => (
-          <Reveal key={x.code} delay={i * 70}>
-            <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
-              <div className="relative aspect-[3/2] overflow-hidden bg-navy-100">
+        {extras.map((x, i) => {
+          const price = priceParts(x);
+          return (
+            <Reveal key={x.code} delay={i * 70}>
+              <Link
+                href="/manage"
+                className="group relative flex h-64 flex-col justify-end overflow-hidden rounded-3xl bg-navy-100 p-5 text-white shadow-lg transition hover:-translate-y-1 hover:shadow-2xl"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={extraImageURL(x.code)}
-                  alt={x.name}
+                  alt=""
                   loading="lazy"
-                  className="size-full object-cover transition duration-700 group-hover:scale-[1.06]"
+                  className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
                 />
-                <span className="absolute left-4 top-4 rounded-full bg-navy-950/85 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white backdrop-blur-sm">
-                  {CATEGORY_LABELS[x.category] ?? "Extras"}
-                </span>
-              </div>
-              <div className="flex flex-1 flex-col p-5">
-                <h3 className="text-base font-bold text-ink">{x.name}</h3>
-                {x.description && (
-                  <p className="mt-1.5 flex-1 text-[13px] leading-5 text-ink-soft">
-                    {x.description}
-                  </p>
-                )}
-                <p className="mt-4 text-xs font-bold text-navy-700">
-                  {priceLine(x)}
-                </p>
-              </div>
-            </article>
-          </Reveal>
-        ))}
+                <div className="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/25 to-transparent" />
+                <div className="relative">
+                  <span className="mb-2 inline-block rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider backdrop-blur">
+                    {CATEGORY_LABELS[x.category] ?? "Extras"}
+                  </span>
+                  <h3 className="font-display text-2xl font-bold">{x.name}</h3>
+                  {x.description && (
+                    <p className="line-clamp-2 text-sm text-white/80">
+                      {x.description}
+                    </p>
+                  )}
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="text-lg font-bold">
+                      {price.main}
+                      {price.unit && (
+                        <span className="ml-1 text-xs font-normal text-white/70">
+                          {price.unit}
+                        </span>
+                      )}
+                    </span>
+                    <span className="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-navy-900 transition group-hover:bg-gold-400">
+                      Add
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            </Reveal>
+          );
+        })}
       </div>
     </section>
   );
