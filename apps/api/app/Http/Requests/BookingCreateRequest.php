@@ -12,9 +12,9 @@ class BookingCreateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'flights' => ['required', 'array', 'min:1', 'max:2'],
+            'flights' => ['required', 'array', 'min:1', 'max:5'],
             'flights.*' => ['integer', 'distinct'],
-            'families' => ['required', 'array', 'min:1', 'max:2'],
+            'families' => ['required', 'array', 'min:1', 'max:5'],
             'families.*' => ['integer'],
             'pax' => ['required', 'array'],
             'pax.ADT' => ['required', 'integer', 'min:1', 'max:9'],

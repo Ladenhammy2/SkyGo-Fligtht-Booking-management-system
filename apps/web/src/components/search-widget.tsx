@@ -5,7 +5,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import AirportField from "./airport-field";
 
-type Trip = "round" | "oneway";
+type Trip = "round" | "oneway" | "multi";
+
+type LegDraft = {
+  from: AirportPick | null;
+  to: AirportPick | null;
+  date: string;
+};
+
+const MAX_LEGS = 5;
 
 const TABS = [
   { key: "flights", label: "Flights", icon: "✈" },
@@ -39,6 +47,18 @@ export default function SearchWidget() {
   const [cabin, setCabin] = useState("");
   const [paxOpen, setPaxOpen] = useState(false);
   const paxBox = useRef<HTMLDivElement>(null);
+  const [legs, setLegs] = useState<LegDraft[]>([]);
+
+  const patchLeg = (i: number, patch: Partial<LegDraft>) => {
+    setLegs((ls) => {
+      const next = ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l));
+      // chain: a leg's destination seeds the next leg's origin
+      if (patch.to !== undefined && next[i + 1] !== undefined && next[i + 1].from === null) {
+        next[i + 1] = { ...next[i + 1], from: patch.to };
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -49,10 +69,36 @@ export default function SearchWidget() {
   }, []);
 
   const total = pax.ADT + pax.CHD + pax.INF;
-  const ready = from !== null && to !== null && total > 0;
+  const ready =
+    trip === "multi"
+      ? legs.length >= 2 && legs.every((l) => l.from && l.to && l.date !== "") && total > 0
+      : from !== null && to !== null && total > 0;
+
+  const switchTrip = (t: Trip) => {
+    setTrip(t);
+    if (t === "multi") {
+      // seed the editor from the simple search so nothing is retyped
+      setLegs([
+        { from, to, date: depart },
+        { from: to, to: null, date: ret },
+      ]);
+    }
+  };
 
   const submit = () => {
-    if (!ready || !from || !to) return;
+    if (!ready) return;
+    if (trip === "multi") {
+      const q = new URLSearchParams({
+        legs: legs.map((l) => `${l.from!.iata}:${l.to!.iata}:${l.date}`).join(","),
+        adt: String(pax.ADT),
+        chd: String(pax.CHD),
+        inf: String(pax.INF),
+      });
+      if (cabin) q.set("cabin", cabin);
+      router.push(`/results/multi?${q}`);
+      return;
+    }
+    if (!from || !to) return;
     const q = new URLSearchParams({
       o: from.iata,
       d: to.iata,
@@ -69,7 +115,7 @@ export default function SearchWidget() {
   const paxLabel = `${total} Traveller${total > 1 ? "s" : ""}`;
 
   return (
-    <div className="relative z-20 mx-auto mt-10 w-full max-w-6xl rounded-3xl bg-white p-5 shadow-2xl shadow-navy-950/20 md:p-6">
+    <div className="relative z-20 mx-auto -mt-16 w-full max-w-6xl rounded-3xl bg-white p-5 shadow-2xl shadow-navy-950/20 md:-mt-20 md:p-6">
       {/* tabs */}
       <div className="flex items-center gap-1 border-b border-line pb-3">
         {TABS.map((t) => (
@@ -97,19 +143,87 @@ export default function SearchWidget() {
         <div className="ml-auto hidden md:block">
           <select
             value={trip}
-            onChange={(e) => setTrip(e.target.value as Trip)}
+            onChange={(e) => switchTrip(e.target.value as Trip)}
             className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-navy-800"
             aria-label="Trip type"
           >
             <option value="round">Round Trip</option>
             <option value="oneway">One Way</option>
+            <option value="multi">Multi-city</option>
           </select>
         </div>
       </div>
 
+      {/* multi-city leg editor */}
+      {trip === "multi" && (
+        <div className="mt-4 space-y-2">
+          {legs.map((l, i) => (
+            <div key={i} className="flex flex-col gap-2 lg:flex-row lg:items-stretch">
+              <span className="hidden w-6 self-center text-xs font-bold text-ink-soft lg:block">
+                {i + 1}
+              </span>
+              <div className="flex flex-1 items-stretch gap-2">
+                <AirportField
+                  label="From"
+                  value={l.from}
+                  onChange={(v) => patchLeg(i, { from: v })}
+                  placeholder="Juba (JUB)"
+                  exclude={l.to?.iata}
+                />
+                <AirportField
+                  label="To"
+                  value={l.to}
+                  onChange={(v) => patchLeg(i, { to: v })}
+                  placeholder="Where to?"
+                  exclude={l.from?.iata}
+                />
+              </div>
+              <label className="field-card lg:w-36">
+                <span className="field-label">Depart</span>
+                <input
+                  type="date"
+                  value={l.date}
+                  min={i === 0 ? fmt(new Date()) : (legs[i - 1]?.date || fmt(new Date()))}
+                  onChange={(e) => patchLeg(i, { date: e.target.value })}
+                  className="bg-transparent text-sm font-semibold text-ink outline-none"
+                />
+              </label>
+              {legs.length > 2 && (
+                <button
+                  type="button"
+                  aria-label={`Remove leg ${i + 1}`}
+                  onClick={() => setLegs((ls) => ls.filter((_, idx) => idx !== i))}
+                  className="grid w-9 shrink-0 place-items-center self-center rounded-full border border-line text-ink-soft transition hover:border-rose-400 hover:text-rose-600"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          ))}
+          {legs.length < MAX_LEGS && (
+            <button
+              type="button"
+              onClick={() =>
+                setLegs((ls) => [
+                  ...ls,
+                  {
+                    from: ls[ls.length - 1]?.to ?? null,
+                    to: null,
+                    date: ls[ls.length - 1]?.date || depart,
+                  },
+                ])
+              }
+              className="rounded-full border border-dashed border-line px-4 py-2 text-xs font-bold text-navy-700 transition hover:border-navy-600 hover:bg-navy-50"
+            >
+              + Add city
+            </button>
+          )}
+        </div>
+      )}
+
       {/* fields */}
       <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-stretch">
-        <div className="flex flex-1 items-stretch gap-2">
+        <div className={`flex-1 items-stretch gap-2 ${trip === "multi" ? "hidden" : "flex"}`}>
           <AirportField
             label="From"
             value={from}
@@ -139,6 +253,7 @@ export default function SearchWidget() {
         </div>
 
         <div className="flex gap-3">
+          {trip !== "multi" && (
           <label className="field-card flex-1 lg:w-36">
             <span className="field-label">Depart</span>
             <input
@@ -149,6 +264,7 @@ export default function SearchWidget() {
               className="bg-transparent text-sm font-semibold text-ink outline-none"
             />
           </label>
+          )}
           {trip === "round" && (
             <label className="field-card flex-1 lg:w-36">
               <span className="field-label">Return</span>
@@ -266,12 +382,13 @@ export default function SearchWidget() {
       <div className="mt-3 flex gap-3 md:hidden">
         <select
           value={trip}
-          onChange={(e) => setTrip(e.target.value as Trip)}
+          onChange={(e) => switchTrip(e.target.value as Trip)}
           className="w-full rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-navy-800"
           aria-label="Trip type"
         >
           <option value="round">Round Trip</option>
           <option value="oneway">One Way</option>
+          <option value="multi">Multi-city</option>
         </select>
       </div>
     </div>
