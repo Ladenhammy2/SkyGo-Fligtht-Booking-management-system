@@ -186,12 +186,14 @@ class DestinationSectionsSeeder extends Seeder
         ],
         'mombasa' => [
             'hotels' => [
-                ['Sarova Whitesands', 'Classic beach resort north of town — palms, pools and a long Bamburi beach.'],
-                ['Serena Mombasa', 'Swahili-style coral-and-wood rooms on Shanzu beach — timeless coast elegance.'],
+                ['PrideInn Paradise Beach Resort & Spa', 'The coast\'s big family resort on Shanzu beach — lagoon pools, water slides and a huge tropical garden.'],
+                ['Sarova Whitesands Beach Resort & Spa', 'Mombasa\'s classic beach resort — palms, pools and a long stretch of Bamburi beach.'],
+                ['Serena Beach Resort & Spa', 'Swahili-style coral-and-wood village rooms on Shanzu beach — timeless coast elegance.'],
+                ['Hotel EnglishPoint & Spa', 'Sleek marina-side hotel in Nyali — rooftop views over Tudor Creek and the old harbour.'],
             ],
             'culture' => [
-                ['Fort Jesus & old town', 'Portuguese ramparts over the harbour, then carved Swahili doors and street coffee.'],
-                ['Taarab nights', 'Swahili coast music — strings, drums and poetry drifting from Old Town squares.'],
+                ['Mijikenda dances', 'Feathered headdresses and kaya drums — the nine Mijikenda nations still dance at ceremonies all along the coast.'],
+                ['Giriama traditions', 'The Gonda dance of the Giriama people — drummers lead and the whole village joins the circle.'],
             ],
             'nature' => [
                 ['Haller Park', 'A reclaimed quarry turned sanctuary — giraffes, hippos and giant tortoises in the city.'],

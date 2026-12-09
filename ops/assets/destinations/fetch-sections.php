@@ -114,10 +114,12 @@ $JOBS = [
         ['nature-2', ['Qatar mangrove', 'Qatar desert']],
     ],
     'mombasa' => [
-        ['hotels-1', ['Mombasa beach resort', 'Mombasa beach']],
-        ['hotels-2', ['Mombasa hotel', 'Mombasa coast']],
-        ['culture-1', ['Fort Jesus', 'Fort Jesus Mombasa']],
-        ['culture-2', ['Mombasa old town', 'Swahili door']],
+        ['hotels-1', ['Shanzu Mombasa', 'Shanzu beach']], // PrideInn Paradise (Shanzu beach)
+        ['hotels-2', ['Sarova Whitesands', 'Whitesands Mombasa']],
+        ['hotels-3', ['Sandzu Beach Mtwapa', 'Serena Mombasa', 'Mombasa beach resort']],
+        ['hotels-4', ['EnglishPoint Mombasa', 'Hotel English Point Marina']],
+        ['culture-1', ['Mijikenda dance', 'Mijikenda']],
+        ['culture-2', ['Gonda dance Giriama', 'Giriama']],
         ['nature-1', ['Haller Park', 'Haller Park Mombasa']],
         ['nature-2', ['Diani beach', 'Mombasa Marine Park']],
     ],
