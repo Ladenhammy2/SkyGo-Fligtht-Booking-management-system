@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\Ancillaries\Enums\AncillaryPer;
+use App\Domain\Pricing\Enums\AncillaryCategory;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,8 +20,8 @@ class AncillaryRequest extends FormRequest
         return [
             'code' => ['required', 'string', 'max:30', 'alpha_dash'],
             'name' => ['required', 'string', 'max:120'],
-            'category' => ['required', Rule::in(['seat_fee', 'baggage', 'meal', 'priority', 'lounge', 'sports', 'assistance', 'other'])],
-            'per' => ['sometimes', Rule::in(['booking', 'passenger', 'segment', 'pax_segment'])],
+            'category' => ['required', Rule::enum(AncillaryCategory::class)],
+            'per' => ['sometimes', Rule::enum(AncillaryPer::class)],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
             'max_per_booking' => ['nullable', 'integer', 'min:1', 'max:99'],
             'max_per_pax' => ['nullable', 'integer', 'min:1', 'max:99'],

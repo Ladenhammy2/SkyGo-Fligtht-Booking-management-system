@@ -20,6 +20,9 @@ const catOpts: { value: AncillaryCategory; label: string }[] = [
   { value: "lounge", label: "Lounge" },
   { value: "sports", label: "Sports" },
   { value: "assistance", label: "Assistance" },
+  { value: "hotel", label: "Hotel (partner)" },
+  { value: "transfer", label: "Airport transfer" },
+  { value: "car", label: "Car rental" },
   { value: "other", label: "Other" },
 ];
 const perOpts: { value: AncillaryPer; label: string }[] = [
@@ -62,7 +65,7 @@ interface AncForm {
 const schema = z.object({
   code: z.string().min(1, "Code is required").max(30).toUpperCase(),
   name: z.string().min(1, "Name is required"),
-  category: z.enum(["seat_fee", "baggage", "meal", "priority", "lounge", "sports", "assistance", "other"]),
+  category: z.enum(["seat_fee", "baggage", "meal", "priority", "lounge", "sports", "assistance", "hotel", "transfer", "car", "other"]),
   per: z.enum(["booking", "passenger", "segment", "pax_segment"]),
   status: z.enum(["active", "inactive"]),
 });

@@ -13,6 +13,21 @@ import { money } from "@/lib/api";
 const key = (x: Extra, segId?: number, paxId?: number) =>
   `${x.id}:${segId ?? 0}:${paxId ?? 0}`;
 
+/** Section labels per category — bundle categories share "Getting around". */
+const CATEGORY_LABELS: Record<string, string> = {
+  baggage: "Bags",
+  seat_fee: "Seats",
+  meal: "On board",
+  priority: "Priority",
+  lounge: "Lounge",
+  sports: "Sports equipment",
+  assistance: "Assistance",
+  hotel: "Stay",
+  transfer: "Getting around",
+  car: "Getting around",
+  other: "More extras",
+};
+
 function optionLabel(
   x: Extra,
   booking: Booking,
@@ -89,12 +104,29 @@ export default function ExtrasCatalogue({
     [qty],
   );
 
+  // group by display label, preserving the catalogue's category ordering
+  const groups = useMemo(() => {
+    const g = new Map<string, Extra[]>();
+    for (const x of extras) {
+      const label = CATEGORY_LABELS[x.category] ?? "More extras";
+      g.set(label, [...(g.get(label) ?? []), x]);
+    }
+    return [...g.entries()];
+  }, [extras]);
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       {extras.length === 0 && (
         <p className="text-sm text-ink-soft">No extras on this route.</p>
       )}
-      {extras.map((x) => {
+      {groups.map(([groupLabel, items]) => (
+        <div key={groupLabel} className="space-y-3">
+          {groups.length > 1 && (
+            <h4 className="text-xs font-bold uppercase tracking-widest text-ink-soft">
+              {groupLabel}
+            </h4>
+          )}
+          {items.map((x) => {
         const rows = x.options.filter(
           (o) => o.available || (qty[key(x, o.booking_segment_id, o.booking_passenger_id)] ?? 0) > 0,
         );
@@ -175,7 +207,9 @@ export default function ExtrasCatalogue({
             </div>
           </div>
         );
-      })}
+          })}
+        </div>
+      ))}
       {totalQty > 0 && (
         <p className="text-right text-xs font-semibold text-ink-soft">
           {totalQty} item{totalQty === 1 ? "" : "s"} selected

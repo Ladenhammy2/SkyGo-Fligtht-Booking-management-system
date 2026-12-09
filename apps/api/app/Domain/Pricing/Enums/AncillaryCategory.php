@@ -11,5 +11,9 @@ enum AncillaryCategory: string
     case Lounge = 'lounge';
     case Sports = 'sports';
     case Assistance = 'assistance';
+    // Bundle add-ons — partner-fulfilled stays/mobility sold per booking.
+    case Hotel = 'hotel';
+    case Transfer = 'transfer';
+    case Car = 'car';
     case Other = 'other';
 }

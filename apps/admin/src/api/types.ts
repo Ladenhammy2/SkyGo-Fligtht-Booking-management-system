@@ -608,7 +608,8 @@ export interface PromoCode {
 }
 
 export type AncillaryCategory =
-  | "seat_fee" | "baggage" | "meal" | "priority" | "lounge" | "sports" | "assistance" | "other";
+  | "seat_fee" | "baggage" | "meal" | "priority" | "lounge" | "sports" | "assistance"
+  | "hotel" | "transfer" | "car" | "other";
 export type AncillaryPer = "booking" | "passenger" | "segment" | "pax_segment";
 
 export interface AncillaryPrice {
