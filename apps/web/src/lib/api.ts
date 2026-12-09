@@ -22,6 +22,34 @@ export type FareFamilyOffer = {
   currency_code: string;
 };
 
+/**
+ * One-line human summary of a fare family's rules, e.g.
+ * "1×23kg bag · seat selection paid · refundable".
+ */
+export function fareTerms(
+  rules: FareFamilyOffer["family"]["rules"],
+  currency: string,
+): string {
+  const r = rules ?? {};
+  const bits: string[] = [];
+  bits.push(
+    r.baggage_pieces
+      ? `${r.baggage_pieces}×${r.baggage_weight_kg ?? 23}kg bag${r.baggage_pieces > 1 ? "s" : ""}`
+      : "No checked bag",
+  );
+  bits.push(r.seat_selection === "free" ? "seat selection included" : "seat selection paid");
+  bits.push(
+    r.refundable
+      ? "refundable"
+      : r.change_fee_minor
+        ? `changes ${money(r.change_fee_minor, currency)}`
+        : r.change_fee_minor === 0
+          ? "free changes"
+          : "non-refundable",
+  );
+  return bits.join(" · ");
+}
+
 export type FlightCard = {
   id: number;
   flight_number: string;

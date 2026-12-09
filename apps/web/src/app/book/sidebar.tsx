@@ -1,5 +1,9 @@
-import type { Booking } from "@/lib/api";
-import { localTime, money } from "@/lib/api";
+"use client";
+
+import type { Booking, PaymentMethod } from "@/lib/api";
+import { fareTerms, getPaymentMethods, localTime, money } from "@/lib/api";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 /** right-hand column — itinerary + running price + countdown (persists across steps) */
 export function CheckoutSidebar({
@@ -9,6 +13,27 @@ export function CheckoutSidebar({
   booking: Booking;
   secondsLeft: number;
 }) {
+  const [methods, setMethods] = useState<PaymentMethod[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPaymentMethods(booking.pnr, booking.access_token)
+      .then((m) => {
+        if (!cancelled) setMethods(m);
+      })
+      .catch(() => undefined); // badges are decorative — fail quiet
+    return () => {
+      cancelled = true;
+    };
+  }, [booking.pnr, booking.access_token]);
+
+  const families = [
+    ...new Map(
+      booking.segments
+        .filter((s) => s.fare_family !== null)
+        .map((s) => [s.fare_family!.id, s.fare_family!]),
+    ).values(),
+  ];
   const extras = booking.ancillaries.filter((a) => !a.meta?.seat);
   const seatFees = booking.ancillaries.filter((a) => a.meta?.seat);
   const fareTotal = booking.segments.reduce((s, x) => s + x.fare_minor, 0);
@@ -106,6 +131,46 @@ export function CheckoutSidebar({
               {money(booking.total_minor, booking.currency_code)}
             </span>
           </div>
+        </div>
+      </div>
+
+      {/* trust: real fare terms + real payment options + support */}
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
+        <h3 className="text-xs font-black uppercase tracking-wider text-ink-soft">
+          Your trip is protected
+        </h3>
+        <ul className="mt-3 space-y-2 text-xs">
+          {families.map((f) => (
+            <li key={f.id} className="flex gap-2">
+              <span className="shrink-0 font-bold text-navy-800">{f.name}:</span>
+              <span className="text-ink-soft">
+                {fareTerms(f.rules, booking.currency_code)}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {methods.length > 0 && (
+          <div className="mt-3 border-t border-line pt-3">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">
+              We accept
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {methods.map((m) => (
+                <span
+                  key={m.key}
+                  className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-navy-800"
+                >
+                  {m.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="mt-3 border-t border-line pt-3 text-xs text-ink-soft">
+          24/7 support —{" "}
+          <Link href="/info/contact" className="font-bold text-navy-700 hover:underline">
+            reach the Juba team
+          </Link>
         </div>
       </div>
 

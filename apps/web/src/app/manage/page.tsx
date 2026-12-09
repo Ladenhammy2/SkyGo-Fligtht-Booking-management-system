@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   manageLookup, manageSendOtp, manageVerifyOtp, manageContacts,
@@ -13,7 +14,7 @@ import {
   type SeatMap, type Extra, type SearchLeg, type AncillaryItem,
   type DisruptionOffer,
 } from "@/lib/api";
-import { money, localTime } from "@/lib/api";
+import { money, localTime, fareTerms } from "@/lib/api";
 import ExtrasCatalogue from "@/components/extras-catalogue";
 import CheckinSection from "@/components/checkin-section";
 
@@ -321,9 +322,25 @@ function Manage() {
                     <p className="mt-1 text-xs text-ink-soft">
                       Seats: {s.hold?.seats.map((x) => x.number).join(", ") || "not selected"}
                     </p>
+                    {s.fare_family && (
+                      <p className="mt-1 text-xs text-ink-soft">
+                        <span className="font-bold text-ink">{s.fare_family.name}:</span>{" "}
+                        {fareTerms(s.fare_family.rules, booking.currency_code)}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
+              <p className="mt-3 text-xs text-ink-soft">
+                Need to change or cancel?{" "}
+                <Link href="/info/fares" className="font-bold text-navy-700 hover:underline">
+                  Check your fare terms
+                </Link>{" "}
+                ·{" "}
+                <Link href="/info/contact" className="font-bold text-navy-700 hover:underline">
+                  24/7 support
+                </Link>
+              </p>
 
               {/* documents */}
               <Documents pnr={booking.pnr} token={token} />
