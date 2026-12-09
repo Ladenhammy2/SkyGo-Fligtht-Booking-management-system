@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'airport_id', 'city_id', 'slug', 'name', 'summary', 'sections', 'hero_media_id',
+    'airport_id', 'city_id', 'slug', 'name', 'summary', 'description', 'sections', 'hero_media_id',
     'seo_title', 'seo_description', 'published', 'featured_order', 'company_id',
     'visible_from', 'visible_until',
 ])]

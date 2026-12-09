@@ -16,6 +16,7 @@ class DestinationResource extends ApiResource
             'slug' => $this->slug,
             'name' => $this->name,
             'summary' => $this->summary,
+            'description' => $this->description,
             'airport_id' => $this->airport_id,
             'airport' => new AirportResource($this->whenLoaded('airport')),
             'city_id' => $this->city_id,

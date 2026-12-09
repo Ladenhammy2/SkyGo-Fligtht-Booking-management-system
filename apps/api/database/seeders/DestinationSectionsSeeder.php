@@ -384,6 +384,41 @@ class DestinationSectionsSeeder extends Seeder
         ],
     ];
 
+    /**
+     * Lead paragraph shown under the hero — ties together the stay,
+     * culture and nature sections that follow.
+     *
+     * @var array<string, string>
+     */
+    private const DESCRIPTIONS = [
+        'juba' => 'South Sudan\'s riverside capital, where stays at the Pyramid Continental or Royal Palace put you minutes from the White Nile. Spend a day with Mundari herders in their cattle camps or catch a weekend wrestling match, then take an evening boat past the Jebel rapids — or go big with Boma National Park\'s antelope migration, one of the largest on Earth.',
+        'addis-ababa' => 'Africa\'s diplomatic capital in the highlands, anchored by the Sheraton Addis and the Hyatt Regency on Meskel Square. Join a home coffee ceremony or time your trip for Meskel bonfires and Timket processions, then breathe mountain air in the eucalyptus of Entoto or the juniper trails of Menagesha forest.',
+        'nairobi' => 'The safari capital — sleep at the historic Sarova Stanley or the art-filled Tribe, hunt beadwork at the Maasai markets and share a Sunday nyama choma. Minutes from downtown, Nairobi National Park runs lions and rhino against the skyline, with the Sheldrick elephant nursery next door.',
+        'dubai' => 'Between the Burj Al Arab and Atlantis The Palm, the city\'s hotels are attractions in themselves. Trade the towers for the Deira gold and spice souks and Bedouin falconry heritage, then take the desert — dune drives, camel rides and dinners under the stars, or the surreal blooms of Miracle Garden.',
+        'cairo' => 'Wake facing the Great Pyramid at the Mena House or over the river at the Four Seasons Nile Plaza. Lose an afternoon in Khan el-Khalili\'s lantern alleys and an evening at the Tannoura whirling show, then walk the Giza plateau at golden hour — with Wadi Degla\'s desert canyon inside the city for a wild escape.',
+        'entebbe' => 'Uganda\'s lakeside gateway, with the Lake Victoria Serena\'s lawns and the Protea\'s easy airport access. Tap into Buganda kingdom heritage and the famous Ndere dance troupe, then canoe the Mabamba swamp for the shoebill stork or ferry out to the Ngamba Island chimp sanctuary.',
+        'khartoum' => 'Where the Blue and White Niles meet — watch it from the Corinthia tower or the vintage Acropole. Fridays bring Sufi whirling at Omdurman\'s Hamed el-Nil tomb and the vast Omdurman souk, while Tuti Island keeps a green village afloat in the river fork.',
+        'istanbul' => 'Two continents in one stay — the Çırağan Palace on the Bosphorus or boutique mansions steps from Hagia Sophia. Bargain in the Grand Bazaar, sweat through a hammam and watch the whirling dervishes, then ferry past palaces on the Bosphorus or out to the car-free Princes\' Islands.',
+        'jeddah' => 'The Red Sea\'s gateway city, from the palatial Ritz-Carlton to the sleek Rosewood on the Corniche. Wander Al-Balad\'s coral-stone houses and carved balconies, share Hijazi coffee culture on the evening promenade, then dive untouched offshore reefs or escape to the Obhur Creek marina.',
+        'wau' => 'A river town on the Jur in Bahr el Ghazal — simple riverside lodges and town hotels, evenings gathered at the water, and the landmark brick cathedral of St Mary. The wetlands teem with birds at dawn and the open savannah rolls out to true frontier country.',
+        'malakal' => 'Seat of the centuries-old Shilluk kingdom on the White Nile — modest Nile-view guesthouses, the Reth\'s ceremonies, and canoe fishing at first light. Hire a boatman for the sandy river islands or take in the vast Upper Nile floodplains.',
+        'doha' => 'A skyline rising from the Gulf, with the Mandarin Oriental\'s art-filled calm and the pyramid-shaped Sheraton Grand on its own beach. Bargain through Souq Waqif and the pearl-diving story at Msheireb, then chase the dunes to the Inland Sea or kayak the flamingo mangroves.',
+        'mombasa' => 'Kenya\'s historic port on the Indian Ocean — pick your beach: PrideInn Paradise\'s family paradise, Sarova Whitesands\' classic resort stretch, Serena\'s Swahili village rooms or EnglishPoint\'s sleek marina. Feel the coast\'s living culture in Mijikenda and Giriama dance, then meet giraffes at Haller Park or snorkel the marine park reef.',
+        'zanzibar' => 'The spice island — Park Hyatt on the Stone Town shore or the candlelit rooftop of Emerson on Hurumzi. Trace carved doors through the lanes, tour the clove farms and sail a wooden dhow at sunset, then meet red colobus monkeys in Jozani forest and snorkel the Mnemba atoll.',
+        'dar-es-salaam' => 'The harbour city that eases you into East Africa — the Kilimanjaro\'s bay views or the Serena\'s Oyster Bay gardens. Dive into Kariakoo market\'s energy and Tinga Tinga art, then boat out to Bongoyo\'s white sand or plan a Mikumi safari day trip.',
+        'kilimanjaro' => 'Gateway to Africa\'s roof — base at Arusha\'s Kibo Palace or sleep on the slopes at Kaliwa Lodge. Roast arabica with Chagga farmers and shop Maasai beadwork, then trek the Marangu or Machame routes up Kili itself or day-trip the lakes and giraffes of Arusha National Park.',
+        'kigali' => 'Africa\'s cleanest capital, from the Serena\'s gardens to the Marriott\'s skyline tower. Catch the Intore warrior dance and the young art scene at Inema, then the country\'s great pull — mountain gorillas in Volcanoes National Park and Nyungwe\'s rainforest canopy walk.',
+        'johannesburg' => 'The City of Gold — retreat to the Saxon\'s villas or the Michelangelo on Mandela Square. Walk Soweto\'s Vilakazi Street and Maboneng\'s warehouse galleries, then meet the deep past at the Cradle of Humankind and lions on a safari drive forty minutes out.',
+        'cape-town' => 'Between mountain and two oceans — the Table Bay on the Waterfront or the pink Mount Nelson beneath the peak. Cook Cape Malay in Bo-Kaap\'s coloured lanes and browse First Thursdays, then ride the cable car up Table Mountain and down to Boulders\' penguins and Cape Point.',
+        'lagos' => 'West Africa\'s megacity on the lagoon — the Eko Hotel\'s convention-scale buzz or the Radisson Blu Anchorage\'s calm waterfront. Plug into the Afrobeats capital\'s live sets and four floors at Nike Art Gallery, then cross the Lekki canopy walkway or boat to Tarkwa Bay\'s beach.',
+        'accra' => 'Ghana\'s easygoing capital — the Labadi Beach\'s private sand or the Kempinski\'s skyline pool. Stand in the Cape Coast castles\' heavy history and Osu\'s nightlife, weave kente in the craft villages, then walk Kakum\'s rainforest canopy or join the Sunday drummers at Labadi.',
+        'abidjan' => 'The lagoon city of Côte d\'Ivoire — the Sofitel Ivoire\'s terraces or the Pullman\'s Plateau tower. Day-trip the colonial lanes of UNESCO Grand-Bassam and the maquis bars of Treichville, then hike ancient rainforest inside the city at Banco or cruise the Ebrié lagoon at dusk.',
+        'dakar' => 'The Atlantic\'s westernmost capital — the Radisson Blu Sea Plaza\'s surf-side pool or Terrou-Bi\'s private beach. Ferry to the pastel memory of Gorée Island, feel the mbalax beat and laamb wrestling fever, then float in the pink waters of Lake Retba or safari the Bandia baobabs.',
+        'marrakech' => 'The Red City — Churchill\'s La Mamounia or a riad courtyard hidden in the medina. Let Jemaa el-Fnaa\'s storytellers and drummers pull you in, bargain the artisan souks and soak in a hammam, then escape to Atlas Mountain trails or the cobalt calm of Jardin Majorelle.',
+        'sharm-el-sheikh' => 'The Sinai\'s resort strip — the Four Seasons\' reef-cascade hillside or Naama Bay\'s buzzing shore. Ride camels to a starlit Bedouin dinner and haggle the Old Market, then dive Ras Mohammed\'s shark reefs and the legendary walls of Tiran Island.',
+        'hurghada' => 'Egypt\'s original Red Sea resort town — Steigenberger Al Dau\'s golf lagoons or the Oberoi\'s domed sanctuary at Sahl Hasheesh. Root around El Dahar\'s old souk and take a desert quad safari, then boat to Giftun Island\'s powder sand or swim with wild dolphins on the house reefs.',
+    ];
+
     public function run(): void
     {
         foreach (self::CONTENT as $slug => $sections) {
@@ -407,6 +442,9 @@ class DestinationSectionsSeeder extends Seeder
             }
 
             $destination->sections = $sections;
+            if (isset(self::DESCRIPTIONS[$slug])) {
+                $destination->description = self::DESCRIPTIONS[$slug];
+            }
             $destination->save();
         }
     }

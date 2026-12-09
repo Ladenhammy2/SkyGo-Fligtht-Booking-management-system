@@ -23,6 +23,7 @@ class UpdateDestinationRequest extends FormRequest
             'slug' => ['sometimes', 'string', 'max:160', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('destinations', 'slug')->ignore($destination)],
             'name' => ['sometimes', 'string', 'max:160'],
             'summary' => ['nullable', 'string', 'max:2000'],
+            'description' => ['nullable', 'string', 'max:5000'],
             'sections' => ['nullable', 'array'],
             'sections.*.type' => ['required_with:sections', 'string', 'max:32'],
             'sections.*.heading' => ['nullable', 'string', 'max:160'],
