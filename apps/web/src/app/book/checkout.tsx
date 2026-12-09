@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type {
+  AccountUser,
   AncillaryItem,
   Booking,
   BookingDocument,
@@ -16,6 +17,7 @@ import {
   choosePayment,
   createBooking,
   createHold,
+  CUSTOMER_TOKEN_KEY,
   documentUrl,
   getBooking,
   getDocuments,
@@ -24,6 +26,7 @@ import {
   getSeatMap,
   initiatePayment,
   localTime,
+  me,
   money,
   putAncillaries,
   putSeats,
@@ -396,13 +399,16 @@ function CheckoutInner({ selection }: { selection: Selection }) {
             <EmailGate
               selection={selection}
               busy={busy}
-              onSubmit={async (email, phone) => {
+              onSubmit={async (email, phone, customerToken) => {
                 const b = await run(() =>
-                  createBooking({
-                    ...selection,
-                    contact_email: email,
-                    contact_phone: phone || undefined,
-                  }),
+                  createBooking(
+                    {
+                      ...selection,
+                      contact_email: email,
+                      contact_phone: phone || undefined,
+                    },
+                    customerToken,
+                  ),
                 );
                 if (b) {
                   remember(b);
@@ -467,12 +473,34 @@ function EmailGate({
 }: {
   selection: Selection;
   busy: boolean;
-  onSubmit: (email: string, phone: string) => void;
+  onSubmit: (email: string, phone: string, customerToken?: string) => void;
 }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [signIn, setSignIn] = useState(false);
+  const [member, setMember] = useState<AccountUser | null>(null);
+  const [memberToken, setMemberToken] = useState<string | null>(null);
   const paxTotal = selection.pax.ADT + selection.pax.CHD + selection.pax.INF;
+
+  // Signed-in customer? Prefill contact details and link the booking to
+  // their account via the bearer token instead of creating a guest draft.
+  useEffect(() => {
+    const t = localStorage.getItem(CUSTOMER_TOKEN_KEY);
+    if (!t) return;
+    let cancelled = false;
+    me(t)
+      .then((u) => {
+        if (cancelled) return;
+        setMember(u);
+        setMemberToken(t);
+        setEmail(u.email);
+        if (u.phone) setPhone(u.phone);
+      })
+      .catch(() => undefined); // stale/expired token → stay on guest path
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="rounded-2xl border border-line bg-white p-6">
@@ -482,6 +510,22 @@ function EmailGate({
         {selection.flights.length === 1 ? "" : "s"} · {paxTotal} traveller
         {paxTotal === 1 ? "" : "s"}
       </p>
+
+      {member && (
+        <div className="mt-4 flex items-center gap-3 rounded-xl bg-navy-50 px-4 py-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-navy-900 text-sm font-black text-white">
+            {member.name.charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-bold text-ink">
+              Signed in as {member.name}
+            </div>
+            <div className="text-xs text-ink-soft">
+              This booking will be saved to your account
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="mt-5 space-y-4">
         <label className="block text-sm">
@@ -511,21 +555,29 @@ function EmailGate({
         <button
           type="button"
           disabled={busy || !email.includes("@")}
-          onClick={() => onSubmit(email.trim(), phone.trim())}
+          onClick={() =>
+            onSubmit(email.trim(), phone.trim(), memberToken ?? undefined)
+          }
           className="w-full rounded-xl bg-navy-900 py-3.5 text-sm font-bold text-white transition hover:bg-navy-700 disabled:opacity-50"
         >
-          {busy ? "Creating booking…" : "Continue as guest"}
+          {busy
+            ? "Creating booking…"
+            : member
+              ? "Continue"
+              : "Continue as guest"}
         </button>
 
-        <div className="text-center">
-          <button
-            type="button"
-            onClick={() => setSignIn(true)}
-            className="text-sm font-semibold text-navy-700 underline-offset-4 hover:underline"
-          >
-            Have a SkyGo account? Sign in
-          </button>
-        </div>
+        {!member && (
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={() => setSignIn(true)}
+              className="text-sm font-semibold text-navy-700 underline-offset-4 hover:underline"
+            >
+              Have a SkyGo account? Sign in
+            </button>
+          </div>
+        )}
       </div>
 
       {signIn && (

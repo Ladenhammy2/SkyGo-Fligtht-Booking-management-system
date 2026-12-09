@@ -220,10 +220,15 @@ async function send<T>(
   path: string,
   method: "POST" | "PUT",
   body: unknown,
+  token?: string,
 ): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method,
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify(body),
   });
   const json = (await res.json().catch(() => null)) as
@@ -267,15 +272,19 @@ async function sendRaw<T>(
 const tk = (pnr: string, token: string, suffix = "") =>
   `/bookings/${encodeURIComponent(pnr)}${suffix}?token=${encodeURIComponent(token)}`;
 
-export function createBooking(v: {
-  flights: number[];
-  families: number[];
-  pax: Pax;
-  contact_email: string;
-  contact_phone?: string;
-  reference?: string;
-}): Promise<Booking> {
-  return send<Booking>("/bookings", "POST", v);
+/** Pass a customer bearer token so the draft links to their account. */
+export function createBooking(
+  v: {
+    flights: number[];
+    families: number[];
+    pax: Pax;
+    contact_email: string;
+    contact_phone?: string;
+    reference?: string;
+  },
+  customerToken?: string,
+): Promise<Booking> {
+  return send<Booking>("/bookings", "POST", v, customerToken);
 }
 
 export async function getBooking(pnr: string, token: string): Promise<Booking> {

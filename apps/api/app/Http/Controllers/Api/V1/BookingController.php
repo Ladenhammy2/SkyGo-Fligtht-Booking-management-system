@@ -44,7 +44,10 @@ class BookingController extends Controller
             $v['contact_email'],
             $v['contact_phone'] ?? null,
             $v['reference'] ?? null,
-            $request->user(),
+            // Public route has no auth middleware — resolve the sanctum guard
+            // explicitly so a customer's bearer token (or first-party session)
+            // links the draft to their account; guests still get null.
+            $request->user('sanctum'),
         );
 
         return new BookingResource($booking);
