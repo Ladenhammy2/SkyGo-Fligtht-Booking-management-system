@@ -24,7 +24,7 @@ class PublicTimetableController extends Controller
         ]);
 
         $flights = Flight::query()
-            ->with(['route.origin', 'route.destination', 'aircraftType'])
+            ->with(['route.origin', 'route.destination', 'aircraftType', 'statusEvents' => fn ($q) => $q->limit(8)])
             ->whereNotNull('published_at')
             ->when($request->filled('flight_number'), fn ($q) => $q->where('flight_number', strtoupper((string) $request->query('flight_number'))))
             ->when($request->filled('origin'), function ($q) use ($request): void {
@@ -63,7 +63,20 @@ class PublicTimetableController extends Controller
                 'est_arr_local' => $f->est_arr_at_utc?->copy()->setTimezone(
                     new \DateTimeZone($f->route?->destination->timezone ?? 'UTC'),
                 )->format('Y-m-d H:i'),
+                'dep_terminal' => $f->dep_terminal,
+                'dep_gate' => $f->dep_gate,
+                'arr_terminal' => $f->arr_terminal,
+                'arr_gate' => $f->arr_gate,
                 'aircraft_type' => $f->aircraftType?->iata_code,
+                'status_reason' => $f->statusEvents->first()?->reason,
+                'events' => $f->statusEvents->map(fn ($e) => [
+                    'from' => $e->from_status,
+                    'to' => $e->to_status,
+                    'reason' => $e->reason,
+                    'at_local' => $e->created_at->copy()->setTimezone(
+                        new \DateTimeZone($f->route?->origin->timezone ?? 'UTC'),
+                    )->format('Y-m-d H:i'),
+                ])->all(),
             ])->all(),
             'meta' => [
                 'current_page' => $flights->currentPage(),
