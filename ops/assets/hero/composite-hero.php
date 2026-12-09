@@ -30,5 +30,5 @@ imagettftext($im, 80, 5, 870, 648, $navy, $font, 'SKYGO');
 imagefilter($im, IMG_FILTER_BRIGHTNESS, -55);
 imagefilter($im, IMG_FILTER_COLORIZE, 10, 25, 55);
 
-imagejpeg($im, __DIR__ . '/../../../apps/web/public/images/hero-plane.jpg', 82);
+imagejpeg($im, __DIR__ . '/../../apps/web/public/images/hero-plane.jpg', 82);
 echo "done\n";
