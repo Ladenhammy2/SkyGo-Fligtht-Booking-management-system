@@ -133,6 +133,11 @@ export function extraImageURL(code: string): string {
   return `/flight/images/extras/${code.toLowerCase()}.jpg`;
 }
 
+/** Bundled cabin photo for the fare comparison: /images/fares/{stem}.jpg */
+export function fareImageURL(stem: string): string {
+  return `/flight/images/fares/${stem}.jpg`;
+}
+
 export type Pax = { ADT: number; CHD: number; INF: number };
 
 // ---------------------------------------------------------------------------

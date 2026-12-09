@@ -1,9 +1,16 @@
 import { fareFamilies, type FareFamilySummary } from "@/lib/api-server";
-import { money, type FareFamilyOffer } from "@/lib/api";
+import { fareImageURL, money, type FareFamilyOffer } from "@/lib/api";
 import Reveal from "@/components/reveal";
 import Link from "next/link";
 
 type Rules = NonNullable<FareFamilyOffer["family"]["rules"]>;
+
+/** Curated cabin photo + chip per family code; others get `default`. */
+const CABIN: Record<string, { image: string; label: string }> = {
+  SAVER: { image: "saver", label: "Economy cabin" },
+  FLEX: { image: "flex", label: "Economy cabin" },
+  BIZ: { image: "biz", label: "Business cabin" },
+};
 
 function Rule({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
@@ -60,35 +67,52 @@ function FamilyCard({
   highlight: boolean;
 }) {
   const rules = f.rules ?? {};
+  const cabin = CABIN[f.code];
   return (
     <article
-      className={`relative flex h-full flex-col rounded-3xl border bg-card p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl md:p-7 ${
+      className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl ${
         highlight ? "border-gold-500 ring-1 ring-gold-500/40" : "border-line"
       }`}
     >
-      {highlight && (
-        <span className="absolute -top-3 left-6 rounded-full bg-gold-500 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-navy-950">
-          Best value
-        </span>
-      )}
-      <h3 className="font-display text-2xl font-bold text-ink">{f.name}</h3>
-      <p className="mt-1.5 text-sm">
-        <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-          from{" "}
-        </span>
-        <span className="font-display text-xl font-bold text-gold-600">
-          {money(f.fromMinor, f.currency)}
-        </span>
-      </p>
-      <ul className="mt-5 flex flex-1 flex-col gap-2.5 text-[13px] leading-5">
-        {ruleLines(rules, f.currency)}
-      </ul>
-      <Link
-        href="/info/fares"
-        className="mt-5 inline-flex items-center gap-1 text-sm font-bold text-navy-700 transition hover:text-navy-900"
-      >
-        Family details <span aria-hidden>→</span>
-      </Link>
+      <div className="relative aspect-[16/10] overflow-hidden bg-navy-100">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={fareImageURL(cabin?.image ?? "default")}
+          alt={f.name}
+          loading="lazy"
+          className="size-full object-cover transition duration-700 group-hover:scale-[1.06]"
+        />
+        {cabin && (
+          <span className="absolute left-4 top-4 rounded-full bg-navy-950/85 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white backdrop-blur-sm">
+            {cabin.label}
+          </span>
+        )}
+        {highlight && (
+          <span className="absolute right-4 top-4 rounded-full bg-gold-500 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-navy-950">
+            Best value
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col p-5 md:p-6">
+        <h3 className="font-display text-2xl font-bold text-ink">{f.name}</h3>
+        <p className="mt-1.5 text-sm">
+          <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+            from{" "}
+          </span>
+          <span className="font-display text-xl font-bold text-gold-600">
+            {money(f.fromMinor, f.currency)}
+          </span>
+        </p>
+        <ul className="mt-5 flex flex-1 flex-col gap-2.5 text-[13px] leading-5">
+          {ruleLines(rules, f.currency)}
+        </ul>
+        <Link
+          href="/info/fares"
+          className="mt-5 inline-flex items-center gap-1 text-sm font-bold text-navy-700 transition hover:text-navy-900"
+        >
+          Family details <span aria-hidden>→</span>
+        </Link>
+      </div>
     </article>
   );
 }
