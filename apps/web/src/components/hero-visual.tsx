@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
  */
 const SLIDES = [
   "/flight/images/hero-private.jpg",
-  "/flight/images/hero-jet-v4.jpg",
+  "/flight/images/hero-luxurious.jpg",
   "/flight/images/hero-jet-v3.jpg",
 ];
 const INTERVAL_MS = 6500;
