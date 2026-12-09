@@ -123,7 +123,9 @@ export default function PopularRoutes() {
         }
         setRoutes(cards);
       } catch {
-        setFailed(true);
+        // StrictMode dev double-mounts effects — the first run's abort must
+        // not flip the section into the failed state.
+        if (!ctrl.signal.aborted) setFailed(true);
       }
     })();
     return () => {
