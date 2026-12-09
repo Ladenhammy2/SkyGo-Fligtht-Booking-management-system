@@ -18,8 +18,8 @@ $outRoot = dirname(__DIR__, 3) . '/apps/web/public/images/destinations';
 // slug => [ [file, [query, fallback query, ...]], ... ]
 $JOBS = [
     'juba' => [
-        ['hotels-1', ['Juba hotel', 'Juba']],
-        ['hotels-2', ['Juba street', 'Juba South Sudan']],
+        ['hotels-1', ['Pyramid Continental Juba', 'Juba hotel']], // curated: real Pyramid Continental photo
+        ['hotels-2', ['Radisson Blu Juba', 'Juba hotel']], // curated: real Radisson Blu photo
         ['culture-1', ['Mundari cattle', 'Mundari']],
         ['culture-2', ['Dinka', 'South Sudan people']],
         ['nature-1', ['Boma National Park', 'South Sudan savanna']],

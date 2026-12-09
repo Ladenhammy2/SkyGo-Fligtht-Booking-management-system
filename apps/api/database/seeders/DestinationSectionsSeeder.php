@@ -19,7 +19,7 @@ class DestinationSectionsSeeder extends Seeder
         'juba' => [
             'hotels' => [
                 ['Pyramid Continental Hotel', 'Juba\'s landmark riverfront stay — Nile views, pool terrace and the city\'s best-known conference address.'],
-                ['Royal Palace Hotel', 'A calm garden hotel near the ministries — reliable pick for business trips into the capital.'],
+                ['Radisson Blu Hotel Juba', 'International-standard comfort in the city — stylish lobby, pool and full business facilities.'],
             ],
             'culture' => [
                 ['Mundari cattle camps', 'An hour from town, Mundari herders live among their Ankole-Watusi cattle — ash-grey horns, smoke and song at dusk.'],
@@ -391,7 +391,7 @@ class DestinationSectionsSeeder extends Seeder
      * @var array<string, string>
      */
     private const DESCRIPTIONS = [
-        'juba' => 'South Sudan\'s riverside capital, where stays at the Pyramid Continental or Royal Palace put you minutes from the White Nile. Spend a day with Mundari herders in their cattle camps or catch a weekend wrestling match, then take an evening boat past the Jebel rapids — or go big with Boma National Park\'s antelope migration, one of the largest on Earth.',
+        'juba' => 'South Sudan\'s riverside capital, where stays at the Pyramid Continental or Radisson Blu put you minutes from the White Nile. Spend a day with Mundari herders in their cattle camps or catch a weekend wrestling match, then take an evening boat past the Jebel rapids — or go big with Boma National Park\'s antelope migration, one of the largest on Earth.',
         'addis-ababa' => 'Africa\'s diplomatic capital in the highlands, anchored by the Sheraton Addis and the Hyatt Regency on Meskel Square. Join a home coffee ceremony or time your trip for Meskel bonfires and Timket processions, then breathe mountain air in the eucalyptus of Entoto or the juniper trails of Menagesha forest.',
         'nairobi' => 'The safari capital — sleep at the historic Sarova Stanley or the art-filled Tribe, hunt beadwork at the Maasai markets and share a Sunday nyama choma. Minutes from downtown, Nairobi National Park runs lions and rhino against the skyline, with the Sheldrick elephant nursery next door.',
         'dubai' => 'Between the Burj Al Arab and Atlantis The Palm, the city\'s hotels are attractions in themselves. Trade the towers for the Deira gold and spice souks and Bedouin falconry heritage, then take the desert — dune drives, camel rides and dinners under the stars, or the surreal blooms of Miracle Garden.',
