@@ -1,3 +1,4 @@
+import { destinationImageURL } from "@/lib/api";
 import { destinations } from "@/lib/api-server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -35,21 +36,24 @@ export default async function DestinationsPage() {
             <Link
               key={d.id}
               href={`/destinations/${d.slug}`}
-              className="group flex h-56 flex-col justify-end overflow-hidden rounded-3xl bg-navy-900 p-6 text-white shadow-md transition hover:-translate-y-1 hover:shadow-xl"
+              className="group relative flex h-56 flex-col justify-end overflow-hidden rounded-3xl bg-navy-900 p-6 text-white shadow-md transition hover:-translate-y-1 hover:shadow-xl"
             >
-              <span
-                className="font-display text-[5rem] font-black leading-none text-white/10"
-                aria-hidden
-              >
-                {d.airport?.iata_code ?? d.name.slice(0, 3).toUpperCase()}
-              </span>
-              <h2 className="font-display text-2xl font-bold">{d.name}</h2>
-              <p className="mt-1 line-clamp-2 text-sm text-white/70">
-                {d.summary}
-              </p>
-              <span className="mt-3 text-xs font-bold text-gold-400">
-                {d.airport?.iata_code} · {d.city?.country?.name} →
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={destinationImageURL(d)}
+                alt=""
+                className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-navy-950/80 via-navy-950/20 to-transparent" />
+              <div className="relative">
+                <h2 className="font-display text-2xl font-bold">{d.name}</h2>
+                <p className="mt-1 line-clamp-2 text-sm text-white/70">
+                  {d.summary}
+                </p>
+                <span className="mt-3 block text-xs font-bold text-gold-400">
+                  {d.airport?.iata_code} · {d.city?.country?.name} →
+                </span>
+              </div>
             </Link>
           ))}
         </div>

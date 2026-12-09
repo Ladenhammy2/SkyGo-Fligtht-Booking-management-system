@@ -1,3 +1,4 @@
+import { destinationImageURL } from "@/lib/api";
 import { destination, destinations, nextDepartureDate } from "@/lib/api-server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -73,7 +74,14 @@ async function DestinationBody({
     <>
       {/* hero */}
       <section className="relative flex min-h-[420px] items-end overflow-hidden bg-navy-900 pt-28">
-        <div className="hero-sky hero-grain absolute inset-0" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={destinationImageURL(d)}
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/30 to-navy-950/20" />
+        <div className="hero-grain absolute inset-0" />
         <div className="relative mx-auto w-full max-w-6xl px-5 pb-12 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-400">
             {d.city?.country?.name ?? "Destination"}

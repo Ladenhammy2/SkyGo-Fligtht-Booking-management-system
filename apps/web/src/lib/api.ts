@@ -102,6 +102,15 @@ export type Destination = {
   featured_order: number | null;
 };
 
+/**
+ * Card/hero photo for a destination: the CMS hero wins when set; otherwise
+ * the bundled photo in public/images/destinations. Public assets sit under
+ * the /flight basePath (next.config.ts), same as hero-visual's slides.
+ */
+export function destinationImageURL(d: Destination): string {
+  return d.hero?.url ?? `/flight/images/destinations/${d.slug}.jpg`;
+}
+
 export type Pax = { ADT: number; CHD: number; INF: number };
 
 // ---------------------------------------------------------------------------

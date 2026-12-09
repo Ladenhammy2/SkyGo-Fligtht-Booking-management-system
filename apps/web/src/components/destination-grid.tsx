@@ -1,5 +1,5 @@
 import { destinations } from "@/lib/api-server";
-import type { Destination } from "@/lib/api";
+import { destinationImageURL, type Destination } from "@/lib/api";
 import Link from "next/link";
 
 const GRADIENTS = [
@@ -17,21 +17,12 @@ function Card({ d, i }: { d: Destination; i: number }) {
       href={`/destinations/${d.slug}`}
       className={`group relative flex h-64 flex-col justify-end overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-white shadow-lg transition hover:-translate-y-1 hover:shadow-2xl ${GRADIENTS[i % GRADIENTS.length]}`}
     >
-      {d.hero?.url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={d.hero.url}
-          alt=""
-          className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
-        />
-      ) : (
-        <span
-          className="absolute -right-6 -top-6 font-display text-[9rem] font-black leading-none text-white/10"
-          aria-hidden
-        >
-          {d.airport?.iata_code ?? d.name.slice(0, 3).toUpperCase()}
-        </span>
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={destinationImageURL(d)}
+        alt=""
+        className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
+      />
       <div className="absolute inset-0 bg-gradient-to-t from-navy-950/80 via-transparent to-transparent" />
       <div className="relative">
         {i === 0 && (
