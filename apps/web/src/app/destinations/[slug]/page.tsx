@@ -1,4 +1,4 @@
-import { destinationImageURL } from "@/lib/api";
+import { destinationImageURL, destinationSectionImageURL } from "@/lib/api";
 import { destination, destinations, nextDepartureDate } from "@/lib/api-server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -156,6 +156,44 @@ async function DestinationBody({
           </aside>
         </div>
       </section>
+
+      {d.sections?.map((section) => (
+        <section key={section.type} className="mx-auto max-w-6xl px-5 pb-14 lg:px-8">
+          <h2 className="text-xs font-black uppercase tracking-[0.25em] text-gold-600">
+            {section.heading ?? section.type}
+          </h2>
+          <div className="mt-5 grid gap-6 sm:grid-cols-2">
+            {section.items.map((item) => (
+              <article
+                key={item.name}
+                className="group overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:shadow-md"
+              >
+                {item.image && (
+                  <div className="relative aspect-[16/9] overflow-hidden bg-navy-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={destinationSectionImageURL(item.image)}
+                      alt={item.name}
+                      loading="lazy"
+                      className="size-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                )}
+                <div className="p-5">
+                  <h3 className="font-display text-lg font-bold text-ink">
+                    {item.name}
+                  </h3>
+                  {item.text && (
+                    <p className="mt-1.5 text-sm leading-6 text-ink-soft">
+                      {item.text}
+                    </p>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
 
       {/* structured data */}
       <script

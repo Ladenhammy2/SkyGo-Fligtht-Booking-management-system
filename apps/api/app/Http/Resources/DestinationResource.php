@@ -22,6 +22,7 @@ class DestinationResource extends ApiResource
             'city' => new CityResource($this->whenLoaded('city')),
             'hero_media_id' => $this->hero_media_id,
             'hero' => new MediaFileResource($this->whenLoaded('hero')),
+            'sections' => $this->sections,
             'seo_title' => $this->seo_title,
             'seo_description' => $this->seo_description,
             'published' => $this->published,

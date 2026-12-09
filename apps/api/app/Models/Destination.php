@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'airport_id', 'city_id', 'slug', 'name', 'summary', 'hero_media_id',
+    'airport_id', 'city_id', 'slug', 'name', 'summary', 'sections', 'hero_media_id',
     'seo_title', 'seo_description', 'published', 'featured_order', 'company_id',
     'visible_from', 'visible_until',
 ])]
@@ -68,6 +68,7 @@ class Destination extends Model
     {
         return [
             'published' => 'boolean',
+            'sections' => 'array',
             'featured_order' => 'integer',
             'visible_from' => 'immutable_datetime',
             'visible_until' => 'immutable_datetime',

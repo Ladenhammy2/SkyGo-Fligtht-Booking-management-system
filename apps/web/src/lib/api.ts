@@ -100,7 +100,19 @@ export type Destination = {
   seo_description: string | null;
   published: boolean;
   featured_order: number | null;
+  sections: DestinationSection[] | null;
 };
+
+export type DestinationSection = {
+  type: string;
+  heading: string | null;
+  items: { name: string; text: string | null; image: string | null }[];
+};
+
+/** Section item photos live under public/images/destinations/{image}. */
+export function destinationSectionImageURL(image: string): string {
+  return `/flight/images/destinations/${image}`;
+}
 
 /**
  * Card/hero photo for a destination: the CMS hero wins when set; otherwise
