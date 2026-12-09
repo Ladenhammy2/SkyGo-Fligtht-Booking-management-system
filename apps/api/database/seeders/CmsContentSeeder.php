@@ -10,12 +10,12 @@ use App\Models\Company;
 use Illuminate\Database\Seeder;
 
 /**
- * Real homepage FAQs (CMS `faq` type) — title is the question,
- * payload.body the answer. Idempotent by slug; publishes via CmsService
- * so the public /cms/faq cache busts on reseed. Run:
- *   php artisan db:seed --class=CmsFaqSeeder
+ * Real homepage CMS content — faq entries, the promo banner and offer
+ * cards. Idempotent by (type, slug); publishes via CmsService so the
+ * public /cms/* caches bust on reseed. Run:
+ *   php artisan db:seed --class=CmsContentSeeder
  */
-class CmsFaqSeeder extends Seeder
+class CmsContentSeeder extends Seeder
 {
     /** @var list<array{0: string, 1: string, 2: string}> [slug, question, answer] */
     private const FAQS = [
@@ -45,24 +45,66 @@ class CmsFaqSeeder extends Seeder
             'Seat selection is free on Flex and Business fares and paid on Saver. Choose your seat during booking or any time afterwards in Manage booking, subject to availability.'],
     ];
 
+    /** Homepage promo strip — only banners[0] renders. */
+    private const BANNERS = [
+        ['home-banner-dubai',
+            'Now flying Juba to Dubai',
+            ['tag' => 'New route', 'subtitle' => 'Saver, Flex and Business on every flight — business cabin on the 737.',
+                'cta_label' => 'Explore Dubai', 'cta_url' => '/destinations/dubai'],
+            1],
+    ];
+
+    /** /offers page — offers[0] is the hero, the rest render as cards. */
+    private const OFFERS = [
+        ['offer-regional-fares',
+            'Saver fares across the network',
+            ['tag' => 'Deal', 'body' => 'Juba to Wau, Entebbe, Nairobi and beyond — search any route and Saver prices apply automatically at checkout.',
+                'cta_label' => 'Browse destinations →', 'cta_url' => '/destinations'],
+            1],
+        ['offer-dubai-business',
+            'Business cabin to Dubai',
+            ['tag' => 'Premium', 'body' => 'The full cabin on JUB–DXB — two 32kg bags, free changes, refundable fare and priority everything.',
+                'cta_label' => 'Compare fares →', 'cta_url' => '/info/fares'],
+            2],
+    ];
+
     public function run(): void
     {
         $company = Company::query()->where('code', 'SKYGO')->firstOrFail();
         $cms = app(CmsService::class);
 
-        foreach (self::FAQS as $i => [$slug, $question, $answer]) {
+        $this->seed($cms, $company->id, 'faq', array_map(
+            fn (int $i, array $f): array => [
+                'slug' => $f[0], 'title' => $f[1],
+                'payload' => ['body' => $f[2]], 'sort_order' => $i + 1,
+            ],
+            array_keys(self::FAQS), self::FAQS,
+        ));
+        $this->seed($cms, $company->id, 'banner', array_map(
+            fn (array $b): array => [
+                'slug' => $b[0], 'title' => $b[1],
+                'payload' => $b[2], 'sort_order' => $b[3],
+            ], self::BANNERS,
+        ));
+        $this->seed($cms, $company->id, 'offer', array_map(
+            fn (array $o): array => [
+                'slug' => $o[0], 'title' => $o[1],
+                'payload' => $o[2], 'sort_order' => $o[3],
+            ], self::OFFERS,
+        ));
+    }
+
+    /** @param list<array{slug: string, title: string, payload: array, sort_order: int}> $rows */
+    private function seed(CmsService $cms, int $companyId, string $type, array $rows): void
+    {
+        foreach ($rows as $data) {
             $row = CmsContent::query()->withoutGlobalScopes()
-                ->where('company_id', $company->id)
-                ->where('type', 'faq')
-                ->where('slug', $slug)
+                ->where('company_id', $companyId)
+                ->where('type', $type)
+                ->where('slug', $data['slug'])
                 ->first()
-                ?? new CmsContent(['company_id' => $company->id, 'type' => 'faq', 'status' => 'draft']);
-            $row->fill([
-                'slug' => $slug,
-                'title' => $question,
-                'payload' => ['body' => $answer],
-                'sort_order' => $i + 1,
-            ]);
+                ?? new CmsContent(['company_id' => $companyId, 'type' => $type, 'status' => 'draft']);
+            $row->fill($data);
             $cms->save($row, null);
             if ($row->status !== 'published') {
                 $row->publish_at = null;
