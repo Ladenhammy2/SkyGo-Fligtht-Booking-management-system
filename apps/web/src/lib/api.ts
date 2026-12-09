@@ -270,6 +270,18 @@ export type AncillaryItem = {
   booking_passenger_id?: number;
 };
 
+/** Public extras showcase row — GET /extras. No booking scope. */
+export type ExtraShowcaseItem = {
+  code: string;
+  name: string;
+  category: string;
+  per: "booking" | "passenger" | "segment" | "pax_segment";
+  description: string | null;
+  refundable: boolean;
+  from_minor: number | null;
+  currency_code: string;
+};
+
 async function send<T>(
   path: string,
   method: "POST" | "PUT",

@@ -3,6 +3,7 @@ import {
   get,
   searchFlights,
   type Destination,
+  type ExtraShowcaseItem,
   type FareFamilyOffer,
 } from "./api";
 
@@ -101,6 +102,22 @@ export async function fareFamilies(): Promise<FareFamilySummary[]> {
       }
     }
     return [...byCode.values()].sort((a, b) => a.fromMinor - b.fromMinor);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Public extras showcase — sellable products with "from" prices straight
+ * from the catalogue (no booking needed). [] on failure → render nothing.
+ */
+export async function extrasShowcase(): Promise<ExtraShowcaseItem[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("extras");
+  try {
+    const r = await get<{ data: ExtraShowcaseItem[] }>(`/extras`);
+    return r.data;
   } catch {
     return [];
   }

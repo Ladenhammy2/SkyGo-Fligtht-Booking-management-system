@@ -52,6 +52,7 @@ use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PricingController;
 use App\Http\Controllers\Api\V1\PublicCmsController;
 use App\Http\Controllers\Api\V1\PublicDestinationController;
+use App\Http\Controllers\Api\V1\PublicExtrasController;
 use App\Http\Controllers\Api\V1\PublicTimetableController;
 use App\Http\Controllers\Api\V1\RoleAdminController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -83,6 +84,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->name('destinations.public.show');
     Route::get('/timetable', PublicTimetableController::class)
         ->name('timetable.public');
+    Route::get('/extras', PublicExtrasController::class)
+        ->name('extras.public');
     // Public CMS — live content only; service-side versioned cache.
     Route::middleware('feature:cms')->group(function (): void {
         Route::get('/cms/{type}', [PublicCmsController::class, 'index'])
