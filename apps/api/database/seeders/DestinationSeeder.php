@@ -23,6 +23,21 @@ class DestinationSeeder extends Seeder
         ['WUU', 'Wau', 'SkyGo\'s domestic link to the Bahr el Ghazal region.', 10],
         ['MAK', 'Malakal', 'Upper Nile state capital served by SkyGo domestic flights.', 11],
         ['DOH', 'Doha', 'Qatar\'s gleaming hub on the Arabian Gulf.', 12],
+        // Africa expansion — East, South, West and North.
+        ['MBA', 'Mombasa', 'Kenya\'s coast — Swahili old town, white sand and the Indian Ocean.', 13],
+        ['ZNZ', 'Zanzibar', 'Stone Town alleys and spice-island beaches off the Swahili coast.', 14],
+        ['DAR', 'Dar es Salaam', 'Tanzania\'s bustling harbour city and gateway to Zanzibar.', 15],
+        ['JRO', 'Kilimanjaro', 'The roof of Africa — gateway to Kili climbs and northern safaris.', 16],
+        ['KGL', 'Kigali', 'Rwanda\'s clean, green capital — gateway to gorilla trekking.', 17],
+        ['JNB', 'Johannesburg', 'South Africa\'s powerhouse — business, culture and the bush beyond.', 18],
+        ['CPT', 'Cape Town', 'Table Mountain, beaches and the Winelands — Africa\'s favourite city.', 19],
+        ['LOS', 'Lagos', 'West Africa\'s megacity — music, markets and Nigeria\'s beating heart.', 20],
+        ['ACC', 'Accra', 'Ghana\'s coastal capital — castles, kente and West African warmth.', 21],
+        ['ABJ', 'Abidjan', 'Côte d\'Ivoire\'s lagoon city — the Paris of West Africa.', 22],
+        ['DKR', 'Dakar', 'Senegal\'s Atlantic capital — music, art and the door to West Africa.', 23],
+        ['RAK', 'Marrakech', 'The Red City — medinas, souks and the Atlas Mountains at your back.', 24],
+        ['SSH', 'Sharm El Sheikh', 'Red Sea reefs, resorts and year-round sun on the Sinai coast.', 25],
+        ['HRG', 'Hurghada', 'Egypt\'s original Red Sea resort — diving, islands and desert trips.', 26],
     ];
 
     public function run(): void

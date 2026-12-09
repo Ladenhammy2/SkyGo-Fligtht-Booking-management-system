@@ -27,6 +27,20 @@ $slugs = [
     'wau'         => 'Wau, South Sudan',
     'malakal'     => 'Malakal',
     'doha'        => 'Doha',
+    'mombasa'       => 'Mombasa',
+    'zanzibar'      => 'Zanzibar City',
+    'dar-es-salaam' => 'Dar es Salaam',
+    'kilimanjaro'   => 'Mount Kilimanjaro',
+    'kigali'        => 'Kigali',
+    'johannesburg'  => 'Johannesburg',
+    'cape-town'     => 'Cape Town',
+    'lagos'         => 'Lagos',
+    'accra'         => 'Accra',
+    'abidjan'       => 'Abidjan',
+    'dakar'         => 'Dakar',
+    'marrakech'     => 'Marrakesh',
+    'sharm-el-sheikh' => 'Sharm El Sheikh',
+    'hurghada'      => 'Hurghada',
 ];
 
 $outDir = dirname(__DIR__, 3) . '/apps/web/public/images/destinations';
@@ -52,6 +66,11 @@ function httpGet(string $url, string $ua): string|false
 }
 
 foreach ($slugs as $slug => $title) {
+    $dst = $outDir . '/' . $slug . '.jpg';
+    if (file_exists($dst) && filesize($dst) > 30_000) {
+        echo "{$slug}: exists, skipping\n";
+        continue;
+    }
     $api = 'https://en.wikipedia.org/api/rest_v1/page/summary/' . rawurlencode($title);
     $json = httpGet($api, $ua);
     $meta = $json ? json_decode($json, true) : null;
