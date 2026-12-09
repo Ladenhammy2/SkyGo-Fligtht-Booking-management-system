@@ -1,6 +1,7 @@
 "use client";
 
 import type { AirportPick, Pax } from "@/lib/api";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import AirportField from "./airport-field";
@@ -16,10 +17,16 @@ type LegDraft = {
 const MAX_LEGS = 5;
 
 const TABS = [
-  { key: "flights", label: "Flights", icon: "✈" },
-  { key: "manage", label: "Manage", icon: "▤" },
-  { key: "checkin", label: "Check-in", icon: "✓" },
-  { key: "status", label: "Status", icon: "◷" },
+  { key: "flights", label: "Book a flight", icon: "✈", href: null },
+  { key: "manage", label: "Manage", icon: "▤", href: "/manage" },
+  { key: "checkin", label: "Check-in", icon: "✓", href: "/checkin" },
+  { key: "status", label: "Status", icon: "◷", href: "/status" },
+] as const;
+
+const TRIPS = [
+  { v: "round", l: "Round trip" },
+  { v: "oneway", l: "One way" },
+  { v: "multi", l: "Multi-city" },
 ] as const;
 
 const CABINS = [
@@ -35,7 +42,6 @@ function fmt(d: Date): string {
 
 export default function SearchWidget() {
   const router = useRouter();
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("flights");
   const [trip, setTrip] = useState<Trip>("round");
   const [from, setFrom] = useState<AirportPick | null>(null);
   const [to, setTo] = useState<AirportPick | null>(null);
@@ -115,54 +121,89 @@ export default function SearchWidget() {
   const paxLabel = `${total} Traveller${total > 1 ? "s" : ""}`;
 
   return (
-    <div className="relative z-20 mx-auto -mt-16 w-full max-w-6xl rounded-3xl bg-white p-5 shadow-2xl shadow-navy-950/20 md:-mt-20 md:p-6">
-      {/* tabs */}
-      <div className="flex items-center gap-1 border-b border-line pb-3">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => {
-              setTab(t.key);
-              if (t.key === "manage") router.push("/manage");
-              if (t.key === "checkin") router.push("/checkin");
-              if (t.key === "status") router.push("/status");
-            }}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-              tab === t.key
-                ? "bg-navy-900 text-white"
-                : "text-ink-soft hover:bg-navy-50 hover:text-ink"
-            }`}
-          >
-            <span className="mr-1.5" aria-hidden>
-              {t.icon}
-            </span>
-            {t.label}
-          </button>
-        ))}
-        <div className="ml-auto hidden md:block">
-          <select
-            value={trip}
-            onChange={(e) => switchTrip(e.target.value as Trip)}
-            className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-navy-800"
-            aria-label="Trip type"
-          >
-            <option value="round">Round Trip</option>
-            <option value="oneway">One Way</option>
-            <option value="multi">Multi-city</option>
-          </select>
+    <div className="relative z-20 mx-auto -mt-16 w-full max-w-6xl rounded-3xl bg-white p-4 shadow-2xl shadow-navy-950/20 sm:p-5 md:-mt-20 md:p-6">
+      {/* header — booking tabs + trip type */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav
+          className="inline-flex max-w-full flex-nowrap overflow-x-auto rounded-full bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          aria-label="Booking"
+        >
+          {TABS.map((t) =>
+            t.href === null ? (
+              <span
+                key={t.key}
+                aria-current="page"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-navy-900 px-3.5 py-2 text-sm font-semibold text-white sm:px-4"
+              >
+                <span aria-hidden>{t.icon}</span>
+                {t.label}
+              </span>
+            ) : (
+              <Link
+                key={t.key}
+                href={t.href}
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-white hover:text-ink sm:px-4"
+              >
+                <span aria-hidden>{t.icon}</span>
+                {t.label}
+              </Link>
+            ),
+          )}
+        </nav>
+
+        <div
+          className="inline-flex w-full rounded-full border border-line p-1 sm:w-auto"
+          role="radiogroup"
+          aria-label="Trip type"
+        >
+          {TRIPS.map((t) => (
+            <button
+              key={t.v}
+              type="button"
+              role="radio"
+              aria-checked={trip === t.v}
+              onClick={() => switchTrip(t.v)}
+              className={`flex-1 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-semibold transition sm:flex-none sm:px-4 sm:text-sm ${
+                trip === t.v
+                  ? "bg-navy-900 text-white"
+                  : "text-ink-soft hover:bg-surface hover:text-ink"
+              }`}
+            >
+              {t.l}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* multi-city leg editor */}
-      {trip === "multi" && (
-        <div className="mt-4 space-y-2">
+      {trip === "multi" ? (
+        /* multi-city leg editor — one card per leg on small screens */
+        <div className="mt-5 space-y-3">
           {legs.map((l, i) => (
-            <div key={i} className="flex flex-col gap-2 lg:flex-row lg:items-stretch">
-              <span className="hidden w-6 self-center text-xs font-bold text-ink-soft lg:block">
-                {i + 1}
-              </span>
-              <div className="flex flex-1 items-stretch gap-2">
+            <div
+              key={i}
+              className="rounded-2xl bg-surface/60 p-3 md:bg-transparent md:p-0"
+            >
+              <div className="mb-2 flex items-center justify-between md:hidden">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-ink-soft">
+                  Leg {i + 1}
+                </span>
+                {legs.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLegs((ls) => ls.filter((_, idx) => idx !== i))
+                    }
+                    className="grid size-7 place-items-center rounded-full border border-line text-ink-soft transition hover:border-rose-400 hover:text-rose-600"
+                    aria-label={`Remove leg ${i + 1}`}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-[1.5rem_1fr_1fr_9.5rem_auto] md:items-stretch">
+                <span className="hidden self-center text-xs font-bold text-ink-soft md:block">
+                  {i + 1}
+                </span>
                 <AirportField
                   label="From"
                   value={l.from}
@@ -177,27 +218,35 @@ export default function SearchWidget() {
                   placeholder="Where to?"
                   exclude={l.from?.iata}
                 />
+                <label className="field-card">
+                  <span className="field-label">Depart</span>
+                  <input
+                    type="date"
+                    value={l.date}
+                    min={
+                      i === 0
+                        ? fmt(new Date())
+                        : legs[i - 1]?.date || fmt(new Date())
+                    }
+                    onChange={(e) => patchLeg(i, { date: e.target.value })}
+                    className="bg-transparent text-sm font-semibold text-ink outline-none"
+                  />
+                </label>
+                {legs.length > 2 ? (
+                  <button
+                    type="button"
+                    aria-label={`Remove leg ${i + 1}`}
+                    onClick={() =>
+                      setLegs((ls) => ls.filter((_, idx) => idx !== i))
+                    }
+                    className="hidden w-9 shrink-0 place-items-center self-center rounded-full border border-line text-ink-soft transition hover:border-rose-400 hover:text-rose-600 md:grid"
+                  >
+                    ✕
+                  </button>
+                ) : (
+                  <span className="hidden md:block" />
+                )}
               </div>
-              <label className="field-card lg:w-36">
-                <span className="field-label">Depart</span>
-                <input
-                  type="date"
-                  value={l.date}
-                  min={i === 0 ? fmt(new Date()) : (legs[i - 1]?.date || fmt(new Date()))}
-                  onChange={(e) => patchLeg(i, { date: e.target.value })}
-                  className="bg-transparent text-sm font-semibold text-ink outline-none"
-                />
-              </label>
-              {legs.length > 2 && (
-                <button
-                  type="button"
-                  aria-label={`Remove leg ${i + 1}`}
-                  onClick={() => setLegs((ls) => ls.filter((_, idx) => idx !== i))}
-                  className="grid w-9 shrink-0 place-items-center self-center rounded-full border border-line text-ink-soft transition hover:border-rose-400 hover:text-rose-600"
-                >
-                  ✕
-                </button>
-              )}
             </div>
           ))}
           {legs.length < MAX_LEGS && (
@@ -219,42 +268,39 @@ export default function SearchWidget() {
             </button>
           )}
         </div>
-      )}
+      ) : (
+        /* simple search — route group, dates, travellers */
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative grid grid-cols-1 gap-3 min-[430px]:grid-cols-2 sm:col-span-2 lg:col-span-5">
+            <AirportField
+              label="From"
+              value={from}
+              onChange={setFrom}
+              placeholder="Juba (JUB)"
+              exclude={to?.iata}
+            />
+            <button
+              type="button"
+              aria-label="Swap origin and destination"
+              onClick={() => {
+                const f = from;
+                setFrom(to);
+                setTo(f);
+              }}
+              className="absolute left-1/2 top-1/2 z-10 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-ink-soft shadow-md transition hover:border-navy-600 hover:text-navy-700"
+            >
+              ⇄
+            </button>
+            <AirportField
+              label="To"
+              value={to}
+              onChange={setTo}
+              placeholder="Where to?"
+              exclude={from?.iata}
+            />
+          </div>
 
-      {/* fields */}
-      <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-stretch">
-        <div className={`flex-1 items-stretch gap-2 ${trip === "multi" ? "hidden" : "flex"}`}>
-          <AirportField
-            label="From"
-            value={from}
-            onChange={setFrom}
-            placeholder="Juba (JUB)"
-            exclude={to?.iata}
-          />
-          <button
-            type="button"
-            aria-label="Swap origin and destination"
-            onClick={() => {
-              const f = from;
-              setFrom(to);
-              setTo(f);
-            }}
-            className="grid w-9 shrink-0 place-items-center self-center rounded-full border border-line text-ink-soft transition hover:border-navy-600 hover:text-navy-700"
-          >
-            ⇄
-          </button>
-          <AirportField
-            label="To"
-            value={to}
-            onChange={setTo}
-            placeholder="Where to?"
-            exclude={from?.iata}
-          />
-        </div>
-
-        <div className="flex gap-3">
-          {trip !== "multi" && (
-          <label className="field-card flex-1 lg:w-36">
+          <label className="field-card lg:col-span-2">
             <span className="field-label">Depart</span>
             <input
               type="date"
@@ -264,9 +310,8 @@ export default function SearchWidget() {
               className="bg-transparent text-sm font-semibold text-ink outline-none"
             />
           </label>
-          )}
           {trip === "round" && (
-            <label className="field-card flex-1 lg:w-36">
+            <label className="field-card lg:col-span-2">
               <span className="field-label">Return</span>
               <input
                 type="date"
@@ -278,8 +323,13 @@ export default function SearchWidget() {
             </label>
           )}
 
-          <div ref={paxBox} className="field-card relative flex-1 lg:w-44">
-            <span className="field-label">Travellers</span>
+          <div
+            ref={paxBox}
+            className={`field-card relative sm:col-span-2 ${
+              trip === "round" ? "lg:col-span-3" : "lg:col-span-5"
+            }`}
+          >
+            <span className="field-label">Travellers &amp; cabin</span>
             <button
               type="button"
               onClick={() => setPaxOpen((o) => !o)}
@@ -293,7 +343,7 @@ export default function SearchWidget() {
             </button>
             {paxOpen && (
               <div
-                className="absolute right-0 top-[calc(100%+8px)] z-30 w-64 rounded-2xl border border-line bg-white p-4 shadow-xl"
+                className="absolute inset-x-0 top-[calc(100%+8px)] z-30 rounded-2xl border border-line bg-white p-4 shadow-xl sm:left-auto sm:right-0 sm:w-72"
                 role="dialog"
                 aria-label="Travellers and cabin"
               >
@@ -318,7 +368,7 @@ export default function SearchWidget() {
                       <button
                         type="button"
                         aria-label={`Decrease ${label}`}
-                        disabled={pax[k] <= min || (k === "INF" && false)}
+                        disabled={pax[k] <= min}
                         onClick={() =>
                           setPax((p) => ({
                             ...p,
@@ -366,31 +416,18 @@ export default function SearchWidget() {
               </div>
             )}
           </div>
-
-          <button
-            type="button"
-            onClick={submit}
-            disabled={!ready}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-navy-900 px-7 text-sm font-bold text-white shadow-lg shadow-navy-900/30 transition hover:bg-navy-800 disabled:opacity-40 lg:self-stretch"
-          >
-            Search Flights
-            <span aria-hidden>→</span>
-          </button>
         </div>
-      </div>
+      )}
 
-      <div className="mt-3 flex gap-3 md:hidden">
-        <select
-          value={trip}
-          onChange={(e) => switchTrip(e.target.value as Trip)}
-          className="w-full rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-navy-800"
-          aria-label="Trip type"
-        >
-          <option value="round">Round Trip</option>
-          <option value="oneway">One Way</option>
-          <option value="multi">Multi-city</option>
-        </select>
-      </div>
+      <button
+        type="button"
+        onClick={submit}
+        disabled={!ready}
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-navy-900 py-3.5 text-sm font-bold text-white shadow-lg shadow-navy-900/25 transition hover:bg-navy-800 disabled:opacity-40"
+      >
+        Search flights
+        <span aria-hidden>→</span>
+      </button>
     </div>
   );
 }
