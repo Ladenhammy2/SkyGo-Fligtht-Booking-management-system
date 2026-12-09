@@ -41,10 +41,14 @@ class PublicTimetableController extends Controller
         return response()->json([
             'data' => $flights->map(fn (Flight $f) => [
                 'id' => $f->id,
+                'route_id' => $f->route_id,
                 'flight_number' => $f->flight_number,
                 'status' => $f->status->value,
                 'origin' => $f->route?->origin?->iata_code,
+                'origin_city' => $f->route?->origin?->municipality,
                 'destination' => $f->route?->destination?->iata_code,
+                'destination_city' => $f->route?->destination?->municipality,
+                'duration_minutes' => (int) $f->dep_at_utc->diffInMinutes($f->arr_at_utc),
                 'dep_local' => $f->dep_at_utc->copy()->setTimezone(
                     new \DateTimeZone($f->route?->origin->timezone ?? 'UTC'),
                 )->format('Y-m-d H:i'),

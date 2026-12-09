@@ -2,6 +2,7 @@ import CmsBanner from "@/components/cms-banner";
 import DestinationGrid from "@/components/destination-grid";
 import FaqSection from "@/components/faq-section";
 import HeroVisual from "@/components/hero-visual";
+import PopularRoutes from "@/components/popular-routes";
 import SearchWidget from "@/components/search-widget";
 import TrustStrip from "@/components/trust-strip";
 import { Suspense } from "react";
@@ -46,6 +47,8 @@ export default function Home() {
       <Suspense>
         <CmsBanner />
       </Suspense>
+
+      <PopularRoutes />
 
       <TrustStrip />
 
