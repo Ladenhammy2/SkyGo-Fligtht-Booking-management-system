@@ -1,5 +1,5 @@
 import { extrasShowcase } from "@/lib/api-server";
-import { money, type ExtraShowcaseItem } from "@/lib/api";
+import { extraImageURL, money, type ExtraShowcaseItem } from "@/lib/api";
 import Reveal from "@/components/reveal";
 import Link from "next/link";
 
@@ -66,19 +66,30 @@ export default async function TravelExtras() {
       <div className="mt-8 grid gap-5 sm:grid-cols-2 md:grid-cols-3">
         {extras.map((x, i) => (
           <Reveal key={x.code} delay={i * 70}>
-            <article className="flex h-full flex-col rounded-2xl border border-line bg-card p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-              <span className="w-fit rounded-full bg-gold-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-gold-600">
-                {CATEGORY_LABELS[x.category] ?? "Extras"}
-              </span>
-              <h3 className="mt-3 text-base font-bold text-ink">{x.name}</h3>
-              {x.description && (
-                <p className="mt-1.5 flex-1 text-[13px] leading-5 text-ink-soft">
-                  {x.description}
+            <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+              <div className="relative aspect-[3/2] overflow-hidden bg-navy-100">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={extraImageURL(x.code)}
+                  alt={x.name}
+                  loading="lazy"
+                  className="size-full object-cover transition duration-700 group-hover:scale-[1.06]"
+                />
+                <span className="absolute left-4 top-4 rounded-full bg-navy-950/85 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white backdrop-blur-sm">
+                  {CATEGORY_LABELS[x.category] ?? "Extras"}
+                </span>
+              </div>
+              <div className="flex flex-1 flex-col p-5">
+                <h3 className="text-base font-bold text-ink">{x.name}</h3>
+                {x.description && (
+                  <p className="mt-1.5 flex-1 text-[13px] leading-5 text-ink-soft">
+                    {x.description}
+                  </p>
+                )}
+                <p className="mt-4 text-xs font-bold text-navy-700">
+                  {priceLine(x)}
                 </p>
-              )}
-              <p className="mt-4 text-xs font-bold text-navy-700">
-                {priceLine(x)}
-              </p>
+              </div>
             </article>
           </Reveal>
         ))}

@@ -128,6 +128,11 @@ export function destinationImageURL(d: Destination): string {
   return d.hero?.url ?? `/flight/images/destinations/${d.slug}.jpg`;
 }
 
+/** Bundled product photo for the extras showcase: /images/extras/{code}.jpg */
+export function extraImageURL(code: string): string {
+  return `/flight/images/extras/${code.toLowerCase()}.jpg`;
+}
+
 export type Pax = { ADT: number; CHD: number; INF: number };
 
 // ---------------------------------------------------------------------------
