@@ -106,7 +106,12 @@ export type Destination = {
 export type DestinationSection = {
   type: string;
   heading: string | null;
-  items: { name: string; text: string | null; image: string | null }[];
+  items: {
+    name: string;
+    text: string | null;
+    image: string | null;
+    link?: string | null;
+  }[];
 };
 
 /** Section item photos live under public/images/destinations/{image}. */
