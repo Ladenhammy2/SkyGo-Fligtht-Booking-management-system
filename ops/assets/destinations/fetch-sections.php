@@ -20,9 +20,9 @@ $JOBS = [
     'juba' => [
         ['hotels-1', ['Pyramid Continental Juba', 'Juba hotel']], // curated: real Pyramid Continental photo
         ['hotels-2', ['Radisson Blu Juba', 'Juba hotel']], // curated: real Radisson Blu photo
-        ['culture-1', ['Mundari cattle', 'Mundari']],
-        ['culture-2', ['Dinka', 'South Sudan people']],
-        ['nature-1', ['Boma National Park', 'South Sudan savanna']],
+        ['culture-1', ['Mundari cattle camp Terekeka', 'Mundari cattle']], // curated: misty Ankole bull
+        ['culture-2', ['Lucha Mundari Terekeka', 'South Sudan wrestling']], // curated: clan wrestling
+        ['nature-1', ['Pibor South Sudan', 'Boma South Sudan']], // curated: Boma floodplain aerial
         ['nature-2', ['White Nile Juba', 'White Nile']],
     ],
     'addis-ababa' => [
