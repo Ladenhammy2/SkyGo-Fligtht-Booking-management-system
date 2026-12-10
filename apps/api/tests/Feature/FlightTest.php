@@ -37,10 +37,11 @@ function flRoute(int $companyId, Airport $o, Airport $d): Route
     ]);
 }
 
-function activeTemplateWithSeats(AircraftType $type): SeatMapTemplate
+function activeTemplateWithSeats(AircraftType $type, ?int $companyId = null): SeatMapTemplate
 {
     $t = SeatMapTemplate::factory()->create([
         'aircraft_type_id' => $type->id, 'version' => 1, 'status' => 'active',
+        'company_id' => $companyId,
     ]);
     SeatMapSeat::factory()->count(3)->sequence(
         ['row_number' => 1, 'column_index' => 1, 'seat_letter' => 'A'],
@@ -137,6 +138,32 @@ test('publish copies the seat map into flight_seats and inventory', function ():
     // seats listing exposes the copied map
     getJson("/api/v1/admin/flights/{$flight->id}/seats", $hdr)->assertOk()
         ->assertJsonCount(3, 'data');
+});
+
+test('publish falls back to the aircraft type active template', function (): void {
+    seedIdentity();
+    $company = skygoCompany();
+    $type = AircraftType::factory()->create();
+    $template = activeTemplateWithSeats($type, $company->id);
+    $route = flRoute($company->id, flAirport('JUB'), flAirport('NBO'));
+    $ac = Aircraft::factory()->create([
+        'company_id' => $company->id, 'aircraft_type_id' => $type->id,
+        'seat_map_template_id' => null, 'status' => 'active',
+    ]);
+    actingAs(superAdmin(), 'sanctum');
+    $hdr = ['X-Company-Id' => (string) $company->id];
+
+    $flight = Flight::factory()->create([
+        'company_id' => $company->id, 'route_id' => $route->id,
+        'aircraft_type_id' => $type->id, 'aircraft_id' => $ac->id,
+        'flight_number' => 'SK830', 'flight_date' => '2026-09-07',
+        'dep_at_utc' => '2026-09-07 08:00:00', 'arr_at_utc' => '2026-09-07 10:00:00',
+    ]);
+
+    postJson("/api/v1/admin/flights/{$flight->id}/publish", [], $hdr)->assertOk();
+
+    expect($flight->fresh()->seat_map_template_id)->toBe($template->id);
+    expect($flight->seats()->count())->toBe(3);
 });
 
 test('publish refuses flights with error conflicts', function (): void {

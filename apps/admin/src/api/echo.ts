@@ -9,7 +9,7 @@
  */
 import Echo from "laravel-echo";
 import Pusher from "pusher-js";
-import { getTenantSelection, getToken } from "./client";
+import { API_BASE, getTenantSelection, getToken } from "./client";
 
 declare global {
   interface Window {
@@ -35,7 +35,7 @@ export function getEcho(): Echo<"reverb"> | null {
     forceTLS: window.location.protocol === "https:",
     disableStats: true,
     enabledTransports: ["ws", "wss"],
-    authEndpoint: "/api/v1/broadcasting/auth",
+    authEndpoint: `${API_BASE}/broadcasting/auth`,
     auth: {
       headers: {
         Accept: "application/json",

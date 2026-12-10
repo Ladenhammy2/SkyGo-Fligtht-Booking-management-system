@@ -10,7 +10,7 @@
 
 const TOKEN_KEY = "skygo.token";
 const TENANT_KEY = "skygo.tenant";
-const API_BASE: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
+export const API_BASE: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
 export interface TenantSelection {
   company_id: number | null;

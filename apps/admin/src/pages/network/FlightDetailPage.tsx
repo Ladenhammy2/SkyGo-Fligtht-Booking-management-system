@@ -206,7 +206,14 @@ export default function FlightDetailPage() {
   const onPublish = () => {
     setPublishMsg(null);
     publish.mutate(undefined, {
-      onError: (e) => { setPublishMsg(e instanceof ApiError ? e.message : "Publish failed"); },
+      onError: (e) => {
+        if (e instanceof ApiError) {
+          const msgs = e.fields ? Object.values(e.fields).flat() : [];
+          setPublishMsg(msgs.length > 0 ? msgs.join(" ") : e.message);
+        } else {
+          setPublishMsg("Publish failed");
+        }
+      },
     });
   };
 

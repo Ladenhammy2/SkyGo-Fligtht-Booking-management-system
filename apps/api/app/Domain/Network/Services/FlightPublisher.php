@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Network\Services;
 
 use App\Domain\Fleet\Enums\SeatKind;
+use App\Domain\Fleet\Enums\SeatMapTemplateStatus;
 use App\Domain\Network\Enums\FlightSeatStatus;
 use App\Domain\Network\Enums\FlightStatus;
 use App\Models\Aircraft;
@@ -196,7 +197,19 @@ final class FlightPublisher
             return SeatMapTemplate::query()->find($flight->seat_map_template_id);
         }
         $flight->loadMissing('aircraft.seatMapTemplate');
+        if (($template = $flight->aircraft?->seatMapTemplate) !== null) {
+            return $template;
+        }
 
-        return $flight->aircraft?->seatMapTemplate;
+        // An aircraft needn't pin a template — fall back to the newest
+        // active version for the flight's aircraft type. The company's own
+        // rows win over unowned system templates (TracksCompany).
+        return SeatMapTemplate::query()
+            ->where('aircraft_type_id', $flight->aircraft_type_id)
+            ->where('status', SeatMapTemplateStatus::Active)
+            ->where(fn ($q) => $q->where('company_id', $flight->company_id)->orWhereNull('company_id'))
+            ->orderByRaw('company_id IS NULL')
+            ->orderByDesc('version')
+            ->first();
     }
 }
