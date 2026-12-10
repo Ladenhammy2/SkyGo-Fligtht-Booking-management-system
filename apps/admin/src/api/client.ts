@@ -121,12 +121,14 @@ async function request<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   }
   // 2FA challenge marker rides on a 200-level payload, pass through untouched.
   if (json.two_factor === true) return json as T;
-  // Paginated collections keep `data` + `meta.pagination` siblings — the
-  // caller needs both, so only unwrap plain `{ data }` payloads.
+  // Collections keep `data` + `meta` siblings — paginated lists ride
+  // `meta.current_page`, custom envelopes like the ops board ride
+  // `meta.window`. The caller needs both, so only unwrap payloads whose
+  // `data` isn't an array travelling beside a `meta` envelope.
   if (
     typeof json === "object" &&
     "data" in json &&
-    !("meta" in json && typeof json.meta === "object" && json.meta !== null && "current_page" in json.meta)
+    !(Array.isArray(json.data) && "meta" in json)
   ) {
     return json.data as T;
   }
