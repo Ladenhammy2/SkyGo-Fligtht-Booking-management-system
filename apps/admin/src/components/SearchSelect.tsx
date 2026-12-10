@@ -61,9 +61,11 @@ export function SearchSelect<T>({
       ? { q: debounced || " ", limit: 8 }
       : { search: debounced, per_page: 8, ...extraParams };
     void api
-      .get<Paginated<T> | { data: T[] }>(endpoint, params)
+      .get<Paginated<T> | { data: T[] } | T[]>(endpoint, params)
       .then((res) => {
-        if (!cancelled.current) setResults(res.data);
+        // Admin lists stay enveloped ({data, meta}); plain `{data:[…]}`
+        // endpoints (public autocomplete) arrive unwrapped as T[].
+        if (!cancelled.current) setResults(Array.isArray(res) ? res : res.data);
       })
       .catch(() => {
         if (!cancelled.current) setResults([]);

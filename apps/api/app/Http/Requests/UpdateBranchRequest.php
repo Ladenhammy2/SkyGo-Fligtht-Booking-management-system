@@ -12,6 +12,7 @@ class UpdateBranchRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'company_id' => ['sometimes', 'integer', 'exists:companies,id'],
             'code' => ['sometimes', 'string', 'max:20'],
             'name' => ['sometimes', 'string', 'max:255'],
             'type' => ['sometimes', Rule::enum(BranchType::class)],

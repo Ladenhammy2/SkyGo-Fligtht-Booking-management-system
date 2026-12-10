@@ -34,6 +34,7 @@ export interface Company {
   code: string;
   name: string;
   status: string;
+  branches_count?: number;
   default_currency?: string | null;
   timezone?: string | null;
 }

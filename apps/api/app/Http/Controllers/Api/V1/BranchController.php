@@ -7,13 +7,21 @@ use App\Http\Requests\StoreBranchRequest;
 use App\Http\Requests\UpdateBranchRequest;
 use App\Http\Resources\BranchResource;
 use App\Models\Branch;
+use App\Support\Tenancy\TenancyDependents;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class BranchController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $branches = Branch::query()->orderBy('name')->paginate(50);
+        $branches = Branch::query()
+            ->when($request->filled('search'), function ($q) use ($request): void {
+                $term = '%'.(string) $request->query('search').'%';
+                $q->where(fn ($w) => $w->where('code', 'like', $term)->orWhere('name', 'like', $term));
+            })
+            ->orderBy('name')
+            ->paginate(min((int) $request->query('per_page', 50), 100));
 
         return BranchResource::collection($branches)->response();
     }
@@ -32,10 +40,24 @@ class BranchController extends Controller
         return (new BranchResource($branch->fresh()))->response();
     }
 
+    /**
+     * Hard delete — refused while any branch-scoped table still holds
+     * rows for the branch (staff, counters, ops records, …).
+     */
     public function destroy(Branch $branch): JsonResponse
     {
-        $branch->update(['status' => 'suspended']);
+        $deps = TenancyDependents::forColumn('branch_id', (int) $branch->id, 'branches');
+        if ($deps !== []) {
+            return response()->json([
+                'error' => [
+                    'code' => 'has_dependents',
+                    'message' => 'Branch has data and cannot be deleted: '.TenancyDependents::describe($deps),
+                ],
+            ], 422);
+        }
 
-        return response()->json(['data' => ['message' => 'Branch suspended.']]);
+        $branch->delete();
+
+        return response()->json(['data' => ['message' => 'Branch deleted.']]);
     }
 }

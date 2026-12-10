@@ -12,6 +12,7 @@ class StoreBranchRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'company_id' => ['sometimes', 'integer', 'exists:companies,id'],
             'code' => ['required', 'string', 'max:20'],
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::enum(BranchType::class)],

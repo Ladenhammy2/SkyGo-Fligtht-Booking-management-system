@@ -262,6 +262,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('permission:companies.view')->name('companies.show');
         Route::patch('/companies/{company}', [CompanyController::class, 'update'])
             ->middleware('permission:companies.manage')->name('companies.update');
+        Route::delete('/companies/{company}', [CompanyController::class, 'destroy'])
+            ->middleware('permission:companies.manage')->name('companies.destroy');
 
         Route::get('/branches', [BranchController::class, 'index'])
             ->middleware('permission:branches.view')->name('branches.index');
