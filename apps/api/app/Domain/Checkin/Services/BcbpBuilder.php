@@ -107,7 +107,7 @@ final class BcbpBuilder
     private function cabin(PaxCheckin $checkin): string
     {
         $seat = $checkin->seat;
-        $cabin = $seat?->cabin->value ?? $checkin->segment?->fareFamily?->cabin->value ?? 'Y';
+        $cabin = $seat?->cabin->value ?? $checkin->segment?->bookingClass?->cabin->value ?? 'Y';
 
         return substr(strtoupper((string) $cabin), 0, 1);
     }

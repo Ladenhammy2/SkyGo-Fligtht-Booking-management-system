@@ -4,11 +4,11 @@ import { expect, test } from "@playwright/test";
  * Phase-9 gate: checkout → provider hand-off → signed webhook settle →
  * return (polling-verified) → confirmed confirmation + issued documents.
  * Requires API :8000 + web dev :3001 with the seeded SkyGo fixtures
- * (flight 131 SK501 2026-12-08, family 2 = FLEX w/ free seat selection)
+ * (flight 131 SK501 2026-12-08, class 5 = Y Economy Flex w/ free seat selection)
  * and QUEUE_CONNECTION=sync-ish worker for webhook processing.
  */
 
-const BOOK_URL = "/book?flights=131&families=2&adt=1";
+const BOOK_URL = "/book?flights=131&classes=5&adt=1";
 
 test.describe("payments", () => {
   // full checkout + hosted-page settle runs long under parallel dev load

@@ -10,7 +10,7 @@ use App\Http\Requests\SearchRequest;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Public search: one-way/return direct flights with per-family offers.
+ * Public search: one-way/return direct flights with per-class offers.
  * Short-TTL cached inside the service; sold-out/unpublished/departed
  * flights are hidden.
  */

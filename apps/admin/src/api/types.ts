@@ -415,6 +415,18 @@ export interface RegenPreview {
 
 export type Cabin = "first" | "business" | "premium_economy" | "economy";
 
+export interface BookingClassRules {
+  refundable?: boolean;
+  refund_fee_minor?: number | null;
+  changeable?: boolean;
+  change_fee_minor?: number | null;
+  baggage_pieces?: number | null;
+  baggage_weight_kg?: number | null;
+  seat_selection?: "free" | "paid" | "none" | null;
+  mileage_pct?: number | null;
+  priority_boarding?: boolean;
+}
+
 export interface BookingClass {
   id: number;
   code: string;
@@ -422,6 +434,7 @@ export interface BookingClass {
   cabin: Cabin;
   sort_order: number;
   is_primary: boolean;
+  rules: BookingClassRules | null;
   status: string;
   created_at: string | null;
 }
@@ -526,35 +539,12 @@ export type PaxTypeCode = "ADT" | "CHD" | "INF";
 export type TripTypeCode = "one_way" | "round_trip";
 export type RowStatus = "active" | "inactive";
 
-export interface FareFamilyRules {
-  refundable?: boolean;
-  change_fee_minor?: number | null;
-  baggage_pieces?: number | null;
-  baggage_weight_kg?: number | null;
-  seat_selection?: "free" | "paid" | "none" | null;
-  mileage_pct?: number | null;
-  priority_boarding?: boolean;
-}
-
-export interface FareFamily {
-  id: number;
-  code: string;
-  name: string;
-  cabin: Cabin;
-  booking_class_id: number | null;
-  rules: FareFamilyRules;
-  sort_order: number;
-  status: RowStatus;
-  created_at: string | null;
-}
-
 export interface Fare {
   id: number;
   route_id: number;
   route?: NetworkRoute | null;
-  fare_family_id: number;
-  fare_family?: FareFamily | null;
   booking_class_id: number;
+  booking_class?: BookingClass | null;
   pax_type: PaxTypeCode;
   trip_type: TripTypeCode;
   currency_code: string;
@@ -617,7 +607,7 @@ export interface AncillaryPrice {
   id?: number;
   route_id: number | null;
   seat_type: string | null;
-  fare_family_id: number | null;
+  booking_class_id: number | null;
   currency_code: string;
   amount_minor: number;
 }
@@ -761,7 +751,7 @@ export interface AdminBookingSegment {
       destination: { iata_code: string; municipality: string | null };
     };
   };
-  fare_family: { id: number; code: string; name: string } | null;
+  booking_class: { id: number; code: string; name: string } | null;
   fare_minor: number;
   hold: { id: number; status: string; expires_at: string; seats: { id: number; number: string }[] } | null;
 }

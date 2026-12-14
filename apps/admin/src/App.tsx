@@ -49,7 +49,6 @@ import GatePage from "@/pages/ops/GatePage";
 import DisruptionsPage from "@/pages/ops/DisruptionsPage";
 import OpsBoardPage from "@/pages/ops/OpsBoardPage";
 import DiscountsPage from "@/pages/pricing/DiscountsPage";
-import FareFamiliesPage from "@/pages/pricing/FareFamiliesPage";
 import FaresPage from "@/pages/pricing/FaresPage";
 import PromoCodesPage from "@/pages/pricing/PromoCodesPage";
 import TaxRulesPage from "@/pages/pricing/TaxRulesPage";
@@ -295,14 +294,6 @@ export default function App() {
           element={
             <RequirePermission permission="opsboard.view">
               <FlightDetailPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="pricing/fare-families"
-          element={
-            <RequirePermission permission="fares.view">
-              <FareFamiliesPage />
             </RequirePermission>
           }
         />

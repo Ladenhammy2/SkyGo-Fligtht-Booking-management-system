@@ -7,7 +7,6 @@ use App\Models\Ancillary;
 use App\Models\AncillaryPrice;
 use App\Models\Discount;
 use App\Models\Fare;
-use App\Models\FareFamily;
 use App\Models\PromoCode;
 use App\Models\TaxRule;
 use Illuminate\Database\Eloquent\Model;
@@ -23,7 +22,6 @@ class ApplyPricingApproval
 {
     /** @var array<string, class-string<Model>> */
     private const MAP = [
-        'fare_family' => FareFamily::class,
         'fare' => Fare::class,
         'tax_rule' => TaxRule::class,
         'discount' => Discount::class,
@@ -61,7 +59,7 @@ class ApplyPricingApproval
                     $model::query()->withoutGlobalScopes()->updateOrCreate(
                         [
                             'route_id' => $row['route_id'],
-                            'fare_family_id' => $row['fare_family_id'],
+                            'booking_class_id' => $row['booking_class_id'],
                             'pax_type' => $row['pax_type'],
                             'trip_type' => $row['trip_type'],
                             'travel_from' => $row['travel_from'],

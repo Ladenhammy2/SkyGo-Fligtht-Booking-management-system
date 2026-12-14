@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['ancillary_id', 'route_id', 'seat_type', 'fare_family_id', 'currency_code', 'amount_minor', 'status'])]
+#[Fillable(['ancillary_id', 'route_id', 'seat_type', 'booking_class_id', 'currency_code', 'amount_minor', 'status'])]
 class AncillaryPrice extends Model
 {
     /** @use HasFactory<AncillaryPriceFactory> */
@@ -26,10 +26,10 @@ class AncillaryPrice extends Model
         return $this->belongsTo(Route::class);
     }
 
-    /** @return BelongsTo<FareFamily, $this> */
-    public function fareFamily(): BelongsTo
+    /** @return BelongsTo<BookingClass, $this> */
+    public function bookingClass(): BelongsTo
     {
-        return $this->belongsTo(FareFamily::class);
+        return $this->belongsTo(BookingClass::class);
     }
 
     protected function casts(): array

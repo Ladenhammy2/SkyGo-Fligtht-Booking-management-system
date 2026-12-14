@@ -290,7 +290,7 @@ it('builds a spec-exact BCBP payload', function (): void {
         'booking_segment_id' => $seg->id, 'booking_passenger_id' => $pax->id,
         'flight_seat_id' => $seat->id, 'status' => 'checked_in',
     ]);
-    $pc->load(['passenger.booking', 'segment.flight.route.origin', 'segment.flight.route.destination', 'segment.flight.route.airline', 'seat', 'segment.fareFamily']);
+    $pc->load(['passenger.booking', 'segment.flight.route.origin', 'segment.flight.route.destination', 'segment.flight.route.airline', 'seat', 'segment.bookingClass']);
 
     $payload = app(BcbpBuilder::class)->build($pc);
 

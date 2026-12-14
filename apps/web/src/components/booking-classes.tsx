@@ -1,15 +1,16 @@
-import { fareFamilies, type FareFamilySummary } from "@/lib/api-server";
-import { fareImageURL, money, type FareFamilyOffer } from "@/lib/api";
+import { bookingClasses, type BookingClassSummary } from "@/lib/api-server";
+import { fareImageURL, money, type ClassRules } from "@/lib/api";
 import Reveal from "@/components/reveal";
 import Link from "next/link";
 
-type Rules = NonNullable<FareFamilyOffer["family"]["rules"]>;
+type Rules = NonNullable<ClassRules>;
 
-/** Curated cabin photo + chip per family code; others get `default`. */
+/** Curated cabin photo + chip per cabin; others get `default`. */
 const CABIN: Record<string, { image: string; label: string }> = {
-  SAVER: { image: "saver", label: "Economy cabin" },
-  FLEX: { image: "flex", label: "Economy cabin" },
-  BIZ: { image: "biz", label: "Business cabin" },
+  economy: { image: "saver", label: "Economy cabin" },
+  premium_economy: { image: "flex", label: "Premium economy" },
+  business: { image: "biz", label: "Business cabin" },
+  first: { image: "biz", label: "First cabin" },
 };
 
 function Rule({ ok, children }: { ok: boolean; children: React.ReactNode }) {
@@ -44,12 +45,14 @@ function ruleLines(r: Rules, currency: string) {
       <Rule ok={r.refundable === true}>
         {r.refundable ? "Refundable fare" : "Non-refundable fare"}
       </Rule>
-      <Rule ok={r.change_fee_minor === 0}>
-        {r.change_fee_minor === 0
-          ? "Free changes"
-          : r.change_fee_minor != null
-            ? `Changes from ${money(r.change_fee_minor, currency)}`
-            : "Changes not included"}
+      <Rule ok={r.changeable !== false && r.change_fee_minor === 0}>
+        {r.changeable === false
+          ? "Changes not permitted"
+          : r.change_fee_minor === 0
+            ? "Free changes"
+            : r.change_fee_minor != null
+              ? `Changes from ${money(r.change_fee_minor, currency)}`
+              : "Changes not included"}
       </Rule>
       {r.priority_boarding === true && (
         <Rule ok>Priority boarding</Rule>
@@ -59,15 +62,15 @@ function ruleLines(r: Rules, currency: string) {
   );
 }
 
-function FamilyCard({
+function ClassCard({
   f,
   highlight,
 }: {
-  f: FareFamilySummary;
+  f: BookingClassSummary;
   highlight: boolean;
 }) {
   const rules = f.rules ?? {};
-  const cabin = CABIN[f.code];
+  const cabin = f.cabin !== null ? CABIN[f.cabin] : undefined;
   return (
     <article
       className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl ${
@@ -110,7 +113,7 @@ function FamilyCard({
           href="/info/fares"
           className="mt-5 inline-flex items-center gap-1 text-sm font-bold text-navy-700 transition hover:text-navy-900"
         >
-          Family details <span aria-hidden>→</span>
+          Fare details <span aria-hidden>→</span>
         </Link>
       </div>
     </article>
@@ -118,19 +121,17 @@ function FamilyCard({
 }
 
 /**
- * "Choose your fare" — live Saver/Flex/Business comparison from a real
- * /search on the flagship route. Renders nothing when no offers exist.
+ * "Choose your fare" — live booking-class comparison from a real /search
+ * on the flagship route. Renders nothing when no offers exist.
  */
-export default async function FareFamilies() {
-  const families = await fareFamilies();
-  if (families.length === 0) return null;
+export default async function BookingClasses() {
+  const classes = await bookingClasses();
+  if (classes.length === 0) return null;
 
-  // Spotlight one card — Flex when present, else the middle option.
+  // Spotlight one card — the middle option (cheapest-flex equivalent).
   const highlightCode =
-    families.length > 1
-      ? (families.find((f) => f.code === "FLEX") ??
-        families[Math.floor(families.length / 2)]
-      ).code
+    classes.length > 1
+      ? classes[Math.floor(classes.length / 2)].code
       : null;
 
   return (
@@ -145,9 +146,8 @@ export default async function FareFamilies() {
               Same flight, your bundle
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">
-              Every SkyGo fare is a family — pick how much flexibility and
-              baggage your trip needs. Prices shown are live from today&apos;s
-              cheapest offers.
+              Pick how much flexibility and baggage your trip needs — prices
+              shown are live from today&apos;s cheapest offers.
             </p>
           </div>
           <Link
@@ -161,16 +161,16 @@ export default async function FareFamilies() {
 
       <div
         className={`mt-8 grid gap-5 ${
-          families.length === 1
+          classes.length === 1
             ? "md:grid-cols-1 md:max-w-md"
-            : families.length === 2
+            : classes.length === 2
               ? "md:grid-cols-2 md:max-w-3xl"
               : "md:grid-cols-3"
         }`}
       >
-        {families.map((f) => (
-          <Reveal key={f.code} delay={families.indexOf(f) * 90}>
-            <FamilyCard f={f} highlight={f.code === highlightCode} />
+        {classes.map((f) => (
+          <Reveal key={f.code} delay={classes.indexOf(f) * 90}>
+            <ClassCard f={f} highlight={f.code === highlightCode} />
           </Reveal>
         ))}
       </div>

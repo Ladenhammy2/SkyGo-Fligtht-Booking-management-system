@@ -8,15 +8,15 @@ use App\Models\BookingClass;
 use App\Models\Company;
 use App\Models\Discount;
 use App\Models\Fare;
-use App\Models\FareFamily;
 use App\Models\PromoCode;
 use App\Models\Route;
 use App\Models\TaxRule;
 use Illuminate\Database\Seeder;
 
 /**
- * SkyGo commercial catalog: 3 families (Saver/Flex/Business) across the
- * Phase-4 network with ADT/CHD/INF fares, airport taxes, promo, ancillaries.
+ * SkyGo commercial catalog: booking-class fares (K=Saver, Y=Flex, J=Business)
+ * across the Phase-4 network with ADT/CHD/INF fares, airport taxes, promo,
+ * ancillaries.
  */
 class PricingSeeder extends Seeder
 {
@@ -30,56 +30,46 @@ class PricingSeeder extends Seeder
         $bc = fn (string $code) => BookingClass::query()
             ->where('company_id', $cid)->where('code', $code)->firstOrFail();
 
-        $saver = FareFamily::query()->firstOrCreate(
-            ['company_id' => $cid, 'code' => 'SAVER'],
-            [
-                'name' => 'Economy Saver', 'cabin' => 'economy',
-                'booking_class_id' => $bc('K')->id,
-                'rules' => [
-                    'refundable' => false, 'change_fee_minor' => 7500,
-                    'baggage_pieces' => 1, 'baggage_weight_kg' => 23,
-                    'seat_selection' => 'paid', 'mileage_pct' => 50,
-                    'priority_boarding' => false,
-                ],
-                'sort_order' => 10, 'status' => 'active',
-            ]);
-        $flex = FareFamily::query()->firstOrCreate(
-            ['company_id' => $cid, 'code' => 'FLEX'],
-            [
-                'name' => 'Economy Flex', 'cabin' => 'economy',
-                'booking_class_id' => $bc('Y')->id,
-                'rules' => [
-                    'refundable' => true, 'change_fee_minor' => 0,
-                    'baggage_pieces' => 2, 'baggage_weight_kg' => 23,
-                    'seat_selection' => 'free', 'mileage_pct' => 100,
-                    'priority_boarding' => true,
-                ],
-                'sort_order' => 20, 'status' => 'active',
-            ]);
-        $biz = FareFamily::query()->firstOrCreate(
-            ['company_id' => $cid, 'code' => 'BIZ'],
-            [
-                'name' => 'Business', 'cabin' => 'business',
-                'booking_class_id' => $bc('J')->id,
-                'rules' => [
-                    'refundable' => true, 'change_fee_minor' => 0,
-                    'baggage_pieces' => 2, 'baggage_weight_kg' => 32,
-                    'seat_selection' => 'free', 'mileage_pct' => 150,
-                    'priority_boarding' => true,
-                ],
-                'sort_order' => 30, 'status' => 'active',
-            ]);
+        // the class carries the customer-facing rules bundle
+        $saver = $bc('K');
+        $saver->update([
+            'rules' => [
+                'refundable' => false, 'changeable' => true, 'change_fee_minor' => 7500,
+                'baggage_pieces' => 1, 'baggage_weight_kg' => 23,
+                'seat_selection' => 'paid', 'mileage_pct' => 50,
+                'priority_boarding' => false,
+            ],
+        ]);
+        $flex = $bc('Y');
+        $flex->update([
+            'rules' => [
+                'refundable' => true, 'refund_fee_minor' => 0,
+                'changeable' => true, 'change_fee_minor' => 0,
+                'baggage_pieces' => 2, 'baggage_weight_kg' => 23,
+                'seat_selection' => 'free', 'mileage_pct' => 100,
+                'priority_boarding' => true,
+            ],
+        ]);
+        $biz = $bc('J');
+        $biz->update([
+            'rules' => [
+                'refundable' => true, 'refund_fee_minor' => 0,
+                'changeable' => true, 'change_fee_minor' => 0,
+                'baggage_pieces' => 2, 'baggage_weight_kg' => 32,
+                'seat_selection' => 'free', 'mileage_pct' => 150,
+                'priority_boarding' => true,
+            ],
+        ]);
 
-        // fares: (route code, family → ADT minor) — CHD = 75% ADT, INF = flat 10%
+        // fares: (route code, class → ADT minor) — CHD = 75% ADT, INF = flat 10%
         $grid = [
-            'JUB-ADD' => ['SAVER' => 28900, 'FLEX' => 41500, 'BIZ' => 89900],
-            'JUB-NBO' => ['SAVER' => 25900, 'FLEX' => 37900, 'BIZ' => 79900],
-            'JUB-WUU' => ['SAVER' => 18900, 'FLEX' => 26900, 'BIZ' => 0],
-            'JUB-EBB' => ['SAVER' => 21900, 'FLEX' => 31900, 'BIZ' => 64900],
-            'JUB-DXB' => ['SAVER' => 42900, 'FLEX' => 59900, 'BIZ' => 129900],
+            'JUB-ADD' => ['K' => 28900, 'Y' => 41500, 'J' => 89900],
+            'JUB-NBO' => ['K' => 25900, 'Y' => 37900, 'J' => 79900],
+            'JUB-WUU' => ['K' => 18900, 'Y' => 26900, 'J' => 0],
+            'JUB-EBB' => ['K' => 21900, 'Y' => 31900, 'J' => 64900],
+            'JUB-DXB' => ['K' => 42900, 'Y' => 59900, 'J' => 129900],
         ];
-        $families = ['SAVER' => $saver, 'FLEX' => $flex, 'BIZ' => $biz];
-        $mapBc = ['SAVER' => 'K', 'FLEX' => 'Y', 'BIZ' => 'J'];
+        $classes = ['K' => $saver, 'Y' => $flex, 'J' => $biz];
 
         foreach ($grid as $pair => $prices) {
             [$o, $d] = explode('-', $pair);
@@ -90,11 +80,11 @@ class PricingSeeder extends Seeder
             if ($route === null) {
                 continue;
             }
-            foreach ($prices as $fam => $adtMinor) {
+            foreach ($prices as $cls => $adtMinor) {
                 if ($adtMinor === 0) {
                     continue;
                 }
-                $family = $families[$fam];
+                $class = $classes[$cls];
                 foreach ([
                     ['ADT', 1.0],
                     ['CHD', 0.75],
@@ -103,14 +93,13 @@ class PricingSeeder extends Seeder
                     Fare::query()->firstOrCreate(
                         [
                             'route_id' => $route->id,
-                            'fare_family_id' => $family->id,
+                            'booking_class_id' => $class->id,
                             'pax_type' => $pt,
                             'trip_type' => 'one_way',
                             'travel_from' => '2026-01-01',
                         ],
                         [
                             'company_id' => $cid,
-                            'booking_class_id' => $bc($mapBc[$fam])->id,
                             'currency_code' => 'USD',
                             'amount_minor' => (int) round($adtMinor * $factor),
                             'travel_to' => '2027-12-31',
@@ -147,15 +136,15 @@ class PricingSeeder extends Seeder
             ['discount_id' => $disc->id, 'valid_from' => '2026-01-01',
                 'valid_to' => '2027-12-31', 'max_uses' => 500, 'status' => 'active']);
 
-        // ancillaries — per-scope products with limits/windows/family prices
+        // ancillaries — per-scope products with limits/windows/class prices
         $mk = function (string $code, array $attrs) use ($cid): Ancillary {
             return Ancillary::query()->updateOrCreate(
                 ['company_id' => $cid, 'code' => $code],
                 $attrs + ['status' => 'active']);
         };
-        $price = function (Ancillary $a, ?int $routeId, ?int $familyId, ?string $seatType, int $amount): void {
+        $price = function (Ancillary $a, ?int $routeId, ?int $classId, ?string $seatType, int $amount): void {
             AncillaryPrice::query()->updateOrCreate(
-                ['ancillary_id' => $a->id, 'route_id' => $routeId, 'seat_type' => $seatType, 'fare_family_id' => $familyId],
+                ['ancillary_id' => $a->id, 'route_id' => $routeId, 'seat_type' => $seatType, 'booking_class_id' => $classId],
                 ['currency_code' => 'USD', 'amount_minor' => $amount, 'status' => 'active']);
         };
 
@@ -180,13 +169,13 @@ class PricingSeeder extends Seeder
             'window_close_hours' => 24, 'refundable' => true,
             'description' => 'Pre-ordered hot meal — closes 24h before departure.']);
         $price($meal, null, null, null, 1200);
-        $price($meal, null, $biz->id, null, 0); // included in Business
+        $price($meal, null, $biz->id, null, 0); // included in Business (J)
 
         $prbrd = $mk('PRBRD', ['name' => 'Priority boarding', 'category' => 'priority',
             'per' => 'passenger', 'max_per_pax' => 1, 'refundable' => false,
             'description' => 'Board in the first group.']);
         $price($prbrd, null, null, null, 1000);
-        $price($prbrd, null, $flex->id, null, 0); // included in Flex/Biz
+        $price($prbrd, null, $flex->id, null, 0); // included in Flex/Biz (Y/J)
         $price($prbrd, null, $biz->id, null, 0);
 
         $lounge = $mk('LNG', ['name' => 'Lounge access', 'category' => 'lounge',

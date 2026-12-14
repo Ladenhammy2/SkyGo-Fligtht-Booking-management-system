@@ -5,7 +5,6 @@ namespace Database\Factories;
 use App\Models\BookingClass;
 use App\Models\Company;
 use App\Models\Fare;
-use App\Models\FareFamily;
 use App\Models\Route;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -17,7 +16,6 @@ class FareFactory extends Factory
         return [
             'company_id' => Company::factory(),
             'route_id' => Route::factory(),
-            'fare_family_id' => FareFamily::factory(),
             'booking_class_id' => BookingClass::factory(),
             'pax_type' => 'ADT',
             'trip_type' => 'one_way',

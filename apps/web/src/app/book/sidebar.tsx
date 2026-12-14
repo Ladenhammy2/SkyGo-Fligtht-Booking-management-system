@@ -27,11 +27,11 @@ export function CheckoutSidebar({
     };
   }, [booking.pnr, booking.access_token]);
 
-  const families = [
+  const classes = [
     ...new Map(
       booking.segments
-        .filter((s) => s.fare_family !== null)
-        .map((s) => [s.fare_family!.id, s.fare_family!]),
+        .filter((s) => s.booking_class !== null)
+        .map((s) => [s.booking_class!.id, s.booking_class!]),
     ).values(),
   ];
   const extras = booking.ancillaries.filter((a) => !a.meta?.seat);
@@ -74,7 +74,7 @@ export function CheckoutSidebar({
             <div key={seg.id} className="mt-4 rounded-xl bg-surface p-4">
               <div className="flex items-baseline justify-between text-xs font-semibold uppercase tracking-wider text-ink-soft">
                 <span>{seg.leg === 0 ? "Outbound" : "Return"}</span>
-                <span>{seg.fare_family?.name}</span>
+                <span>{seg.booking_class?.name}</span>
               </div>
               <div className="mt-2 flex items-center justify-between">
                 <div>
@@ -140,7 +140,7 @@ export function CheckoutSidebar({
           Your trip is protected
         </h3>
         <ul className="mt-3 space-y-2 text-xs">
-          {families.map((f) => (
+          {classes.map((f) => (
             <li key={f.id} className="flex gap-2">
               <span className="shrink-0 font-bold text-navy-800">{f.name}:</span>
               <span className="text-ink-soft">

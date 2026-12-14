@@ -9,6 +9,12 @@ Artisan::command('inspire', function () {
 
 use Illuminate\Support\Facades\Schedule;
 
+// Queue drain — the scheduler doubles as the worker so no separate
+// queue:work daemon is needed (same pattern as the pay project).
+Schedule::command('queue:work --stop-when-empty --sleep=1 --tries=2')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 // §6 claim-then-process hold expiry — every minute, no overlap.
 Schedule::command('inventory:expire-holds --batch=200')
     ->everyMinute()

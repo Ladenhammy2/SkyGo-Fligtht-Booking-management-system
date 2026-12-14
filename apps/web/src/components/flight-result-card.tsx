@@ -3,15 +3,15 @@
 import {
   localTime,
   money,
-  type FareFamilyOffer,
+  type ClassOffer,
   type SearchLeg,
 } from "@/lib/api";
 import { useState } from "react";
 
 type Props = {
   leg: SearchLeg;
-  selected: number | null; // family id selected
-  onSelect: (familyId: number) => void;
+  selected: number | null; // booking class id selected
+  onSelect: (classId: number) => void;
 };
 
 function dur(min: number | null): string {
@@ -20,8 +20,8 @@ function dur(min: number | null): string {
   return `${h}h ${min % 60}m`;
 }
 
-function ruleBadge(o: FareFamilyOffer): string[] {
-  const r = o.family.rules ?? {};
+function ruleBadge(o: ClassOffer): string[] {
+  const r = o.booking_class.rules ?? {};
   const b: string[] = [];
   b.push(
     r.baggage_pieces
@@ -97,21 +97,21 @@ export default function FlightResultCard({ leg, selected, onSelect }: Props) {
         </span>
       </button>
 
-      {/* fare family offers */}
+      {/* booking-class fare offers */}
       <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
         {leg.offers.map((o) => {
-          const active = selected === o.family.id;
+          const active = selected === o.booking_class.id;
           return (
             <div
-              key={o.family.id}
+              key={o.booking_class.id}
               className={`bg-white p-4 ${active ? "ring-2 ring-inset ring-navy-700" : ""}`}
             >
               <div className="flex items-baseline justify-between">
                 <span className="text-sm font-bold text-ink">
-                  {o.family.name}
+                  {o.booking_class.name}
                 </span>
                 <span className="rounded bg-navy-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-navy-700">
-                  {o.family.code}
+                  {o.booking_class.code}
                 </span>
               </div>
               <div className="mt-1 text-xl font-black text-navy-900">
@@ -132,7 +132,7 @@ export default function FlightResultCard({ leg, selected, onSelect }: Props) {
               </ul>
               <button
                 type="button"
-                onClick={() => onSelect(o.family.id)}
+                onClick={() => onSelect(o.booking_class.id)}
                 className={`w-full rounded-xl py-2 text-sm font-bold transition ${
                   active
                     ? "bg-gold-500 text-navy-950"

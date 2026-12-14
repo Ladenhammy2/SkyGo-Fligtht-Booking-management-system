@@ -35,7 +35,7 @@ class AncillaryRequest extends FormRequest
             'prices' => ['sometimes', 'array'],
             'prices.*.route_id' => ['nullable', 'integer', Rule::exists('routes', 'id')],
             'prices.*.seat_type' => ['nullable', 'string', 'max:30'],
-            'prices.*.fare_family_id' => ['nullable', 'integer', Rule::exists('fare_families', 'id')],
+            'prices.*.booking_class_id' => ['nullable', 'integer', Rule::exists('booking_classes', 'id')],
             'prices.*.currency_code' => ['required', 'string', 'size:3', Rule::exists('currencies', 'code')],
             'prices.*.amount_minor' => ['required', 'integer', 'min:0'],
         ];

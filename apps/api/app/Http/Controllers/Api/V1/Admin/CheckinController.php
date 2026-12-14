@@ -210,7 +210,7 @@ class CheckinController extends Controller
     /** Boarding-pass PDF for a checked pax (staff reprint path). */
     public function pass(PaxCheckin $checkin): Response
     {
-        $checkin->loadMissing(['pass', 'passenger.booking', 'segment.flight.route.origin', 'segment.flight.route.destination', 'seat', 'segment.fareFamily']);
+        $checkin->loadMissing(['pass', 'passenger.booking', 'segment.flight.route.origin', 'segment.flight.route.destination', 'seat', 'segment.bookingClass']);
         $pass = $checkin->pass;
         $segment = $checkin->segment;
         $pax = $checkin->passenger;
@@ -231,7 +231,7 @@ class CheckinController extends Controller
         ));
 
         $seatCabin = $checkin->seat?->cabin;
-        $cabin = $seatCabin->value ?? $segment->fareFamily?->cabin->value ?? 'Y';
+        $cabin = $seatCabin->value ?? $segment->bookingClass?->cabin->value ?? 'Y';
 
         return response(Pdf::loadView('documents.boarding_pass', [
             'pass' => $pass,

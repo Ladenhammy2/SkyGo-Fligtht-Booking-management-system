@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class BookingCreateRequest extends FormRequest
 {
@@ -14,8 +15,8 @@ class BookingCreateRequest extends FormRequest
         return [
             'flights' => ['required', 'array', 'min:1', 'max:5'],
             'flights.*' => ['integer', 'distinct'],
-            'families' => ['required', 'array', 'min:1', 'max:5'],
-            'families.*' => ['integer'],
+            'classes' => ['required', 'array', 'min:1', 'max:5'],
+            'classes.*' => ['integer', Rule::exists('booking_classes', 'id')],
             'pax' => ['required', 'array'],
             'pax.ADT' => ['required', 'integer', 'min:1', 'max:9'],
             'pax.CHD' => ['nullable', 'integer', 'min:0', 'max:9'],

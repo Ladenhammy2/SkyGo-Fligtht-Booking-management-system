@@ -35,7 +35,7 @@ class BookingController extends Controller
         $v = $request->validated();
         $booking = $this->bookings->createDraft(
             array_values(array_map('intval', $v['flights'])),
-            array_values(array_map('intval', $v['families'])),
+            array_values(array_map('intval', $v['classes'])),
             [
                 'ADT' => (int) ($v['pax']['ADT'] ?? 0),
                 'CHD' => (int) ($v['pax']['CHD'] ?? 0),
@@ -92,14 +92,14 @@ class BookingController extends Controller
         ));
     }
 
-    /** seat grid for a leg — priced per the segment's fare family rules */
+    /** seat grid for a leg — priced per the segment's booking class rules */
     public function seatMap(string $pnr, Request $request): JsonResponse
     {
-        $booking = $this->resolve($pnr, $request)->loadMissing('segments.fareFamily', 'segments.hold.seats');
+        $booking = $this->resolve($pnr, $request)->loadMissing('segments.bookingClass', 'segments.hold.seats');
         $segment = $booking->segments->firstWhere('leg', (int) $request->query('leg', 0));
         abort_if($segment === null, 422, 'Unknown leg.');
 
-        $rule = $segment->fareFamily?->rules['seat_selection'] ?? 'paid';
+        $rule = $segment->bookingClass?->rules['seat_selection'] ?? 'paid';
         $seats = FlightSeat::query()->where('flight_id', $segment->flight_id)
             ->orderBy('row_number')->orderBy('column_index')->get()
             ->map(function (FlightSeat $s) use ($booking, $segment, $rule) {
@@ -134,7 +134,7 @@ class BookingController extends Controller
     }
 
     /**
-     * Sellable catalogue for this booking: per-route/family/segment offers
+     * Sellable catalogue for this booking: per-route/class/segment offers
      * resolved, limits + sales windows applied, seat fees excluded.
      */
     public function extras(string $pnr, Request $request): JsonResponse
@@ -182,7 +182,7 @@ class BookingController extends Controller
     {
         $booking = Booking::query()->withoutGlobalScopes()
             ->where('pnr', strtoupper($pnr))
-            ->with(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.fareFamily', 'segments.hold.seats', 'passengers', 'ancillaries.ancillary', 'ancillaries.passenger', 'ancillaries.segment'])
+            ->with(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.bookingClass', 'segments.hold.seats', 'passengers', 'ancillaries.ancillary', 'ancillaries.passenger', 'ancillaries.segment'])
             ->firstOrFail();
 
         $token = $request->query('token') ?? $request->header('X-Booking-Token');

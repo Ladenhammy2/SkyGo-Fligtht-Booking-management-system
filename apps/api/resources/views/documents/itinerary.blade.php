@@ -23,7 +23,7 @@
     @foreach($booking->segments as $seg)
     <div class="box">
         <strong>{{ $seg->flight->route->origin->iata_code ?? '' }} → {{ $seg->flight->route->destination->iata_code ?? '' }}</strong>
-        <span class="muted"> · Flight {{ $seg->flight->flight_number ?? '' }} · {{ $seg->flight->flight_date?->format('D d M Y') }} · Fare {{ $seg->fareFamily->name ?? '' }}</span>
+        <span class="muted"> · Flight {{ $seg->flight->flight_number ?? '' }} · {{ $seg->flight->flight_date?->format('D d M Y') }} · Class {{ $seg->bookingClass->name ?? '' }}</span>
         <br>Departs {{ $seg->flight->dep_time ?? '' }} — Arrives {{ $seg->flight->arr_time ?? '' }}
     </div>
     @endforeach

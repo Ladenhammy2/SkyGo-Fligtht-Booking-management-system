@@ -7,15 +7,22 @@ export const metadata: Metadata = { title: "Price matrix" };
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 
+type MatrixClass = {
+  booking_class: { id: number; code: string; name: string };
+  currency_code: string;
+  days: { date: string; amount_minor: number | null }[];
+};
+
 type MatrixRow = {
   date: string;
-  families: {
-    family: string;
+  cells: {
+    cls: string;
     total_minor: number | null;
     currency_code: string;
   }[];
 };
 
+/** Pivot the API's per-class rows (days as cells) into date rows. */
 async function loadMatrix(routeId: number, date: string): Promise<MatrixRow[]> {
   const r = await fetch(
     `${API}/pricing/matrix?route_id=${routeId}&date=${date}&span=3`,
@@ -24,7 +31,20 @@ async function loadMatrix(routeId: number, date: string): Promise<MatrixRow[]> {
     },
   ).catch(() => null);
   if (!r?.ok) return [];
-  return (await r.json()).data ?? [];
+  const data = (await r.json()).data as
+    | { route_id: number; classes: MatrixClass[] }
+    | undefined;
+  const classes = data?.classes ?? [];
+  const dates = [...new Set(classes.flatMap((c) => c.days.map((d) => d.date)))];
+  return dates.map((day) => ({
+    date: day,
+    cells: classes.map((c) => ({
+      cls: c.booking_class.code,
+      total_minor:
+        c.days.find((d) => d.date === day)?.amount_minor ?? null,
+      currency_code: c.currency_code,
+    })),
+  }));
 }
 
 export default function MatrixPage({
@@ -42,8 +62,8 @@ export default function MatrixPage({
           Price matrix
         </h1>
         <p className="mt-3 text-ink-soft">
-          Lowest fare per family, per day — slide the calendar to spot the
-          cheapest date.
+          Lowest fare per booking class, per day — slide the calendar to spot
+          the cheapest date.
         </p>
         <Suspense
           fallback={
@@ -71,11 +91,11 @@ async function Matrix({
   await connection();
   const date = pick("date") || new Date().toISOString().slice(0, 10);
   const rows = routeId ? await loadMatrix(routeId, date) : [];
-  const fams = [
-    ...new Set(rows.flatMap((r) => r.families.map((f) => f.family))),
+  const clss = [
+    ...new Set(rows.flatMap((r) => r.cells.map((f) => f.cls))),
   ];
   const min = Math.min(
-    ...rows.flatMap((r) => r.families.map((f) => f.total_minor ?? Infinity)),
+    ...rows.flatMap((r) => r.cells.map((f) => f.total_minor ?? Infinity)),
   );
 
   return (
@@ -105,7 +125,7 @@ async function Matrix({
             <thead>
               <tr className="border-b border-line bg-navy-50/60 text-xs uppercase tracking-wider text-ink-soft">
                 <th className="px-4 py-3 text-left">Date</th>
-                {fams.map((f) => (
+                {clss.map((f) => (
                   <th key={f} className="px-4 py-3">
                     {f}
                   </th>
@@ -121,8 +141,8 @@ async function Matrix({
                   <td className="px-4 py-3 text-left font-bold text-ink">
                     {r.date}
                   </td>
-                  {fams.map((f) => {
-                    const cell = r.families.find((x) => x.family === f);
+                  {clss.map((f) => {
+                    const cell = r.cells.find((x) => x.cls === f);
                     const best = cell?.total_minor === min;
                     return (
                       <td key={f} className="px-4 py-3">

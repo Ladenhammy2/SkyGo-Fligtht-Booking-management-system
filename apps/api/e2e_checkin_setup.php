@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-use App\Models\FareFamily;
+use App\Models\BookingClass;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
@@ -12,8 +12,8 @@ use App\Models\FlightSeat;
 // Echoes ids as JSON. Throwaway.
 
 $src = Flight::query()->withoutGlobalScopes()->findOrFail(131);
-$family = FareFamily::query()->withoutGlobalScopes()
-    ->where('company_id', $src->company_id)->whereNotNull('booking_class_id')
+$cls = BookingClass::query()->withoutGlobalScopes()
+    ->where('company_id', $src->company_id)
     ->whereHas('fares', fn ($q) => $q->where('route_id', $src->route_id))
     ->firstOrFail();
 
@@ -40,7 +40,7 @@ $f->est_arr_at_utc = null;
 $f->save();
 
 FlightInventory::query()->updateOrCreate(
-    ['flight_id' => $f->id, 'booking_class_id' => $family->booking_class_id],
+    ['flight_id' => $f->id, 'booking_class_id' => $cls->id],
     ['cabin' => 'economy', 'authorized' => 40, 'sold' => 0, 'held' => 0],
 );
 
@@ -53,6 +53,6 @@ foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $i => $letter) {
 
 echo json_encode([
     'flight_id' => $f->id,
-    'family_id' => $family->id,
+    'cls_id' => $cls->id,
     'flight_number' => "SK88{$tag}1",
 ]);

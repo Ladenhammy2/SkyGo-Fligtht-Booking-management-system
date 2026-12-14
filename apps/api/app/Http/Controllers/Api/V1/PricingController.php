@@ -23,7 +23,7 @@ class PricingController extends Controller
             array_values(array_map('intval', is_array($d['flight_ids']) ? $d['flight_ids'] : [])),
             $d['pax'],
             $d['promo_code'] ?? null,
-            isset($d['fare_family_id']) ? (int) $d['fare_family_id'] : null,
+            isset($d['booking_class_id']) ? (int) $d['booking_class_id'] : null,
         );
 
         return (new PriceQuoteResource($quote))->response();
@@ -70,7 +70,7 @@ class PricingController extends Controller
                     'date' => $day,
                     'amount_minor' => $cheapest->amount_minor,
                     'currency_code' => $cheapest->currency_code,
-                    'fare_family_id' => $cheapest->fare_family_id,
+                    'booking_class_id' => $cheapest->booking_class_id,
                 ];
             }
         }
@@ -78,7 +78,7 @@ class PricingController extends Controller
         return response()->json(['data' => $out]);
     }
 
-    /** ±3-day × fare-family price grid — feeds the Matrix view (shot 2). */
+    /** ±3-day × booking-class price grid — feeds the Matrix view (shot 2). */
     public function matrix(Request $request): JsonResponse
     {
         $request->validate([
@@ -107,12 +107,12 @@ class PricingController extends Controller
             ->where('status', 'active')
             ->where('pax_type', PaxType::ADT)
             ->where('trip_type', TripType::OneWay)
-            ->with('fareFamily:id,code,name')
+            ->with('bookingClass:id,code,name')
             ->get()
-            ->groupBy('fare_family_id');
+            ->groupBy('booking_class_id');
 
         $rows = [];
-        foreach ($fares as $familyId => $familyFares) {
+        foreach ($fares as $classId => $classFares) {
             $cells = [];
             foreach ($dates as $day) {
                 if (! in_array($day, $flyingDays, true)) {
@@ -121,25 +121,25 @@ class PricingController extends Controller
                     continue;
                 }
                 $d = Carbon::parse($day);
-                $min = $familyFares
+                $min = $classFares
                     ->filter(fn (Fare $f): bool => $f->travel_from->lte($d) && $f->travel_to->gte($d))
                     ->min('amount_minor');
                 $cells[] = ['date' => $day, 'amount_minor' => $min];
             }
-            $firstFare = $familyFares->first();
-            $family = $firstFare?->fareFamily;
-            if ($firstFare === null || $family === null) {
+            $firstFare = $classFares->first();
+            $class = $firstFare?->bookingClass;
+            if ($firstFare === null || $class === null) {
                 continue;
             }
             $rows[] = [
-                'fare_family' => [
-                    'id' => $familyId, 'code' => $family->code, 'name' => $family->name,
+                'booking_class' => [
+                    'id' => $classId, 'code' => $class->code, 'name' => $class->name,
                 ],
                 'currency_code' => $firstFare->currency_code,
                 'days' => $cells,
             ];
         }
 
-        return response()->json(['data' => ['route_id' => $routeId, 'families' => $rows]]);
+        return response()->json(['data' => ['route_id' => $routeId, 'classes' => $rows]]);
     }
 }

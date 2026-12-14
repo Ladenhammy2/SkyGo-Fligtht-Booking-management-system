@@ -32,7 +32,7 @@ async function j(
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 let flightId = 0;
-let familyId = 0;
+let classId = 0;
 
 function ensureFixture(workerIndex: number): void {
   if (flightId !== 0) return;
@@ -46,7 +46,7 @@ function ensureFixture(workerIndex: number): void {
   const ids = JSON.parse(out.match(/\{[\s\S]*\}/)?.[0] ?? "{}") as Record<string, number | string>;
   if (!ids.flight_id || !ids.alt_id) throw new Error(`fixture failed: ${out}`);
   flightId = Number(ids.flight_id);
-  familyId = Number(ids.family_id);
+  classId = Number(ids.cls_id);
 }
 
 /** (re)schedule + cancel the fixture flight via the real ops transition */
@@ -62,7 +62,7 @@ async function settleBooking(): Promise<{ pnr: string; id: number }> {
   const b = await j("/bookings", {
     method: "POST",
     body: {
-      flights: [flightId], families: [familyId], pax: { ADT: 1 },
+      flights: [flightId], classes: [classId], pax: { ADT: 1 },
       contact_email: "e2e@disrupt.dev",
     },
   });

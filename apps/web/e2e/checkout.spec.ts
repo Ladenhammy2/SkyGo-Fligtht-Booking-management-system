@@ -4,10 +4,10 @@ import { expect, test } from "@playwright/test";
  * Phase-8 gate: checkout review → countdown → reload recovery →
  * travellers → seats/extras → payment → confirmation.
  * Requires API :8000 + web dev :3001 with the seeded SkyGo fixtures
- * (flight 131 SK501 2026-12-08, family 2 = FLEX w/ free seat selection).
+ * (flight 131 SK501 2026-12-08, class 5 = Y Economy Flex w/ free seat selection).
  */
 
-const BOOK_URL = "/book?flights=131&families=2&adt=1";
+const BOOK_URL = "/book?flights=131&classes=5&adt=1";
 
 test.describe("checkout", () => {
   test("review → travellers → seats → payment → confirmation", async ({

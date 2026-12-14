@@ -22,7 +22,7 @@ class QuoteRequest extends FormRequest
             'pax.ADT' => ['required', 'integer', 'min:1', 'max:9'],
             'pax.CHD' => ['sometimes', 'integer', 'min:0', 'max:8'],
             'pax.INF' => ['sometimes', 'integer', 'min:0', 'max:8'],
-            'fare_family_id' => ['nullable', 'integer', Rule::exists('fare_families', 'id')],
+            'booking_class_id' => ['nullable', 'integer', Rule::exists('booking_classes', 'id')],
             'promo_code' => ['nullable', 'string', 'max:40'],
         ];
     }

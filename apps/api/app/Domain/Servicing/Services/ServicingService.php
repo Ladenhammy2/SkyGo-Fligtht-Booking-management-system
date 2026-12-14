@@ -15,10 +15,10 @@ use App\Domain\Payments\Services\PaymentService;
 use App\Domain\Pricing\Services\PricingService;
 use App\Domain\Tickets\TicketService;
 use App\Models\Booking;
+use App\Models\BookingClass;
 use App\Models\BookingNote;
 use App\Models\BookingPassenger;
 use App\Models\BookingStatusEvent;
-use App\Models\FareFamily;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
@@ -180,7 +180,7 @@ class ServicingService
                 $booking->refresh(), 'fake', $added, 'extras');
             $booking->update(['payment_status' => PaymentStatus::Pending]);
         } else {
-            // family-included / non-priced — nothing to collect, issue EMDs now
+            // class-included / non-priced — nothing to collect, issue EMDs now
             $this->ancillaries->issueForBooking($booking->refresh());
             $this->documents->generateAsync($booking);
         }
@@ -198,7 +198,7 @@ class ServicingService
      * @return array{old_fare_minor: int, new_total_minor: int, fare_diff_minor: int,
      *               change_fee_minor: int, total_due_minor: int, currency_code: string}
      */
-    public function quoteChange(Booking $booking, int $leg, int $newFlightId, int $newFamilyId): array
+    public function quoteChange(Booking $booking, int $leg, int $newFlightId, int $newClassId): array
     {
         $this->guardServiceable($booking);
         $segment = $booking->segments->firstWhere('leg', $leg);
@@ -209,16 +209,16 @@ class ServicingService
         abort_unless($newFlight->route_id === $oldRouteId, 422, 'Changes keep the same route.');
         abort_unless($newFlight->id !== $segment->flight_id, 422, 'Already on this flight.');
 
-        $family = $segment->fareFamily;
-        abort_unless($family !== null, 422, 'Fare family missing.');
-        abort_unless(($family->rules['changeable'] ?? true) === true, 422,
+        $class = $segment->bookingClass;
+        abort_unless($class !== null, 422, 'Booking class missing.');
+        abort_unless(($class->rules['changeable'] ?? true) === true, 422,
             'This fare cannot be changed.');
 
         $quote = $this->pricing->preview(
-            [$newFlightId], array_map('intval', $booking->pax), $newFamilyId
+            [$newFlightId], array_map('intval', $booking->pax), $newClassId
         );
 
-        $fee = (int) ($family->rules['change_fee_minor'] ?? 0);
+        $fee = (int) ($class->rules['change_fee_minor'] ?? 0);
         $diff = (int) $quote['total_minor'] - (int) $segment->fare_minor;
 
         return [
@@ -238,12 +238,12 @@ class ServicingService
      *
      * @return array{booking: Booking, due_minor: int, payment: ?Payment, refund: ?RefundRequest}
      */
-    public function applyChange(Booking $booking, int $leg, int $newFlightId, int $newFamilyId, ?User $actor = null): array
+    public function applyChange(Booking $booking, int $leg, int $newFlightId, int $newClassId, ?User $actor = null): array
     {
         $this->guardServiceable($booking);
         abort_if($booking->payment_status === PaymentStatus::Pending, 422,
             'A payment is already in progress.');
-        $quote = $this->quoteChange($booking, $leg, $newFlightId, $newFamilyId);
+        $quote = $this->quoteChange($booking, $leg, $newFlightId, $newClassId);
         $segment = $booking->segments->firstWhere('leg', $leg);
         abort_if($segment === null, 422, 'Unknown leg.');
 
@@ -251,7 +251,7 @@ class ServicingService
         $seatQty = ((int) ($booking->pax['ADT'] ?? 0)) + ((int) ($booking->pax['CHD'] ?? 0));
 
         DB::transaction(function () use (
-            $booking, $segment, $newFlightId, $newFamilyId, $quote, $seatQty, $due, $leg, $actor
+            $booking, $segment, $newFlightId, $newClassId, $quote, $seatQty, $due, $leg, $actor
         ): void {
             // claim the change once — a racing second change hits 0 rows
             $claimed = DB::table('booking_segments')
@@ -260,11 +260,10 @@ class ServicingService
             abort_if($claimed === 0, 422, 'This segment changed concurrently — reload.');
 
             $newFlight = Flight::query()->withoutGlobalScopes()->findOrFail($newFlightId);
-            $family = FareFamily::query()->withoutGlobalScopes()->findOrFail($newFamilyId);
-            abort_unless($family->booking_class_id !== null, 422, 'Fare family has no inventory class.');
+            $class = BookingClass::query()->withoutGlobalScopes()->findOrFail($newClassId);
             $inv = FlightInventory::query()->withoutGlobalScopes()
                 ->where('flight_id', $newFlight->id)
-                ->where('booking_class_id', $family->booking_class_id)
+                ->where('booking_class_id', $class->id)
                 ->firstOrFail();
 
             // 1) new inventory FIRST — hold + confirm inside this tx
@@ -286,7 +285,7 @@ class ServicingService
             $oldFare = (int) $segment->fare_minor;
             $segment->update([
                 'flight_id' => $newFlight->id,
-                'fare_family_id' => $family->id,
+                'booking_class_id' => $class->id,
                 'fare_minor' => (int) $quote['new_total_minor'],
                 'hold_id' => $newHold->id,
             ]);

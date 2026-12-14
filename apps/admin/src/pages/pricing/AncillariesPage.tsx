@@ -7,7 +7,7 @@ import { ApiError } from "@/api/client";
 import { useCreateResource, useDeleteResource, useResourceList, useUpdateResource } from "@/api/hooks";
 import type {
   Ancillary, AncillaryCategory, AncillaryPer, AncillaryPrice,
-  FareFamily, NetworkRoute,
+  BookingClass, NetworkRoute,
 } from "@/api/types";
 import { Button, Card, ErrorText, Field, Input, Select } from "@/components/ui";
 import { SearchSelect, type SearchPick } from "@/components/SearchSelect";
@@ -39,7 +39,7 @@ const statusOpts = [
 interface PriceRow {
   route: SearchPick | null;
   seat_type: string;
-  family: SearchPick | null;
+  booking_class: SearchPick | null;
   currency_code: string;
   amount: string; // major units in the form; converted to minor on submit
 }
@@ -91,7 +91,7 @@ const toForm = (a: Ancillary): AncForm => ({
   prices: (a.prices ?? []).map((p: AncillaryPrice) => ({
     route: p.route_id ? { id: p.route_id, label: `#${String(p.route_id)}` } : null,
     seat_type: p.seat_type ?? "",
-    family: p.fare_family_id ? { id: p.fare_family_id, label: `#${String(p.fare_family_id)}` } : null,
+    booking_class: p.booking_class_id ? { id: p.booking_class_id, label: `#${String(p.booking_class_id)}` } : null,
     currency_code: p.currency_code,
     amount: (p.amount_minor / 100).toFixed(2),
   })),
@@ -117,13 +117,13 @@ const toPayload = (v: AncForm): Record<string, unknown> => ({
     .map((p) => ({
       route_id: p.route?.id ?? null,
       seat_type: p.seat_type || null,
-      fare_family_id: p.family?.id ?? null,
+      booking_class_id: p.booking_class?.id ?? null,
       currency_code: p.currency_code.toUpperCase(),
       amount_minor: Math.round(Number(p.amount) * 100),
     })),
 });
 
-const emptyRow: PriceRow = { route: null, seat_type: "", family: null, currency_code: "USD", amount: "" };
+const emptyRow: PriceRow = { route: null, seat_type: "", booking_class: null, currency_code: "USD", amount: "" };
 const emptyForm: AncForm = {
   code: "", name: "", category: "other", per: "booking", status: "active",
   max_per_booking: "", max_per_pax: "", max_per_segment: "",
@@ -205,7 +205,7 @@ export default function AncillariesPage() {
                 {([
                   p.seat_type,
                   p.route_id ? `R${String(p.route_id)}` : null,
-                  p.fare_family_id ? `F${String(p.fare_family_id)}` : null,
+                  p.booking_class_id ? `C${String(p.booking_class_id)}` : null,
                 ].filter((d): d is string => d !== null && d !== "").map((d) => ` · ${d}`).join("") || " · all routes")}
               </span>
             ))}
@@ -391,13 +391,13 @@ export default function AncillariesPage() {
                           </Field>
                         </div>
                         <div className="col-span-4">
-                          <Field label="Fare family (opt)">
-                            <SearchSelect<FareFamily>
-                              endpoint="/admin/fare-families"
-                              value={p.family}
-                              onChange={(v) => { setPrice(i, { family: v }); }}
-                              getLabel={(r) => r.name}
-                              placeholder="All families"
+                          <Field label="Booking class (opt)">
+                            <SearchSelect<BookingClass>
+                              endpoint="/admin/booking-classes"
+                              value={p.booking_class}
+                              onChange={(v) => { setPrice(i, { booking_class: v }); }}
+                              getLabel={(r) => `${r.code} — ${r.name}`}
+                              placeholder="All classes"
                             />
                           </Field>
                         </div>

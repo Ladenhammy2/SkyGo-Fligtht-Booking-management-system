@@ -24,9 +24,9 @@ class PublicExtrasController extends Controller
             ->orderBy('name')
             ->get()
             ->map(function (Ancillary $a): ?array {
-                // "from" = cheapest standalone price. Family-scoped rows only
+                // "from" = cheapest standalone price. Class-scoped rows only
                 // count when nothing else exists — they mean "included with fare".
-                $from = $a->prices->whereNull('fare_family_id')->sortBy('amount_minor')->first()
+                $from = $a->prices->whereNull('booking_class_id')->sortBy('amount_minor')->first()
                     ?? $a->prices->sortBy('amount_minor')->first();
                 if ($a->priced && $from === null) {
                     return null; // unpriced product — nothing honest to advertise

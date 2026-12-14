@@ -263,7 +263,7 @@ final class CheckinService
             return $checkin;
         }
 
-        $checkin->loadMissing(['passenger.booking', 'segment.flight.route.origin', 'segment.flight.route.destination', 'segment.flight.route.airline', 'seat', 'segment.fareFamily']);
+        $checkin->loadMissing(['passenger.booking', 'segment.flight.route.origin', 'segment.flight.route.destination', 'segment.flight.route.airline', 'seat', 'segment.bookingClass']);
 
         $checkin->pass()->updateOrCreate(
             ['pax_checkin_id' => $checkin->id],
@@ -318,7 +318,7 @@ final class CheckinService
         $segments = BookingSegment::query()
             ->where('flight_id', $flight->id)
             ->whereHas('booking', fn ($q) => $q->where('status', BookingStatus::Confirmed->value))
-            ->with(['booking.passengers' => fn ($q) => $q->orderBy('seq'), 'fareFamily'])
+            ->with(['booking.passengers' => fn ($q) => $q->orderBy('seq'), 'bookingClass'])
             ->get();
 
         $checkins = PaxCheckin::query()
@@ -344,7 +344,7 @@ final class CheckinService
                     'first_name' => $pax->first_name,
                     'last_name' => $pax->last_name,
                     'type' => $pax->type->value,
-                    'cabin' => $segment->fareFamily?->cabin->value,
+                    'cabin' => $segment->bookingClass?->cabin->value,
                     'status' => $pc === null ? 'to_process' : $pc->status->value,
                     'seat' => $pc?->seat?->seatNumber(),
                     'flight_seat_id' => $pc?->flight_seat_id,

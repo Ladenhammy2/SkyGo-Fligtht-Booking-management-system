@@ -57,7 +57,7 @@ class ManageBookingController extends Controller
         return response()->json(['data' => new BookingResource(
             $booking->loadMissing([
                 'segments.flight.route.origin', 'segments.flight.route.destination',
-                'segments.fareFamily', 'segments.hold.seats', 'passengers',
+                'segments.bookingClass', 'segments.hold.seats', 'passengers',
                 'ancillaries.ancillary', 'statusEvents',
             ]),
         )]);
@@ -210,11 +210,11 @@ class ManageBookingController extends Controller
         $data = Validator::validate($request->all(), [
             'leg' => 'required|integer|min:0|max:5',
             'flight_id' => 'required|integer',
-            'fare_family_id' => 'required|integer',
+            'booking_class_id' => 'required|integer',
         ]);
 
         return response()->json(['data' => $this->servicing->quoteChange(
-            $booking, (int) $data['leg'], (int) $data['flight_id'], (int) $data['fare_family_id'],
+            $booking, (int) $data['leg'], (int) $data['flight_id'], (int) $data['booking_class_id'],
         )]);
     }
 
@@ -226,11 +226,11 @@ class ManageBookingController extends Controller
         $data = Validator::validate($request->all(), [
             'leg' => 'required|integer|min:0|max:5',
             'flight_id' => 'required|integer',
-            'fare_family_id' => 'required|integer',
+            'booking_class_id' => 'required|integer',
         ]);
 
         $r = $this->servicing->applyChange(
-            $booking, (int) $data['leg'], (int) $data['flight_id'], (int) $data['fare_family_id'],
+            $booking, (int) $data['leg'], (int) $data['flight_id'], (int) $data['booking_class_id'],
             $request->user(),
         );
 
@@ -496,7 +496,7 @@ class ManageBookingController extends Controller
         $pc = PaxCheckin::query()
             ->whereIn('booking_segment_id', $booking->segments->pluck('id'))
             ->where('booking_passenger_id', $request->integer('passenger'))
-            ->with(['pass', 'passenger.booking', 'segment.flight.route.origin', 'segment.flight.route.destination', 'seat', 'segment.fareFamily'])
+            ->with(['pass', 'passenger.booking', 'segment.flight.route.origin', 'segment.flight.route.destination', 'seat', 'segment.bookingClass'])
             ->firstOrFail();
         $pass = $pc->pass;
         if ($pass === null || $pass->voided_at !== null) {
@@ -520,7 +520,7 @@ class ManageBookingController extends Controller
             'booking' => $booking,
             'flight' => $flight,
             'seat' => $pc->seat?->seatNumber(),
-            'cabin' => $seatCabin->value ?? $segment->fareFamily?->cabin->value ?? 'Y',
+            'cabin' => $seatCabin->value ?? $segment->bookingClass?->cabin->value ?? 'Y',
             'seq' => str_pad((string) $pc->id, 5, '0', STR_PAD_LEFT),
             'qr' => $writer->writeString($pass->bcbp),
         ])->setPaper('a5', 'landscape')->output(), 200, [
@@ -571,7 +571,7 @@ class ManageBookingController extends Controller
     {
         return [
             'segments.flight.route.origin', 'segments.flight.route.destination',
-            'segments.fareFamily', 'segments.hold.seats', 'passengers',
+            'segments.bookingClass', 'segments.hold.seats', 'passengers',
             'ancillaries.ancillary', 'ancillaries.passenger', 'ancillaries.segment',
             'statusEvents',
         ];

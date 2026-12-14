@@ -128,7 +128,7 @@ test('hold requires travellers first', function (): void {
 test('draft rejects INF exceeding ADT (request level)', function (): void {
     $ctx = bkFixture();
     postJson('/api/v1/bookings', [
-        'flights' => [$ctx['flight']->id], 'families' => [$ctx['family']->id],
+        'flights' => [$ctx['flight']->id], 'classes' => [$ctx['cls']->id],
         'pax' => ['ADT' => 1, 'INF' => 2], 'contact_email' => 't@t.dev',
     ])->assertUnprocessable();
 });
@@ -266,7 +266,7 @@ test('guest endpoints require pnr + access_token', function (): void {
 test('HTTP lifecycle: create → travellers → hold → payment end-to-end', function (): void {
     $ctx = bkFixture();
     $create = postJson('/api/v1/bookings', [
-        'flights' => [$ctx['flight']->id], 'families' => [$ctx['family']->id],
+        'flights' => [$ctx['flight']->id], 'classes' => [$ctx['cls']->id],
         'pax' => ['ADT' => 1], 'contact_email' => 'e2e@t.dev', 'reference' => 'E2E-1',
     ])->assertCreated();
     $pnr = $create->json('data.pnr');
@@ -274,7 +274,7 @@ test('HTTP lifecycle: create → travellers → hold → payment end-to-end', fu
 
     // idempotent replay over HTTP
     expect(postJson('/api/v1/bookings', [
-        'flights' => [$ctx['flight']->id], 'families' => [$ctx['family']->id],
+        'flights' => [$ctx['flight']->id], 'classes' => [$ctx['cls']->id],
         'pax' => ['ADT' => 1], 'contact_email' => 'e2e@t.dev', 'reference' => 'E2E-1',
     ])->json('data.id'))->toBe($create->json('data.id'));
 
@@ -330,10 +330,10 @@ test('PNR alphabet is unambiguous and length-stable', function (): void {
 test('parallel creates never collide on PNR', function (): void {
     $f = bkWorker(['bksetup']);
     $fixture = json_decode($f['out'], true);
-    expect($f['code'])->toBe(0)->and($fixture)->toHaveKeys(['flight_id', 'family_id']);
+    expect($f['code'])->toBe(0)->and($fixture)->toHaveKeys(['flight_id', 'cls_id']);
     $this->contentionFixture = $fixture;
 
-    $r = bkParallelWorkers(8, ['bkcreate', $fixture['flight_id'], $fixture['family_id'], 'race@pnr.dev']);
+    $r = bkParallelWorkers(8, ['bkcreate', $fixture['flight_id'], $fixture['cls_id'], 'race@pnr.dev']);
     expect($r['codes'])->each->toBe(0, 'worker stderr: '.implode(' | ', $r['err'] ?? []));
 
     $pnrs = array_map(

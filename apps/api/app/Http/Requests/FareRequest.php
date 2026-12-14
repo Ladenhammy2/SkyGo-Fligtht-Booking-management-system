@@ -17,7 +17,6 @@ class FareRequest extends FormRequest
     {
         return [
             'route_id' => ['required', 'integer', Rule::exists('routes', 'id')],
-            'fare_family_id' => ['required', 'integer', Rule::exists('fare_families', 'id')],
             'booking_class_id' => ['required', 'integer', Rule::exists('booking_classes', 'id')],
             'pax_type' => ['required', Rule::in(['ADT', 'CHD', 'INF'])],
             'trip_type' => ['required', Rule::in(['one_way', 'round_trip'])],

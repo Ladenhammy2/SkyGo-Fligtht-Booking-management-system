@@ -40,7 +40,7 @@ class BookingResource extends ApiResource
             'segments' => $this->whenLoaded('segments', fn () => $this->segments->map(fn ($s) => [
                 'id' => $s->id, 'leg' => $s->leg,
                 'flight' => new FlightResource($s->flight),
-                'fare_family' => new FareFamilyResource($s->fareFamily),
+                'booking_class' => new BookingClassResource($s->bookingClass),
                 'fare_minor' => $s->fare_minor,
                 'hold' => $s->hold ? [
                     'id' => $s->hold->id, 'status' => $s->hold->status->value,

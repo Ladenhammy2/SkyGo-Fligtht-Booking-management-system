@@ -9,13 +9,13 @@ import { expect, test } from "@playwright/test";
 const SEARCH_URL = "/results?o=JUB&d=DXB&date=2026-12-08&adt=1";
 
 test.describe("search → fare select", () => {
-  test("results render offers grouped by fare family", async ({ page }) => {
+  test("results render offers grouped by booking class", async ({ page }) => {
     await page.goto(SEARCH_URL);
     await expect(page.locator("article")).toHaveCount(1);
-    // offers sorted cheapest first — all three families present
-    await expect(page.getByText("Economy Saver")).toBeVisible();
+    // offers sorted cheapest first — all three priced classes present
+    await expect(page.getByText("Economy Promo")).toBeVisible();
     await expect(page.getByText("Economy Flex")).toBeVisible();
-    await expect(page.getByText("Business").first()).toBeVisible();
+    await expect(page.getByText("Business Flex").first()).toBeVisible();
   });
 
   test("select a fare → running total bar → continue to /book", async ({
@@ -30,7 +30,7 @@ test.describe("search → fare select", () => {
     const cta = page.getByRole("button", { name: /Continue/ });
     await expect(cta).toBeEnabled();
     await cta.click();
-    await page.waitForURL(/\/book\?flights=\d+&families=\d+/, {
+    await page.waitForURL(/\/book\?flights=\d+&classes=\d+/, {
       timeout: 30_000,
     });
     await expect(

@@ -21,7 +21,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Ancillary catalogue + lifecycle. Products price per route/family/
+ * Ancillary catalogue + lifecycle. Products price per route/class/
  * segment scope, sell inside per-flight windows, cap at per-pax/segment/
  * booking limits, and settle into EMD documents with their own
  * void/refund rules — infants never hold paid products.
@@ -41,7 +41,7 @@ class AncillaryService
      */
     public function catalogue(Booking $booking): array
     {
-        $booking->loadMissing(['segments.flight.route', 'segments.fareFamily', 'passengers', 'ancillaries']);
+        $booking->loadMissing(['segments.flight.route', 'segments.bookingClass', 'passengers', 'ancillaries']);
         $segments = $booking->segments;
         $pax = $booking->passengers->reject(fn ($p): bool => $p->type === PaxType::INF)->values();
 
@@ -55,7 +55,7 @@ class AncillaryService
         $items = [];
         foreach ($products as $a) {
             $first = $segments->first();
-            $basePrice = $a->priced ? $this->priceFor($a, $first?->flight?->route_id, $first?->fare_family_id) : 0;
+            $basePrice = $a->priced ? $this->priceFor($a, $first?->flight?->route_id, $first?->booking_class_id) : 0;
             if ($a->priced && $basePrice === null && $a->per !== AncillaryPer::Segment && $a->per !== AncillaryPer::PaxSegment) {
                 continue; // unpriced product — nothing to sell
             }
@@ -63,7 +63,7 @@ class AncillaryService
             $options = [];
             if ($a->per === AncillaryPer::Segment || $a->per === AncillaryPer::PaxSegment) {
                 foreach ($segments as $seg) {
-                    $unit = $a->priced ? $this->priceFor($a, $seg->flight?->route_id, $seg->fare_family_id) : 0;
+                    $unit = $a->priced ? $this->priceFor($a, $seg->flight?->route_id, $seg->booking_class_id) : 0;
                     if ($a->priced && $unit === null) {
                         continue;
                     }
@@ -124,23 +124,23 @@ class AncillaryService
     }
 
     /**
-     * Resolve a unit price for (route, family): route+family → family →
-     * route → base. A family-priced row at 0 means "included in the fare".
+     * Resolve a unit price for (route, class): route+class → class →
+     * route → base. A class-priced row at 0 means "included in the fare".
      */
-    public function priceFor(Ancillary $a, ?int $routeId, ?int $familyId): ?int
+    public function priceFor(Ancillary $a, ?int $routeId, ?int $classId): ?int
     {
         return $a->prices
             ->whereNull('seat_type')
             ->filter(fn (AncillaryPrice $p): bool => ($p->route_id === null || $p->route_id === $routeId)
-                && ($p->fare_family_id === null || $p->fare_family_id === $familyId))
+                && ($p->booking_class_id === null || $p->booking_class_id === $classId))
             ->sort(fn (AncillaryPrice $x, AncillaryPrice $y): int => $this->specificity($y) <=> $this->specificity($x))
             ->first()?->amount_minor;
     }
 
-    /** route+family (5) > family (3) > route (2) > base (0) — family wins ties. */
+    /** route+class (5) > class (3) > route (2) > base (0) — class wins ties. */
     private function specificity(AncillaryPrice $p): int
     {
-        return ($p->route_id !== null ? 2 : 0) + ($p->fare_family_id !== null ? 3 : 0);
+        return ($p->route_id !== null ? 2 : 0) + ($p->booking_class_id !== null ? 3 : 0);
     }
 
     /** Sales window vs this segment's departure. */
@@ -167,7 +167,7 @@ class AncillaryService
      */
     public function priceItems(Booking $booking, array $items): array
     {
-        $booking->loadMissing(['segments.flight', 'segments.fareFamily', 'passengers', 'ancillaries.ancillary']);
+        $booking->loadMissing(['segments.flight', 'segments.bookingClass', 'passengers', 'ancillaries.ancillary']);
         $paxIds = $booking->passengers->reject(fn ($p): bool => $p->type === PaxType::INF)->pluck('id')->all();
         $segIds = $booking->segments->pluck('id')->all();
         $rows = [];
@@ -199,7 +199,7 @@ class AncillaryService
             abort_if(! $needsSeg && $booking->segments->every(fn ($s): bool => ! $this->windowOpen($a, $s)), 422,
                 "{$a->code} sales window is closed.");
 
-            $unit = $a->priced ? $this->priceFor($a, $seg?->flight?->route_id, $seg?->fare_family_id) : 0;
+            $unit = $a->priced ? $this->priceFor($a, $seg?->flight?->route_id, $seg?->booking_class_id) : 0;
             abort_if($a->priced && $unit === null, 422, "No price for {$a->code}.");
 
             // limits — count active qty under the item's own scope

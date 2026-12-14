@@ -24,7 +24,6 @@ use App\Http\Controllers\Api\V1\Admin\DestinationController;
 use App\Http\Controllers\Api\V1\Admin\DiscountController;
 use App\Http\Controllers\Api\V1\Admin\ExchangeRateController;
 use App\Http\Controllers\Api\V1\Admin\FareController;
-use App\Http\Controllers\Api\V1\Admin\FareFamilyController;
 use App\Http\Controllers\Api\V1\Admin\FlightController;
 use App\Http\Controllers\Api\V1\Admin\InventoryController;
 use App\Http\Controllers\Api\V1\Admin\MediaController;
@@ -510,7 +509,6 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/admin/ancillaries/revenue', [AncillaryController::class, 'revenue'])
             ->middleware('permission:ancillaries.view')->name('admin.ancillaries.revenue');
         foreach ([
-            ['fare-families', FareFamilyController::class, 'fareFamily', 'fares.view', 'fares.manage'],
             ['fares', FareController::class, 'fare', 'fares.view', 'fares.manage'],
             ['tax-rules', TaxRuleController::class, 'taxRule', 'fares.view', 'taxes.manage'],
             ['discounts', DiscountController::class, 'discount', 'fares.view', 'promos.manage'],

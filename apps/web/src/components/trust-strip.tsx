@@ -10,7 +10,7 @@ const ITEMS = [
   {
     icon: "↻",
     title: "Changes & refunds",
-    sub: "Fees and refundability are set per fare family — no surprises",
+    sub: "Fees and refundability are set per fare type — no surprises",
     href: "/info/fares",
   },
   {

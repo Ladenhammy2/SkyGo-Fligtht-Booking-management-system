@@ -165,7 +165,7 @@ class DisruptionService
      */
     public function options(DisruptionBooking $row): array
     {
-        $row->loadMissing(['disruption.flight', 'booking.segments.fareFamily', 'booking.passengers']);
+        $row->loadMissing(['disruption.flight', 'booking.segments.bookingClass', 'booking.passengers']);
         $booking = $row->booking;
         $disrupted = $row->disruption?->flight;
         if ($booking === null || $disrupted === null) {
@@ -175,8 +175,7 @@ class DisruptionService
         if ($seg === null) {
             abort(422, 'No disrupted segment.');
         }
-        $family = $seg->fareFamily;
-        abort_if($family === null || $family->booking_class_id === null, 422, 'Fare family has no inventory class.');
+        abort_if($seg->booking_class_id === null, 422, 'Segment has no inventory class.');
 
         $seatQty = (int) ($booking->pax['ADT'] ?? 0) + (int) ($booking->pax['CHD'] ?? 0);
         $days = (int) config('operations.rebook_window_days', 3);
@@ -196,10 +195,10 @@ class DisruptionService
             ->orderBy('dep_at_utc')
             ->with(['route.origin', 'route.destination'])
             ->get()
-            ->map(function (Flight $f) use ($family, $seatQty): array {
+            ->map(function (Flight $f) use ($seg, $seatQty): array {
                 $inv = FlightInventory::query()->withoutGlobalScopes()
                     ->where('flight_id', $f->id)
-                    ->where('booking_class_id', $family->booking_class_id)
+                    ->where('booking_class_id', $seg->booking_class_id)
                     ->first();
                 $available = $inv === null ? 0 : (int) $inv->available;
 
@@ -222,12 +221,12 @@ class DisruptionService
 
     /**
      * Involuntary rebook — move the disrupted segment onto a new flight,
-     * keeping the fare family and fare. The row claim, inventory swap and
+     * keeping the booking class and fare. The row claim, inventory swap and
      * resolution land in one transaction; notifications after commit.
      */
     public function rebook(DisruptionBooking $row, int $newFlightId, ?User $actor = null): Booking
     {
-        $row->loadMissing(['disruption.flight', 'booking.segments.fareFamily', 'booking.segments.hold', 'booking.user']);
+        $row->loadMissing(['disruption.flight', 'booking.segments.bookingClass', 'booking.segments.hold', 'booking.user']);
         $booking = $row->booking;
         $disrupted = $row->disruption?->flight;
         if ($booking === null || $disrupted === null) {
@@ -237,8 +236,7 @@ class DisruptionService
 
         $seg = $booking->segments->firstWhere('flight_id', $disrupted->id);
         abort_if($seg === null, 422, 'No segment on the disrupted flight.');
-        $family = $seg->fareFamily;
-        abort_if($family === null || $family->booking_class_id === null, 422, 'Fare family has no inventory class.');
+        abort_if($seg->booking_class_id === null, 422, 'Segment has no inventory class.');
 
         $newFlight = Flight::query()->withoutGlobalScopes()->findOrFail($newFlightId);
         abort_unless($newFlight->route_id === $disrupted->route_id, 422, 'Rebook keeps the same route.');
@@ -250,7 +248,7 @@ class DisruptionService
         $seatQty = (int) ($booking->pax['ADT'] ?? 0) + (int) ($booking->pax['CHD'] ?? 0);
         $inv = FlightInventory::query()->withoutGlobalScopes()
             ->where('flight_id', $newFlight->id)
-            ->where('booking_class_id', $family->booking_class_id)
+            ->where('booking_class_id', $seg->booking_class_id)
             ->first();
         abort_if($inv === null || $inv->available < $seatQty, 422, 'No seats left on that flight.');
 

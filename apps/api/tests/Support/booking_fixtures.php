@@ -19,7 +19,6 @@ use App\Models\Company;
 use App\Models\Country;
 use App\Models\Currency;
 use App\Models\Fare;
-use App\Models\FareFamily;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
@@ -83,11 +82,11 @@ function bkAirport(string $iata): Airport
 }
 
 /**
- * Bookable fixture: published future flight, family bound to booking class
- * with authorized inventory, ADT+CHD+INF fares, 3 seats, XBAG ancillary.
+ * Bookable fixture: published future flight, booking class with authorized
+ * inventory, ADT+CHD+INF fares, 3 seats, XBAG ancillary.
  *
  * @param  array<string, mixed>  $rules
- * @return array{company: Company, route: Route, flight: Flight, cls: BookingClass, family: FareFamily, xbag: Ancillary}
+ * @return array{company: Company, route: Route, flight: Flight, cls: BookingClass, xbag: Ancillary}
  */
 function bkFixture(array $rules = ['seat_selection' => 'free'], int $authorized = 10): array
 {
@@ -108,15 +107,12 @@ function bkFixture(array $rules = ['seat_selection' => 'free'], int $authorized 
     ]);
     $cls = BookingClass::factory()->create([
         'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
-    ]);
-    $family = FareFamily::factory()->create([
-        'company_id' => $company->id, 'code' => 'FLEX',
-        'booking_class_id' => $cls->id, 'rules' => $rules,
+        'rules' => $rules,
     ]);
     foreach ([['ADT', 10000], ['CHD', 7500], ['INF', 1000]] as [$t, $amt]) {
         Fare::factory()->create([
             'company_id' => $company->id, 'route_id' => $route->id,
-            'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+            'booking_class_id' => $cls->id,
             'pax_type' => $t, 'amount_minor' => $amt,
         ]);
     }
@@ -140,14 +136,14 @@ function bkFixture(array $rules = ['seat_selection' => 'free'], int $authorized 
         'amount_minor' => 4500, 'status' => 'active',
     ]);
 
-    return compact('company', 'route', 'flight', 'cls', 'family', 'xbag');
+    return compact('company', 'route', 'flight', 'cls', 'xbag');
 }
 
 /** @param  array<string, int>  $pax */
 function bkDraft(array $ctx, array $pax = ['ADT' => 1, 'CHD' => 0, 'INF' => 0], ?string $ref = null): Booking
 {
     return app(BookingService::class)->createDraft(
-        [$ctx['flight']->id], [$ctx['family']->id], $pax, 't@t.dev', null, $ref,
+        [$ctx['flight']->id], [$ctx['cls']->id], $pax, 't@t.dev', null, $ref,
     );
 }
 

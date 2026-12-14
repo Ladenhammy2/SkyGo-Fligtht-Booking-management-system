@@ -32,7 +32,7 @@ class AncillaryResource extends JsonResource
                 'id' => $p->id,
                 'route_id' => $p->route_id,
                 'seat_type' => $p->seat_type,
-                'fare_family_id' => $p->fare_family_id,
+                'booking_class_id' => $p->booking_class_id,
                 'currency_code' => $p->currency_code,
                 'amount_minor' => $p->amount_minor,
             ])->all()),

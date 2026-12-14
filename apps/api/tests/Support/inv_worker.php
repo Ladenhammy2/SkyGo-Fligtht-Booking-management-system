@@ -25,7 +25,6 @@ use App\Models\Company;
 use App\Models\Currency;
 use App\Models\DisruptionBooking;
 use App\Models\Fare;
-use App\Models\FareFamily;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\FlightSeat;
@@ -138,7 +137,6 @@ switch ($cmd) {
         Booking::withoutGlobalScopes()->whereIn('id', $bookingIds)->delete();
         DB::table('price_quotes')->where('company_id', $f['company_id'] ?? 0)->delete();
         Fare::withoutGlobalScopes()->where('company_id', $f['company_id'] ?? 0)->delete();
-        FareFamily::withoutGlobalScopes()->where('company_id', $f['company_id'] ?? 0)->delete();
         BookingClass::withoutGlobalScopes()->where('company_id', $f['company_id'] ?? 0)->delete();
         Company::withoutGlobalScopes()->where('id', $f['company_id'] ?? 0)->delete();
         DB::table('cities')->whereIn('id', $f['city_ids'] ?? [])->delete();
@@ -292,7 +290,7 @@ switch ($cmd) {
 
     case 'bksetup':
         // full bookable fixture: company + route + published flight +
-        // family(booking_class) + ADT fare + inventory + currency
+        // booking class + ADT fare + inventory + currency
         $company = Company::factory()->create();
         Currency::firstOrCreate(['code' => 'USD'], [
             'name' => 'US Dollar', 'symbol' => '$', 'precision' => 2, 'status' => 'active',
@@ -312,13 +310,9 @@ switch ($cmd) {
         $cls = BookingClass::factory()->create([
             'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
         ]);
-        $family = FareFamily::factory()->create([
-            'company_id' => $company->id, 'code' => 'FLEX',
-            'booking_class_id' => $cls->id,
-        ]);
         Fare::factory()->create([
             'company_id' => $company->id, 'route_id' => $route->id,
-            'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+            'booking_class_id' => $cls->id,
             'pax_type' => 'ADT', 'amount_minor' => 10000,
         ]);
         $inv = FlightInventory::factory()->create([
@@ -332,13 +326,13 @@ switch ($cmd) {
             'city_ids' => $airports->pluck('city_id')->all(),
             'route_id' => $route->id,
             'flight_id' => $flight->id,
-            'family_id' => $family->id,
+            'cls_id' => $cls->id,
             'inventory_id' => $inv->id,
         ]);
         exit(0);
 
     case 'bkcreate':
-        // bkcreate <flight_id> <family_id> <email> — 0 ok (prints pnr), 1 validation, 2 crash
+        // bkcreate <flight_id> <class_id> <email> — 0 ok (prints pnr), 1 validation, 2 crash
         try {
             $flight = Flight::withoutGlobalScopes()->findOrFail((int) $argv[2]);
             app(CompanyContext::class)->setCompanyId($flight->company_id);
@@ -357,7 +351,7 @@ switch ($cmd) {
         }
 
     case 'svcsetup':
-        // servicing race fixture: bookable flight + refundable family +
+        // servicing race fixture: bookable flight + refundable class +
         // an alternative flight on the same route with inventory
         $company = Company::factory()->create();
         Currency::firstOrCreate(['code' => 'USD'], [
@@ -371,15 +365,11 @@ switch ($cmd) {
         ]);
         $cls = BookingClass::factory()->create([
             'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
-        ]);
-        $family = FareFamily::factory()->create([
-            'company_id' => $company->id, 'code' => 'FLEX',
-            'booking_class_id' => $cls->id,
             'rules' => ['refundable' => true, 'changeable' => true, 'change_fee_minor' => 0],
         ]);
         Fare::factory()->create([
             'company_id' => $company->id, 'route_id' => $route->id,
-            'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+            'booking_class_id' => $cls->id,
             'pax_type' => 'ADT', 'amount_minor' => 10000,
         ]);
         $flights = [];
@@ -399,13 +389,12 @@ switch ($cmd) {
             'airport_ids' => $airports->pluck('id')->all(),
             'route_id' => $route->id,
             'flight_ids' => $flights,
-            'family_id' => $family->id,
             'cls_id' => $cls->id,
         ]);
         exit(0);
 
     case 'svcpay':
-        // svcpay <flight_id> <family_id> — full settle in one committed process:
+        // svcpay <flight_id> <class_id> — full settle in one committed process:
         // draft → travellers → hold → payment_pending → paid (tickets+ledger)
         try {
             $flight = Flight::withoutGlobalScopes()->findOrFail((int) $argv[2]);
@@ -435,7 +424,7 @@ switch ($cmd) {
         exit(0);
 
     case 'svcchange':
-        // svcchange <booking_id> <flight_id> <family_id> — 0 changed, 1 validation, 2 crash
+        // svcchange <booking_id> <flight_id> <class_id> — 0 changed, 1 validation, 2 crash
         try {
             $booking = Booking::withoutGlobalScopes()->findOrFail((int) $argv[2]);
             app(CompanyContext::class)->setCompanyId($booking->company_id);
@@ -471,15 +460,11 @@ switch ($cmd) {
             ]);
             $cls = BookingClass::factory()->create([
                 'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
-            ]);
-            $family = FareFamily::factory()->create([
-                'company_id' => $company->id, 'code' => 'FLEX',
-                'booking_class_id' => $cls->id,
                 'rules' => ['refundable' => true, 'changeable' => true, 'change_fee_minor' => 0],
             ]);
             Fare::factory()->create([
                 'company_id' => $company->id, 'route_id' => $route->id,
-                'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+                'booking_class_id' => $cls->id,
                 'pax_type' => 'ADT', 'amount_minor' => 10000,
             ]);
             $flights = [];
@@ -497,7 +482,7 @@ switch ($cmd) {
             // settle a booking on flight[0] — committed
             app(CompanyContext::class)->setCompanyId($company->id);
             $bs = app(BookingService::class);
-            $b = $bs->createDraft([$flights[0]], [$family->id],
+            $b = $bs->createDraft([$flights[0]], [$cls->id],
                 ['ADT' => 1, 'CHD' => 0, 'INF' => 0], 'db@t.dev');
             $b = $bs->updateTravellers($b, [['type' => 'ADT', 'first_name' => 'Db', 'last_name' => 'Race']],
                 'db@t.dev', null);
@@ -562,15 +547,11 @@ switch ($cmd) {
             ]);
             $cls = BookingClass::factory()->create([
                 'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
-            ]);
-            $family = FareFamily::factory()->create([
-                'company_id' => $company->id, 'code' => 'FLEX',
-                'booking_class_id' => $cls->id,
                 'rules' => ['seat_selection' => 'free'],
             ]);
             Fare::factory()->create([
                 'company_id' => $company->id, 'route_id' => $route->id,
-                'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+                'booking_class_id' => $cls->id,
                 'pax_type' => 'ADT', 'amount_minor' => 10000,
             ]);
             $dep = now('UTC')->addHours(12);
@@ -599,7 +580,7 @@ switch ($cmd) {
             }
             app(CompanyContext::class)->setCompanyId($company->id);
             $bs = app(BookingService::class);
-            $b = $bs->createDraft([$flight->id], [$family->id],
+            $b = $bs->createDraft([$flight->id], [$cls->id],
                 ['ADT' => 2, 'CHD' => 0, 'INF' => 0], 'ck@t.dev');
             $b = $bs->updateTravellers($b, [
                 ['type' => 'ADT', 'first_name' => 'Ck', 'last_name' => 'One'],

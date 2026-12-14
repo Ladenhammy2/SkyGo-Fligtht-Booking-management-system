@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Refund engine: fare-family rules + a 24h purchase window decide the
+ * Refund engine: booking-class rules + a 24h purchase window decide the
  * refundable amount; over-threshold requests stage through maker-checker;
  * execution reverses across succeeded payments via the provider, manual
  * entry, or a credit voucher — every line hits the ledger.
@@ -51,10 +51,10 @@ class RefundService
 
         // every segment's fare must be refundable for a full return
         $ruleRefundable = $booking->segments
-            ->every(fn ($seg): bool => ($seg->fareFamily?->rules['refundable'] ?? false) === true);
+            ->every(fn ($seg): bool => ($seg->bookingClass?->rules['refundable'] ?? false) === true);
         $fee = $within24h
             ? 0
-            : (int) $booking->segments->max(fn ($seg) => (int) ($seg->fareFamily?->rules['refund_fee_minor'] ?? 0));
+            : (int) $booking->segments->max(fn ($seg) => (int) ($seg->bookingClass?->rules['refund_fee_minor'] ?? 0));
 
         return [
             'paid_minor' => $paid,

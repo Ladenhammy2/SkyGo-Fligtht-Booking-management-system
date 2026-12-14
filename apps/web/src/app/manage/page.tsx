@@ -68,7 +68,7 @@ function Manage() {
   const [changeLeg, setChangeLeg] = useState<number | null>(null);
   const [changeDate, setChangeDate] = useState("");
   const [changeOptions, setChangeOptions] = useState<SearchLeg[] | null>(null);
-  const [changeSel, setChangeSel] = useState<{ flight_id: number; family_id: number } | null>(null);
+  const [changeSel, setChangeSel] = useState<{ flight_id: number; class_id: number } | null>(null);
   const [quote, setQuote] = useState<ChangeQuote | null>(null);
 
   const [refundCap, setRefundCap] = useState<Refundability | null>(null);
@@ -314,7 +314,7 @@ function Manage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-black text-navy-900">{s.flight.route.origin.iata_code} → {s.flight.route.destination.iata_code}</p>
                       <Chip>{s.flight.flight_number}</Chip>
-                      <Chip>{s.fare_family?.code ?? "—"}</Chip>
+                      <Chip>{s.booking_class?.code ?? "—"}</Chip>
                       <p className="ml-auto text-sm font-semibold text-ink-soft">
                         {s.flight.flight_date} · {localTime(s.flight.dep_at_utc, s.flight.route.origin.timezone)}
                       </p>
@@ -322,10 +322,10 @@ function Manage() {
                     <p className="mt-1 text-xs text-ink-soft">
                       Seats: {s.hold?.seats.map((x) => x.number).join(", ") || "not selected"}
                     </p>
-                    {s.fare_family && (
+                    {s.booking_class && (
                       <p className="mt-1 text-xs text-ink-soft">
-                        <span className="font-bold text-ink">{s.fare_family.name}:</span>{" "}
-                        {fareTerms(s.fare_family.rules, booking.currency_code)}
+                        <span className="font-bold text-ink">{s.booking_class.name}:</span>{" "}
+                        {fareTerms(s.booking_class.rules, booking.currency_code)}
                       </p>
                     )}
                   </div>
@@ -509,16 +509,16 @@ function Manage() {
                           });
                           setChangeOptions(r.data.outbound); setChangeSel(null); setQuote(null);
                         })}
-                        onQuote={(flightId, familyId) => run(async () => {
+                        onQuote={(flightId, classId) => run(async () => {
                           setQuote(await manageChangeQuote(booking.pnr, token, {
-                            leg: s.leg, flight_id: flightId, fare_family_id: familyId,
+                            leg: s.leg, flight_id: flightId, booking_class_id: classId,
                           }));
-                          setChangeSel({ flight_id: flightId, family_id: familyId });
+                          setChangeSel({ flight_id: flightId, class_id: classId });
                         })}
                         onApply={() => run(async () => {
                           if (!changeSel || !manageToken) return;
                           const r = await manageChange(booking.pnr, token, manageToken, {
-                            leg: s.leg, flight_id: changeSel.flight_id, fare_family_id: changeSel.family_id,
+                            leg: s.leg, flight_id: changeSel.flight_id, booking_class_id: changeSel.class_id,
                           });
                           setBooking(r.booking); setChangeLeg(null); setQuote(null);
                           if (r.payment?.redirect_url) {
@@ -785,10 +785,10 @@ function ChangeFlow({ seg, date, setDate, options, sel, quote, busy, onSearch, o
   seg: Booking["segments"][number];
   date: string; setDate: (v: string) => void;
   options: SearchLeg[] | null;
-  sel: { flight_id: number; family_id: number } | null;
+  sel: { flight_id: number; class_id: number } | null;
   quote: ChangeQuote | null; busy: boolean;
   onSearch: () => void;
-  onQuote: (flightId: number, familyId: number) => void;
+  onQuote: (flightId: number, classId: number) => void;
   onApply: () => void;
   onClose: () => void;
 }) {
@@ -821,16 +821,16 @@ function ChangeFlow({ seg, date, setDate, options, sel, quote, busy, onSearch, o
               <div className="mt-2 flex flex-wrap gap-2">
                 {o.offers.map((of) => (
                   <button
-                    key={of.family.id}
+                    key={of.booking_class.id}
                     type="button" disabled={busy}
-                    onClick={() => onQuote(o.flight.id, of.family.id)}
+                    onClick={() => onQuote(o.flight.id, of.booking_class.id)}
                     className={`rounded-lg border px-3 py-2 text-xs font-bold ${
-                      sel?.flight_id === o.flight.id && sel?.family_id === of.family.id
+                      sel?.flight_id === o.flight.id && sel?.class_id === of.booking_class.id
                         ? "border-navy-900 bg-navy-900 text-white"
                         : "border-line text-ink hover:border-navy-300"
                     }`}
                   >
-                    {of.family.name} · {money(of.total_minor, of.currency_code)}
+                    {of.booking_class.name} · {money(of.total_minor, of.currency_code)}
                   </button>
                 ))}
               </div>

@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 type LegSpec = { o: string; d: string; date: string };
-type Sel = { flight: number; family: number; minor: number; cur: string } | null;
+type Sel = { flight: number; cls: number; minor: number; cur: string } | null;
 
 function parseLegs(raw: string | null): LegSpec[] {
   return (raw ?? "")
@@ -20,7 +20,7 @@ function parseLegs(raw: string | null): LegSpec[] {
 
 /**
  * Multi-city offer picker — one /search per leg, one flight+fare selection
- * per leg, then a single /book hand-off (flights & families csv) which the
+ * per leg, then a single /book hand-off (flights & classes csv) which the
  * checkout already understands.
  */
 export default function MultiCityView() {
@@ -72,14 +72,14 @@ export default function MultiCityView() {
   const picked = sel.filter((x) => x !== null).length;
   const complete = legs.length >= 2 && picked === legs.length;
 
-  const pick = (i: number, leg: SearchLeg, familyId: number) => {
-    const offer = leg.offers.find((o) => o.family.id === familyId);
+  const pick = (i: number, leg: SearchLeg, classId: number) => {
+    const offer = leg.offers.find((o) => o.booking_class.id === classId);
     setSel((s) =>
       s.map((x, idx) =>
         idx === i
           ? {
               flight: leg.flight.id,
-              family: familyId,
+              cls: classId,
               minor: offer?.total_minor ?? 0,
               cur: offer?.currency_code ?? "USD",
             }
@@ -90,9 +90,9 @@ export default function MultiCityView() {
 
   const continueBooking = () => {
     const ids = sel.map((x) => x?.flight).join(",");
-    const fams = sel.map((x) => x?.family).join(",");
+    const clss = sel.map((x) => x?.cls).join(",");
     router.push(
-      `/book?flights=${ids}&families=${fams}&adt=${pax.ADT}&chd=${pax.CHD}&inf=${pax.INF}`,
+      `/book?flights=${ids}&classes=${clss}&adt=${pax.ADT}&chd=${pax.CHD}&inf=${pax.INF}`,
     );
   };
 
@@ -172,8 +172,8 @@ export default function MultiCityView() {
                     <FlightResultCard
                       key={l.flight.id}
                       leg={l}
-                      selected={sel[i]?.family ?? null}
-                      onSelect={(fam) => pick(i, l, fam)}
+                      selected={sel[i]?.cls ?? null}
+                      onSelect={(cls) => pick(i, l, cls)}
                     />
                   ))}
                 </div>

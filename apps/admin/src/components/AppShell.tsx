@@ -119,7 +119,6 @@ const NAV: NavGroup[] = [
     icon: Tag,
     collapsible: true,
     items: [
-      { to: "/pricing/fare-families", label: "Fare families", icon: Tickets, permission: "fares.view" },
       { to: "/pricing/fares", label: "Fares", icon: CircleDollarSign, permission: "fares.view" },
       { to: "/pricing/tax-rules", label: "Tax rules", icon: Landmark, permission: "fares.view" },
       { to: "/pricing/discounts", label: "Discounts", icon: Tag, permission: "fares.view" },
@@ -181,7 +180,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/ops/alerts": "Ops Alerts",
   "/ops/checkin": "Check-in Desk",
   "/ops/gate": "Gate",
-  "/pricing/fare-families": "Fare Families",
   "/pricing/fares": "Fares",
   "/pricing/tax-rules": "Tax Rules",
   "/pricing/discounts": "Discounts",

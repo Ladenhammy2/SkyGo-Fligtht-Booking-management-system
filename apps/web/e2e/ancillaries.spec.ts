@@ -33,7 +33,7 @@ async function settleBooking(): Promise<{ pnr: string; id: number }> {
   const b = await j("/bookings", {
     method: "POST",
     body: {
-      flights: [131], families: [2], pax: { ADT: 1 },
+      flights: [131], classes: [5], pax: { ADT: 1 },
       contact_email: "e2e@anc.dev",
     },
   });

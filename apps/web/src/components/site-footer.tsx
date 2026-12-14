@@ -19,7 +19,7 @@ const COLS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/manage", label: "Manage booking" },
       { href: "/checkin", label: "Online check-in" },
       { href: "/info/baggage", label: "Baggage" },
-      { href: "/info/fares", label: "Fare families" },
+      { href: "/info/fares", label: "Fare types" },
     ],
   },
   {

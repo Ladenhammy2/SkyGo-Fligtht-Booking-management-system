@@ -42,12 +42,12 @@ export default function ResultsView({ res, pax }: Props) {
   const [sort, setSort] = useState<SortKey>("price");
   const [bands, setBands] = useState<string[]>([]);
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
-  const [families, setFamilies] = useState<string[]>([]);
+  const [classes, setClasses] = useState<string[]>([]);
   const [selOut, setSelOut] = useState<{
     flight: number;
-    family: number;
+    cls: number;
   } | null>(null);
-  const [selIn, setSelIn] = useState<{ flight: number; family: number } | null>(
+  const [selIn, setSelIn] = useState<{ flight: number; cls: number } | null>(
     null,
   );
 
@@ -59,8 +59,10 @@ export default function ResultsView({ res, pax }: Props) {
     [legs],
   );
   const cap = maxPrice ?? priceCap;
-  const familyCodes = useMemo(
-    () => [...new Set(legs.flatMap((l) => l.offers.map((o) => o.family.code)))],
+  const classCodes = useMemo(
+    () => [
+      ...new Set(legs.flatMap((l) => l.offers.map((o) => o.booking_class.code))),
+    ],
     [legs],
   );
 
@@ -72,9 +74,9 @@ export default function ResultsView({ res, pax }: Props) {
         return bands.some((k) => TIME_BANDS.find((b) => b.key === k)?.test(h));
       });
     }
-    if (families.length) {
+    if (classes.length) {
       out = out.filter((l) =>
-        l.offers.some((o) => families.includes(o.family.code)),
+        l.offers.some((o) => classes.includes(o.booking_class.code)),
       );
     }
     const key = (l: SearchLeg) =>
@@ -84,16 +86,16 @@ export default function ResultsView({ res, pax }: Props) {
           ? (l.flight.duration_minutes ?? 9e9)
           : new Date(l.flight.dep_at_utc).getTime();
     return [...out].sort((a, b) => key(a) - key(b));
-  }, [legs, cap, bands, families, sort]);
+  }, [legs, cap, bands, classes, sort]);
 
   const selTotal = useMemo(() => {
     const pick = (
       list: SearchLeg[] | null,
-      sel: { flight: number; family: number } | null,
+      sel: { flight: number; cls: number } | null,
     ) => {
       if (!list || !sel) return null;
       const leg = list.find((l) => l.flight.id === sel.flight);
-      return leg?.offers.find((o) => o.family.id === sel.family) ?? null;
+      return leg?.offers.find((o) => o.booking_class.id === sel.cls) ?? null;
     };
     const a = pick(legs, selOut);
     const b = pick(inbound, selIn);
@@ -108,7 +110,7 @@ export default function ResultsView({ res, pax }: Props) {
 
   const resetAll = () => {
     setBands([]);
-    setFamilies([]);
+    setClasses([]);
     setMaxPrice(null);
     setSort("price");
   };
@@ -118,9 +120,9 @@ export default function ResultsView({ res, pax }: Props) {
 
   const continueBooking = () => {
     const ids = [selOut?.flight, selIn?.flight].filter(Boolean).join(",");
-    const fams = [selOut?.family, selIn?.family].filter(Boolean).join(",");
+    const clss = [selOut?.cls, selIn?.cls].filter(Boolean).join(",");
     router.push(
-      `/book?flights=${ids}&families=${fams}&adt=${pax.ADT}&chd=${pax.CHD}&inf=${pax.INF}`,
+      `/book?flights=${ids}&classes=${clss}&adt=${pax.ADT}&chd=${pax.CHD}&inf=${pax.INF}`,
     );
   };
 
@@ -213,21 +215,21 @@ export default function ResultsView({ res, pax }: Props) {
             ))}
           </fieldset>
 
-          {familyCodes.length > 0 && (
+          {classCodes.length > 0 && (
             <fieldset>
               <legend className="mb-2 text-xs font-bold text-ink-soft">
-                Fare family
+                Fare type
               </legend>
-              {familyCodes.map((c) => (
+              {classCodes.map((c) => (
                 <label
                   key={c}
                   className="flex items-center gap-2 py-1 text-sm text-ink"
                 >
                   <input
                     type="checkbox"
-                    checked={families.includes(c)}
+                    checked={classes.includes(c)}
                     onChange={(e) =>
-                      setFamilies((s) =>
+                      setClasses((s) =>
                         e.target.checked ? [...s, c] : s.filter((x) => x !== c),
                       )
                     }
@@ -275,13 +277,13 @@ export default function ResultsView({ res, pax }: Props) {
                 key={leg.flight.id}
                 leg={leg}
                 selected={
-                  selOut?.flight === leg.flight.id ? selOut.family : null
+                  selOut?.flight === leg.flight.id ? selOut.cls : null
                 }
-                onSelect={(fam) =>
+                onSelect={(cls) =>
                   setSelOut((s) =>
-                    s?.flight === leg.flight.id && s.family === fam
+                    s?.flight === leg.flight.id && s.cls === cls
                       ? null
-                      : { flight: leg.flight.id, family: fam },
+                      : { flight: leg.flight.id, cls },
                   )
                 }
               />
@@ -312,13 +314,13 @@ export default function ResultsView({ res, pax }: Props) {
                     key={leg.flight.id}
                     leg={leg}
                     selected={
-                      selIn?.flight === leg.flight.id ? selIn.family : null
+                      selIn?.flight === leg.flight.id ? selIn.cls : null
                     }
-                    onSelect={(fam) =>
+                    onSelect={(cls) =>
                       setSelIn((s) =>
-                        s?.flight === leg.flight.id && s.family === fam
+                        s?.flight === leg.flight.id && s.cls === cls
                           ? null
-                          : { flight: leg.flight.id, family: fam },
+                          : { flight: leg.flight.id, cls },
                       )
                     }
                   />

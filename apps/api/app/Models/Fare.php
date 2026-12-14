@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['company_id', 'route_id', 'fare_family_id', 'booking_class_id', 'pax_type', 'trip_type', 'currency_code', 'amount_minor', 'travel_from', 'travel_to', 'status'])]
+#[Fillable(['company_id', 'route_id', 'booking_class_id', 'pax_type', 'trip_type', 'currency_code', 'amount_minor', 'travel_from', 'travel_to', 'status'])]
 class Fare extends Model
 {
     use BelongsToCompany;
@@ -23,12 +23,6 @@ class Fare extends Model
     public function route(): BelongsTo
     {
         return $this->belongsTo(Route::class);
-    }
-
-    /** @return BelongsTo<FareFamily, $this> */
-    public function fareFamily(): BelongsTo
-    {
-        return $this->belongsTo(FareFamily::class);
     }
 
     /** @return BelongsTo<BookingClass, $this> */

@@ -7,7 +7,6 @@ use App\Models\Company;
 use App\Models\Country;
 use App\Models\Currency;
 use App\Models\Fare;
-use App\Models\FareFamily;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 use App\Models\Route;
@@ -16,7 +15,7 @@ use function Pest\Laravel\getJson;
 
 /*
  * Phase 7 gate: public search — one-way/return direct flights, offers
- * grouped by fare family, pax rules, sold-out/unpublished/departed
+ * grouped by booking class, pax rules, sold-out/unpublished/departed
  * hidden, short-TTL cache.
  */
 
@@ -35,7 +34,7 @@ function srchAirport(string $iata, string $tz = 'Africa/Juba'): Airport
 }
 
 /**
- * @return array{company: Company, route: Route, flight: Flight, family: FareFamily, cls: BookingClass}
+ * @return array{company: Company, route: Route, flight: Flight, cls: BookingClass}
  */
 function srchFixture(?string $date = null): array
 {
@@ -65,39 +64,40 @@ function srchFixture(?string $date = null): array
         'flight_id' => $flight->id, 'booking_class_id' => $cls->id,
         'cabin' => 'economy', 'authorized' => 10, 'sold' => 0, 'held' => 0,
     ]);
-    $family = FareFamily::factory()->create([
-        'company_id' => $company->id, 'code' => 'SAVER', 'name' => 'Saver',
-    ]);
     Fare::factory()->create([
         'company_id' => $company->id, 'route_id' => $route->id,
-        'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+        'booking_class_id' => $cls->id,
         'pax_type' => 'ADT', 'amount_minor' => 10000, 'currency_code' => 'USD',
     ]);
     Fare::factory()->create([
         'company_id' => $company->id, 'route_id' => $route->id,
-        'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+        'booking_class_id' => $cls->id,
         'pax_type' => 'CHD', 'amount_minor' => 7500, 'currency_code' => 'USD',
         'travel_from' => now('UTC')->addYear()->toDateString(), // dedupe key
     ]);
 
-    return compact('company', 'route', 'flight', 'family', 'cls');
+    return compact('company', 'route', 'flight', 'cls');
 }
 
-test('search returns published flight with per-family offers sorted by price', function (): void {
+test('search returns published flight with per-class offers sorted by price', function (): void {
     $ctx = srchFixture();
     $date = $ctx['flight']->flight_date->format('Y-m-d');
-    // second family, pricier
-    $flex = FareFamily::factory()->create([
-        'company_id' => $ctx['company']->id, 'code' => 'FLEX', 'name' => 'Flex',
+    // second class, pricier — with its own inventory row
+    $flex = BookingClass::factory()->create([
+        'company_id' => $ctx['company']->id, 'code' => 'B', 'name' => 'Flex',
+    ]);
+    FlightInventory::factory()->create([
+        'flight_id' => $ctx['flight']->id, 'booking_class_id' => $flex->id,
+        'cabin' => 'economy', 'authorized' => 10, 'sold' => 0, 'held' => 0,
     ]);
     Fare::factory()->create([
         'company_id' => $ctx['company']->id, 'route_id' => $ctx['route']->id,
-        'fare_family_id' => $flex->id, 'booking_class_id' => $ctx['cls']->id,
+        'booking_class_id' => $flex->id,
         'pax_type' => 'ADT', 'amount_minor' => 18000, 'currency_code' => 'USD',
     ]);
-    // family with no fares on this route → excluded
-    FareFamily::factory()->create([
-        'company_id' => $ctx['company']->id, 'code' => 'GHOST', 'name' => 'Ghost',
+    // class with no fares on this route → excluded
+    BookingClass::factory()->create([
+        'company_id' => $ctx['company']->id, 'code' => 'G', 'name' => 'Ghost',
     ]);
 
     $res = getJson("/api/v1/search?origin=JUB&destination=NBO&date={$date}&pax[ADT]=2")
@@ -106,8 +106,8 @@ test('search returns published flight with per-family offers sorted by price', f
     $legs = $res->json('data.outbound');
     expect($legs)->toHaveCount(1);
     expect($legs[0]['flight']['flight_number'])->toBe('SK300');
-    $codes = collect($legs[0]['offers'])->pluck('family.code')->all();
-    expect($codes)->toBe(['SAVER', 'FLEX']);
+    $codes = collect($legs[0]['offers'])->pluck('booking_class.code')->all();
+    expect($codes)->toBe(['Y', 'B']);
     expect($legs[0]['offers'][0]['total_minor'])
         ->toBeLessThan($legs[0]['offers'][1]['total_minor']);
     expect($res->json('data.inbound'))->toBeNull();
@@ -166,7 +166,7 @@ test('return_date produces an inbound leg on the reverse direction', function ()
     ]);
     Fare::factory()->create([
         'company_id' => $ctx['company']->id, 'route_id' => $rev->id,
-        'fare_family_id' => $ctx['family']->id, 'booking_class_id' => $ctx['cls']->id,
+        'booking_class_id' => $ctx['cls']->id,
         'pax_type' => 'ADT', 'amount_minor' => 11000, 'currency_code' => 'USD',
     ]);
 

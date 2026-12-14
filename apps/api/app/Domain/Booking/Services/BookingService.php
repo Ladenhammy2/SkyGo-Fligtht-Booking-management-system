@@ -51,12 +51,12 @@ class BookingService
      * booking. PNR is crypto-random, unambiguous, retried on collision.
      *
      * @param  list<int>  $flightIds
-     * @param  list<int>  $familyIds  parallel to $flightIds (per-leg family)
+     * @param  list<int>  $classIds  parallel to $flightIds (per-leg booking class)
      * @param  array{ADT: int, CHD: int, INF: int}  $pax
      */
     public function createDraft(
         array $flightIds,
-        array $familyIds,
+        array $classIds,
         array $pax,
         string $email,
         ?string $phone = null,
@@ -64,8 +64,8 @@ class BookingService
         ?User $user = null,
         ?int $branchId = null,
     ): Booking {
-        abort_unless(count($flightIds) === count($familyIds) && count($flightIds) >= 1,
-            422, 'Flights and families must pair up.');
+        abort_unless(count($flightIds) === count($classIds) && count($flightIds) >= 1,
+            422, 'Flights and booking classes must pair up.');
 
         if ($reference !== null) {
             $existing = Booking::query()->withoutGlobalScopes()
@@ -75,17 +75,17 @@ class BookingService
             }
         }
 
-        // one persisted quote per leg → each honours its own family
+        // one persisted quote per leg → each honours its own booking class
         $segments = [];
         $total = 0;
         $currency = null;
         $quotes = [];
         foreach ($flightIds as $i => $flightId) {
-            $q = $this->pricing->quote([(int) $flightId], $pax, null, (int) $familyIds[$i]);
+            $q = $this->pricing->quote([(int) $flightId], $pax, null, (int) $classIds[$i]);
             $quotes[] = $q;
             $currency ??= $q->currency_code;
             abort_unless($q->currency_code === $currency, 422, 'Mixed currencies are not bookable.');
-            $segments[] = ['flight_id' => (int) $flightId, 'fare_family_id' => (int) $familyIds[$i], 'fare_minor' => $q->total_minor];
+            $segments[] = ['flight_id' => (int) $flightId, 'booking_class_id' => (int) $classIds[$i], 'fare_minor' => $q->total_minor];
             $total += $q->total_minor;
         }
         $companyId = (int) $quotes[0]->company_id;
@@ -172,14 +172,14 @@ class BookingService
     // ------------------------------------------------------------------
 
     /**
-     * Reserve one hold per segment on the family's booking class.
+     * Reserve one hold per segment on its booking class.
      * Idempotent per booking+flight (hold reference `bk-{pnr}-{flight_id}`).
      * INF pax share an adult seat line — seatable = ADT + CHD.
      */
     public function createHolds(Booking $booking, ?int $ttlMinutes = null): Booking
     {
         $this->guardEditable($booking);
-        $booking->loadMissing('segments.fareFamily', 'passengers');
+        $booking->loadMissing('segments.bookingClass', 'passengers');
         abort_if($booking->passengers->isEmpty(), 422, 'Travellers are required before seats can be held.');
 
         $seatQty = ((int) ($booking->pax['ADT'] ?? 0)) + ((int) ($booking->pax['CHD'] ?? 0));
@@ -192,13 +192,12 @@ class BookingService
                     continue; // already held — idempotent
                 }
                 $flight = Flight::query()->withoutGlobalScopes()->findOrFail($segment->flight_id);
-                $family = $segment->fareFamily;
-                abort_unless($family !== null && $family->booking_class_id !== null,
-                    422, 'Fare family has no inventory class.');
+                abort_unless($segment->booking_class_id !== null,
+                    422, 'Booking segment has no class.');
 
                 $inv = FlightInventory::query()->withoutGlobalScopes()
                     ->where('flight_id', $flight->id)
-                    ->where('booking_class_id', $family->booking_class_id)
+                    ->where('booking_class_id', $segment->booking_class_id)
                     ->first();
                 abort_unless($inv !== null, 422, 'This fare class is not available on this flight.');
 
@@ -229,7 +228,7 @@ class BookingService
      */
     public function selectSeats(Booking $booking, int $leg, array $flightSeatIds): Booking
     {
-        $booking->loadMissing('segments.fareFamily', 'segments.hold.seats');
+        $booking->loadMissing('segments.bookingClass', 'segments.hold.seats');
         $segment = $booking->segments->firstWhere('leg', $leg);
         abort_if($segment === null, 422, 'Unknown leg.');
         $hold = $segment->hold;
@@ -238,8 +237,7 @@ class BookingService
         $seatQty = ((int) ($booking->pax['ADT'] ?? 0)) + ((int) ($booking->pax['CHD'] ?? 0));
         abort_unless(count($flightSeatIds) === $seatQty, 422, "Pick exactly {$seatQty} seat(s).");
 
-        $family = $segment->fareFamily;
-        $rule = $family?->rules['seat_selection'] ?? 'paid';
+        $rule = $segment->bookingClass?->rules['seat_selection'] ?? 'paid';
         abort_if($rule === 'none', 422, 'Seat selection is not offered on this fare.');
 
         return DB::transaction(function () use ($booking, $segment, $hold, $flightSeatIds, $rule, $seatQty): Booking {

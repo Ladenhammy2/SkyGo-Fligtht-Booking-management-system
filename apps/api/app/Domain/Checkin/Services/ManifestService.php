@@ -23,7 +23,7 @@ final class ManifestService
         $segments = BookingSegment::query()
             ->where('flight_id', $flight->id)
             ->whereHas('booking', fn ($q) => $q->where('status', BookingStatus::Confirmed->value))
-            ->with(['booking.passengers' => fn ($q) => $q->orderBy('seq'), 'booking.tickets.coupons', 'fareFamily'])
+            ->with(['booking.passengers' => fn ($q) => $q->orderBy('seq'), 'booking.tickets.coupons', 'bookingClass'])
             ->get();
 
         $checkins = PaxCheckin::query()
@@ -47,7 +47,7 @@ final class ManifestService
                     'pnr' => $booking->pnr,
                     'name' => strtoupper($pax->last_name.'/'.$pax->first_name),
                     'type' => $pax->type->value,
-                    'cabin' => $segment->fareFamily?->cabin?->value,
+                    'cabin' => $segment->bookingClass?->cabin?->value,
                     'seat' => $pc?->seat?->seatNumber(),
                     'status' => $pc === null ? 'to_process' : $pc->status->value,
                     'bags' => $pc === null ? 0 : $pc->baggage_count,

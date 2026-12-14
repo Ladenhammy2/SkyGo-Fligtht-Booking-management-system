@@ -29,7 +29,7 @@ class DocumentService
     {
         $booking->loadMissing([
             'segments.flight.route.origin', 'segments.flight.route.destination',
-            'segments.fareFamily', 'passengers', 'tickets.coupons', 'payments',
+            'segments.bookingClass', 'passengers', 'tickets.coupons', 'payments',
             'ancillaries.ancillary', 'ancillaries.passenger', 'ancillaries.segment',
         ]);
 

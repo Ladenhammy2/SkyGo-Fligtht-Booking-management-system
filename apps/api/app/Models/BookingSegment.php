@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['booking_id', 'leg', 'flight_id', 'fare_family_id', 'hold_id', 'fare_minor'])]
+#[Fillable(['booking_id', 'leg', 'flight_id', 'booking_class_id', 'hold_id', 'fare_minor'])]
 class BookingSegment extends Model
 {
     /** @return BelongsTo<Booking, $this> */
@@ -23,10 +23,10 @@ class BookingSegment extends Model
         return $this->belongsTo(Flight::class);
     }
 
-    /** @return BelongsTo<FareFamily, $this> */
-    public function fareFamily(): BelongsTo
+    /** @return BelongsTo<BookingClass, $this> */
+    public function bookingClass(): BelongsTo
     {
-        return $this->belongsTo(FareFamily::class);
+        return $this->belongsTo(BookingClass::class);
     }
 
     /** @return BelongsTo<Hold, $this> */

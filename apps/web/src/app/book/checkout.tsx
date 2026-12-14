@@ -49,7 +49,7 @@ const HOLD_TTL_MIN = 15;
 
 type Selection = {
   flights: number[];
-  families: number[];
+  classes: number[];
   pax: Pax;
 };
 
@@ -67,7 +67,7 @@ export function CheckoutFlow({
   };
   const selection: Selection = {
     flights: pick("flights").split(",").filter(Boolean).map(Number),
-    families: pick("families").split(",").filter(Boolean).map(Number),
+    classes: pick("classes").split(",").filter(Boolean).map(Number),
     pax: {
       ADT: Math.max(1, Number(pick("adt") || 1)),
       CHD: Number(pick("chd") || 0),
@@ -88,7 +88,7 @@ export function CheckoutFlow({
 
   const valid =
     selection.flights.length > 0 &&
-    selection.flights.length === selection.families.length;
+    selection.flights.length === selection.classes.length;
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20">
@@ -643,7 +643,7 @@ function ReviewStep({
                   {seg.flight.flight_date} ·{" "}
                   {localTime(seg.flight.dep_at_utc, o.timezone)}–
                   {localTime(seg.flight.arr_at_utc, d.timezone)} ·{" "}
-                  {seg.fare_family?.name}
+                  {seg.booking_class?.name}
                 </div>
               </div>
               <div className="text-sm font-bold text-ink">

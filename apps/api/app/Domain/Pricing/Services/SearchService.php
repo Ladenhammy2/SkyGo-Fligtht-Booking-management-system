@@ -6,7 +6,7 @@ namespace App\Domain\Pricing\Services;
 
 use App\Domain\Booking\Enums\PaxType;
 use App\Models\Airport;
-use App\Models\FareFamily;
+use App\Models\BookingClass;
 use App\Models\Flight;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -15,10 +15,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Public flight search → offers grouped by fare family.
+ * Public flight search → offers grouped by booking class.
  *
  * One-way or return direct flights only. Hidden: unpublished, already-
- * departed, fully sold-out flights, and families that cannot price the
+ * departed, fully sold-out flights, and classes that cannot price the
  * whole pax mix. Short-TTL cache on the normalized query — never
  * authoritative (booking still goes through quote + §6 hold).
  */
@@ -110,7 +110,7 @@ final class SearchService
 
             $offers = $this->offers($flight, $pax);
             if ($offers === []) {
-                continue; // no family can price this mix → not sellable
+                continue; // no class can price this mix → not sellable
             }
 
             $out[] = [
@@ -127,40 +127,40 @@ final class SearchService
     }
 
     /**
-     * Every active fare family that prices the pax mix on this leg,
+     * Every active booking class that prices the pax mix on this leg,
      * cheapest first.
      *
      * @param  array{ADT: int, CHD: int, INF: int}  $pax
-     * @return list<array{family: array{id: int, code: string, name: string, rules: array<string, mixed>|null}, total_minor: int, currency_code: string}>
+     * @return list<array{booking_class: array{id: int, code: string, name: string, cabin: string, rules: array<string, mixed>|null}, total_minor: int, currency_code: string}>
      */
     private function offers(Flight $flight, array $pax): array
     {
         $pricing = app(PricingService::class);
-        $families = FareFamily::query()->withoutGlobalScopes()
+        $classes = BookingClass::query()->withoutGlobalScopes()
             ->where('company_id', $flight->company_id)
             ->where('status', 'active')
             ->orderBy('sort_order')->orderBy('id')
             ->get();
 
-        // A family is only sellable when the flight carries inventory for
-        // its booking class (e.g. no business class on an all-economy plane).
+        // A class is only sellable when the flight carries inventory for it
+        // (e.g. no business class on an all-economy plane).
         $inventoryClasses = DB::table('flight_inventory')
             ->where('flight_id', $flight->id)
             ->pluck('booking_class_id')
             ->flip();
 
         $offers = [];
-        foreach ($families as $family) {
-            if ($family->booking_class_id !== null && ! $inventoryClasses->has($family->booking_class_id)) {
+        foreach ($classes as $class) {
+            if (! $inventoryClasses->has($class->id)) {
                 continue;
             }
             try {
-                $q = $pricing->preview([$flight->id], $pax, $family->id);
+                $q = $pricing->preview([$flight->id], $pax, $class->id);
             } catch (ValidationException) {
-                continue; // family can't price this mix → not an offer
+                continue; // class can't price this mix → not an offer
             }
             $offers[] = [
-                'family' => $q['lines']['fare_family'],
+                'booking_class' => $q['lines']['booking_class'],
                 'total_minor' => $q['total_minor'],
                 'currency_code' => $q['currency_code'],
             ];

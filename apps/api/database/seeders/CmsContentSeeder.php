@@ -21,10 +21,10 @@ class CmsContentSeeder extends Seeder
     private const FAQS = [
         ['faq-baggage-allowance',
             'What baggage is included in my fare?',
-            'It depends on the family you choose. Saver includes one 23kg checked bag plus a 7kg cabin bag. Flex includes two 23kg checked bags plus a 7kg cabin bag. Business includes two 32kg checked bags, a 10kg cabin bag and priority baggage handling. Extra 23kg bags can be added at checkout or later in Manage booking.'],
+            'It depends on the fare type you choose. Economy Promo includes one 23kg checked bag plus a 7kg cabin bag. Economy Flex includes two 23kg checked bags plus a 7kg cabin bag. Business includes two 32kg checked bags, a 10kg cabin bag and priority baggage handling. Extra 23kg bags can be added at checkout or later in Manage booking.'],
         ['faq-change-cancel',
             'Can I change or cancel my flight?',
-            'Yes — Flex and Business fares change for free and are refundable (any fare difference applies). Saver fares change for a fee from $75 and are non-refundable. Manage changes yourself in Manage booking, or contact the Juba team any time.'],
+            'Yes — Flex and Business fares change for free and are refundable (any fare difference applies). Economy Promo fares change for a fee from $75 and are non-refundable. Manage changes yourself in Manage booking, or contact the Juba team any time.'],
         ['faq-extras',
             'How do I add bags, meals, a hotel or a transfer?',
             'Pick them during checkout, or add them later in Manage booking before departure. SkyGo sells extra bags, hot meals, lounge access, priority boarding, sports equipment, Juba airport transfers, partner hotel nights and rental cars.'],
@@ -39,17 +39,17 @@ class CmsContentSeeder extends Seeder
             'Pay online by card, mobile money, or in cash at the Juba airport counter. Your seat is held while payment completes — finish it before the hold timer runs out.'],
         ['faq-miles',
             'Do I earn miles on SkyGo flights?',
-            'Every fare earns miles on the distance flown: Saver earns 50%, Flex earns 100% and Business earns 150%. Your miles total appears on your booking confirmation.'],
+            'Every fare earns miles on the distance flown: Economy Promo earns 50%, Economy Flex earns 100% and Business earns 150%. Your miles total appears on your booking confirmation.'],
         ['faq-seat-selection',
             'Is seat selection included?',
-            'Seat selection is free on Flex and Business fares and paid on Saver. Choose your seat during booking or any time afterwards in Manage booking, subject to availability.'],
+            'Seat selection is free on Flex and Business fares and paid on Economy Promo. Choose your seat during booking or any time afterwards in Manage booking, subject to availability.'],
     ];
 
     /** Homepage promo strip — only banners[0] renders. */
     private const BANNERS = [
         ['home-banner-dubai',
             'Now flying Juba to Dubai',
-            ['tag' => 'New route', 'subtitle' => 'Saver, Flex and Business on every flight — business cabin on the 737.',
+            ['tag' => 'New route', 'subtitle' => 'Economy Promo, Flex and Business on every flight — business cabin on the 737.',
                 'cta_label' => 'Explore Dubai', 'cta_url' => '/destinations/dubai'],
             1],
     ];
@@ -57,8 +57,8 @@ class CmsContentSeeder extends Seeder
     /** /offers page — offers[0] is the hero, the rest render as cards. */
     private const OFFERS = [
         ['offer-regional-fares',
-            'Saver fares across the network',
-            ['tag' => 'Deal', 'body' => 'Juba to Wau, Entebbe, Nairobi and beyond — search any route and Saver prices apply automatically at checkout.',
+            'Economy Promo fares across the network',
+            ['tag' => 'Deal', 'body' => 'Juba to Wau, Entebbe, Nairobi and beyond — search any route and Economy Promo prices apply automatically at checkout.',
                 'cta_label' => 'Browse destinations →', 'cta_url' => '/destinations'],
             1],
         ['offer-dubai-business',

@@ -34,12 +34,26 @@ pnpm install
 pnpm --filter @skygo/api-client run generate   # after API serves openapi.json
 ```
 
-## Run (each in its own terminal)
+## Run (auto-start — XAMPP)
+
+The stack self-starts at Windows logon — no manual servers needed:
+
+- `skygo-up.bat` (repo root) starts whatever is missing: MariaDB, Apache,
+  `schedule:work` (runs the every-minute jobs AND drains the queue via
+  `queue:work --stop-when-empty`, same pattern as the pay project), Reverb,
+  and `next dev` on :3000. Idempotent — safe to re-run after a crash.
+- `start-skygo.vbs` in the user Startup folder invokes the bat with no
+  console window at every logon.
+
+Then browse `http://localhost/flight` (web), `http://localhost/flight/admin`
+(admin SPA — rebuild `apps/admin` to refresh it), `http://localhost/flight/api`.
+
+Manual alternative (each in its own terminal):
 
 ```bash
 php apps/api/artisan serve            # API      → http://localhost:8000
-php apps/api/artisan queue:work       # jobs
-php apps/api/artisan schedule:work    # scheduler (hold expiry etc.)
+php apps/api/artisan queue:work       # jobs (optional — scheduler drains too)
+php apps/api/artisan schedule:work    # scheduler (hold expiry + queue drain)
 php apps/api/artisan reverb:start     # websockets → ws://localhost:8080
 pnpm --filter @skygo/web dev          # customer site → http://localhost:3000
 pnpm --filter @skygo/admin dev        # admin       → http://localhost:5173

@@ -7,10 +7,10 @@ use App\Domain\Pricing\Enums\DiscountAppliesTo;
 use App\Domain\Pricing\Enums\Measure;
 use App\Domain\Pricing\Enums\TaxScope;
 use App\Domain\Pricing\Enums\TripType;
+use App\Models\BookingClass;
 use App\Models\Currency;
 use App\Models\ExchangeRate;
 use App\Models\Fare;
-use App\Models\FareFamily;
 use App\Models\Flight;
 use App\Models\PriceQuote;
 use App\Models\PromoCode;
@@ -43,11 +43,11 @@ class PricingService
         array $flightIds,
         array $pax,
         ?string $promoCode = null,
-        ?int $fareFamilyId = null,
+        ?int $bookingClassId = null,
     ): PriceQuote {
         [$adt, $chd, $inf, $legs, $companyId, $trip] = $this->resolveLegs($flightIds, $pax);
         $flightIds = array_values(array_map('intval', $legs->pluck('id')->all()));
-        $quoteKey = $this->quoteKey($companyId, $flightIds, $pax, $promoCode, $fareFamilyId);
+        $quoteKey = $this->quoteKey($companyId, $flightIds, $pax, $promoCode, $bookingClassId);
 
         // Idempotent under concurrency — the unique key wins; losers read.
         $existing = PriceQuote::query()->withoutGlobalScopes()
@@ -60,7 +60,7 @@ class PricingService
             $existing->delete();
         }
 
-        $computed = $this->compute($legs, $adt, $chd, $inf, $trip, $fareFamilyId, $promoCode, $companyId);
+        $computed = $this->compute($legs, $adt, $chd, $inf, $trip, $bookingClassId, $promoCode, $companyId);
 
         try {
             return PriceQuote::query()->withoutGlobalScopes()
@@ -91,11 +91,11 @@ class PricingService
      * @param  array<string, int>  $pax
      * @return array<string, mixed>
      */
-    public function preview(array $flightIds, array $pax, ?int $fareFamilyId = null): array
+    public function preview(array $flightIds, array $pax, ?int $bookingClassId = null): array
     {
         [$adt, $chd, $inf, $legs, $companyId, $trip] = $this->resolveLegs($flightIds, $pax);
 
-        return $this->compute($legs, $adt, $chd, $inf, $trip, $fareFamilyId, null, $companyId);
+        return $this->compute($legs, $adt, $chd, $inf, $trip, $bookingClassId, null, $companyId);
     }
 
     /**
@@ -139,16 +139,16 @@ class PricingService
      */
     private function compute(
         Collection $legs, int $adt, int $chd, int $inf,
-        TripType $trip, ?int $familyId, ?string $promoCode, int $companyId,
+        TripType $trip, ?int $classId, ?string $promoCode, int $companyId,
     ): array {
         /** @var array<string, int> $pax */
         $pax = [PaxType::ADT->value => $adt, PaxType::CHD->value => $chd, PaxType::INF->value => $inf];
         $totalPax = $adt + $chd + $inf;
 
         // ---- resolve fares -------------------------------------------------
-        // One fare family for the whole journey: cheapest family that prices
+        // One booking class for the whole journey: cheapest class that prices
         // every leg for every pax type in the mix.
-        $family = $this->pickFamily($legs, $pax, $trip, $familyId, $companyId);
+        $class = $this->pickClass($legs, $pax, $trip, $classId, $companyId);
         $baseLines = [];
         $fareIds = [];
         $currency = null;
@@ -161,7 +161,7 @@ class PricingService
             }
             // plan[i] prices leg i; a round-trip fare appears once and covers
             // the whole journey (no return-leg entry).
-            $plan = $this->farePlan($legs, $type, $trip, $family);
+            $plan = $this->farePlan($legs, $type, $trip, $class);
             if ($plan === null) {
                 throw ValidationException::withMessages([
                     'fare' => ["No applicable fare for {$type->value} on this journey."],
@@ -252,9 +252,10 @@ class PricingService
             ])->values()->all(),
             'lines' => [
                 'items' => array_merge($baseLines, $taxLines, $discountLines),
-                'fare_family' => [
-                    'id' => $family->id, 'code' => $family->code,
-                    'name' => $family->name, 'rules' => $family->rules,
+                'booking_class' => [
+                    'id' => $class->id, 'code' => $class->code,
+                    'name' => $class->name, 'cabin' => $class->cabin->value,
+                    'rules' => $class->rules,
                 ],
                 'rounding' => 'line-level half-up to minor unit; total = sum of rounded lines',
             ],
@@ -263,30 +264,30 @@ class PricingService
     }
 
     /**
-     * Cheapest family that can price every pax type on every leg.
+     * Cheapest booking class that can price every pax type on every leg.
      *
      * @param  Collection<int, Flight>  $legs
      * @param  array<string, int>  $pax
      */
-    private function pickFamily(
-        Collection $legs, array $pax, TripType $trip, ?int $familyId, int $companyId,
-    ): FareFamily {
-        $families = FareFamily::query()->withoutGlobalScopes()
+    private function pickClass(
+        Collection $legs, array $pax, TripType $trip, ?int $classId, int $companyId,
+    ): BookingClass {
+        $classes = BookingClass::query()->withoutGlobalScopes()
             ->where('company_id', $companyId)->where('status', 'active')
-            ->when($familyId !== null, fn ($q) => $q->whereKey($familyId))
+            ->when($classId !== null, fn ($q) => $q->whereKey($classId))
             ->with(['fares' => fn ($q) => $q->where('status', 'active')])
             ->get();
 
         $best = null;
         $bestPrice = PHP_INT_MAX;
-        foreach ($families as $family) {
+        foreach ($classes as $class) {
             $total = 0;
             $covers = true;
             foreach ($pax as $typeKey => $qty) {
                 if ($qty === 0) {
                     continue;
                 }
-                $plan = $this->farePlan($legs, PaxType::from($typeKey), $trip, $family);
+                $plan = $this->farePlan($legs, PaxType::from($typeKey), $trip, $class);
                 if ($plan === null) {
                     $covers = false;
                     break;
@@ -296,14 +297,14 @@ class PricingService
                 }
             }
             if ($covers && $total < $bestPrice) {
-                $best = $family;
+                $best = $class;
                 $bestPrice = $total;
             }
         }
 
         if ($best === null) {
             throw ValidationException::withMessages([
-                'fare_family' => ['No fare family prices every leg for this pax mix.'],
+                'booking_class' => ['No booking class prices every leg for this pax mix.'],
             ]);
         }
 
@@ -314,19 +315,19 @@ class PricingService
      * Per-pax-type fare plan aligned to legs: [outbound fare, return fare?].
      * On a round trip an RT fare covers the whole journey (plan has one
      * entry); otherwise each leg carries its own one-way fare. Null when
-     * the family cannot cover the journey for this pax type.
+     * the class cannot cover the journey for this pax type.
      *
      * @param  Collection<int, Flight>  $legs
      * @return list<Fare>|null
      */
-    private function farePlan(Collection $legs, PaxType $type, TripType $trip, FareFamily $family): ?array
+    private function farePlan(Collection $legs, PaxType $type, TripType $trip, BookingClass $class): ?array
     {
         $legList = $legs->values();
         $outLeg = $legList->first();
         if ($outLeg === null) {
             return null;
         }
-        $outFare = $this->resolveFare($outLeg, $type, $trip, $family);
+        $outFare = $this->resolveFare($outLeg, $type, $trip, $class);
         if ($outFare === null) {
             return null;
         }
@@ -335,7 +336,7 @@ class PricingService
         }
         $plan = [$outFare];
         foreach ($legList->skip(1) as $leg) {
-            $f = $this->resolveFare($leg, $type, TripType::OneWay, $family);
+            $f = $this->resolveFare($leg, $type, TripType::OneWay, $class);
             if ($f === null) {
                 return null;
             }
@@ -346,12 +347,12 @@ class PricingService
     }
 
     private function resolveFare(
-        Flight $leg, PaxType $type, TripType $trip, FareFamily $family,
+        Flight $leg, PaxType $type, TripType $trip, BookingClass $class,
     ): ?Fare {
         $wants = $trip === TripType::RoundTrip
             ? [TripType::RoundTrip, TripType::OneWay]
             : [TripType::OneWay];
-        $valid = $family->fares
+        $valid = $class->fares
             ->where('route_id', $leg->route_id)
             ->where('pax_type', $type)
             ->filter(fn (Fare $f): bool => in_array($f->trip_type, $wants, true)
@@ -459,7 +460,7 @@ class PricingService
      * @param  array<string, int>  $pax
      */
     private function quoteKey(
-        int $companyId, array $flightIds, array $pax, ?string $promoCode, ?int $familyId,
+        int $companyId, array $flightIds, array $pax, ?string $promoCode, ?int $classId,
     ): string {
         ksort($pax);
         $ids = $flightIds;
@@ -467,7 +468,7 @@ class PricingService
         $json = json_encode([
             'flights' => $ids, 'pax' => $pax,
             'promo' => $promoCode !== null ? strtoupper($promoCode) : null,
-            'family' => $familyId,
+            'class' => $classId,
         ]);
         if ($json === false) {
             throw new \RuntimeException('Quote key payload is not JSON-encodable.');

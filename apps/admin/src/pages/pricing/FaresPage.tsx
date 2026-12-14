@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ColumnDef, SortingState, Updater } from "@tanstack/react-table";
 import { DataTable, DateTimeText, MoneyText, StatusBadge } from "@skygo/ui";
 import { useBulkFares, useResourceList } from "@/api/hooks";
-import type { BookingClass, Fare, FareFamily, NetworkRoute, PaxTypeCode, TripTypeCode } from "@/api/types";
+import type { BookingClass, Fare, NetworkRoute, PaxTypeCode, TripTypeCode } from "@/api/types";
 import { ApiError } from "@/api/client";
 import { Button, Card, ErrorText, Field, Input, Select } from "@/components/ui";
 import { SearchSelect, type SearchPick } from "@/components/SearchSelect";
@@ -36,9 +36,9 @@ const columns: ColumnDef<Fare>[] = [
     },
   },
   {
-    id: "family",
-    header: "Family",
-    cell: ({ row }) => row.original.fare_family?.code ?? `#${String(row.original.fare_family_id)}`,
+    id: "class",
+    header: "Class",
+    cell: ({ row }) => row.original.booking_class?.code ?? `#${String(row.original.booking_class_id)}`,
   },
   { accessorKey: "pax_type", header: "Pax" },
   {
@@ -81,7 +81,6 @@ export default function FaresPage() {
 
   /* bulk editor state */
   const [routes, setRoutes] = useState<SearchPick[]>([]);
-  const [family, setFamily] = useState<SearchPick | null>(null);
   const [bookingClass, setBookingClass] = useState<SearchPick | null>(null);
   const [pax, setPax] = useState<PaxTypeCode>("ADT");
   const [trip, setTrip] = useState<TripTypeCode>("one_way");
@@ -96,14 +95,13 @@ export default function FaresPage() {
   const submitBulk = async () => {
     setError(null);
     setNotice(null);
-    if (routes.length === 0 || !family || !bookingClass || amount === "" || !from || !to) {
-      setError("Pick at least one route plus family, class, amount and validity window.");
+    if (routes.length === 0 || !bookingClass || amount === "" || !from || !to) {
+      setError("Pick at least one route plus class, amount and validity window.");
       return;
     }
     try {
       await bulk.mutateAsync({
         route_ids: routes.map((r) => r.id),
-        fare_family_id: family.id,
         booking_class_id: bookingClass.id,
         pax_type: pax,
         trip_type: trip,
@@ -165,15 +163,6 @@ export default function FaresPage() {
               </div>
             </Field>
           </div>
-          <Field label="Fare family">
-            <SearchSelect<FareFamily>
-              endpoint="/admin/fare-families?status=active"
-              value={family}
-              onChange={setFamily}
-              getLabel={(f) => `${f.code} — ${f.name}`}
-              getHint={(f) => f.cabin.replace("_", " ")}
-            />
-          </Field>
           <Field label="Booking class">
             <SearchSelect<BookingClass>
               endpoint="/admin/booking-classes"

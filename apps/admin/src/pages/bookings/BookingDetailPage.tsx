@@ -100,7 +100,7 @@ export default function BookingDetailPage() {
                     </span>
                     <StatusBadge status={s.flight.flight_number} />
                     <span className="text-xs text-(--color-text-muted)">
-                      {s.fare_family?.code ?? ""} · {money(s.fare_minor)}
+                      {s.booking_class?.code ?? ""} · {money(s.fare_minor)}
                     </span>
                     <span className="ml-auto text-sm">
                       {s.flight.flight_date}{" "}

@@ -1,18 +1,18 @@
 <?php
 
 declare(strict_types=1);
-use App\Models\FareFamily;
+use App\Models\BookingClass;
 use App\Models\Flight;
 use App\Models\FlightInventory;
 
 // e2e fixture: two same-route published flights (SK99{tag}8/SK99{tag}9,
-// +60d) with inventory on the route-priced family — idempotent: an
+// +60d) with inventory on the route-priced class — idempotent: an
 // existing pair is reset to scheduled rather than duplicated. Echoes ids
 // as JSON. Throwaway.
 
 $src = Flight::query()->withoutGlobalScopes()->findOrFail(131);
-$family = FareFamily::query()->withoutGlobalScopes()
-    ->where('company_id', $src->company_id)->whereNotNull('booking_class_id')
+$cls = BookingClass::query()->withoutGlobalScopes()
+    ->where('company_id', $src->company_id)
     ->whereHas('fares', fn ($q) => $q->where('route_id', $src->route_id))
     ->firstOrFail();
 
@@ -41,11 +41,11 @@ foreach ([["SK99{$tag}8", 60], ["SK99{$tag}9", 61]] as [$no, $days]) {
     $f->est_arr_at_utc = null;
     $f->save();
     FlightInventory::query()->updateOrCreate(
-        ['flight_id' => $f->id, 'booking_class_id' => $family->booking_class_id],
+        ['flight_id' => $f->id, 'booking_class_id' => $cls->id],
         ['cabin' => 'economy', 'authorized' => 40, 'sold' => 0, 'held' => 0],
     );
     $ids[] = $f->id;
 }
 
-echo json_encode(['flight_id' => $ids[0], 'alt_id' => $ids[1], 'family_id' => $family->id,
+echo json_encode(['flight_id' => $ids[0], 'alt_id' => $ids[1], 'cls_id' => $cls->id,
     'flight_number' => "SK99{$tag}8", 'alt_number' => "SK99{$tag}9"]);

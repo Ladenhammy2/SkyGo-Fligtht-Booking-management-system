@@ -114,7 +114,7 @@ class AdminBookingController extends Controller
         $v = $request->validated();
         $booking = $this->bookings->createDraft(
             array_values(array_map('intval', $v['flights'])),
-            array_values(array_map('intval', $v['families'])),
+            array_values(array_map('intval', $v['classes'])),
             [
                 'ADT' => (int) ($v['pax']['ADT'] ?? 0),
                 'CHD' => (int) ($v['pax']['CHD'] ?? 0),
@@ -277,6 +277,6 @@ class AdminBookingController extends Controller
 
     private function loadDetail(Booking $booking): Booking
     {
-        return $booking->loadMissing(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.fareFamily', 'segments.hold.seats', 'passengers', 'ancillaries.ancillary', 'ancillaries.passenger', 'ancillaries.segment', 'statusEvents.actor']);
+        return $booking->loadMissing(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.bookingClass', 'segments.hold.seats', 'passengers', 'ancillaries.ancillary', 'ancillaries.passenger', 'ancillaries.segment', 'statusEvents.actor']);
     }
 }

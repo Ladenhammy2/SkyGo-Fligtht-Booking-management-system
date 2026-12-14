@@ -12,10 +12,11 @@ use App\Domain\Servicing\Services\RefundService;
 use App\Domain\Servicing\Services\ServicingService;
 use App\Models\ApprovalRequest;
 use App\Models\Booking;
+use App\Models\BookingClass;
 use App\Models\BookingOtp;
 use App\Models\Fare;
-use App\Models\FareFamily;
 use App\Models\Flight;
+use App\Models\FlightInventory;
 use App\Models\FlightSeat;
 use App\Models\LedgerJournal;
 use App\Models\Payment;
@@ -175,13 +176,13 @@ test('change quote prices diff + fee; apply moves inventory atomically', functio
     $b = svcPaidBooking($ctx);
     $svc = app(ServicingService::class);
 
-    $q = $svc->quoteChange($b, 0, $alt->id, $ctx['family']->id);
-    expect($q['fare_diff_minor'])->toBe(0)        // same fare family/date band
+    $q = $svc->quoteChange($b, 0, $alt->id, $ctx['cls']->id);
+    expect($q['fare_diff_minor'])->toBe(0)        // same booking class/date band
         ->and($q['change_fee_minor'])->toBe(2500)
         ->and($q['total_due_minor'])->toBe(2500);
 
     $soldBefore = svcSold($ctx, $ctx['flight']->id);
-    $r = $svc->applyChange($b->refresh(), 0, $alt->id, $ctx['family']->id);
+    $r = $svc->applyChange($b->refresh(), 0, $alt->id, $ctx['cls']->id);
 
     expect($r['booking']->segments->first()->flight_id)->toBe($alt->id)
         ->and(svcSold($ctx, $alt->id))->toBe(1)                        // new sold
@@ -194,16 +195,19 @@ test('change quote prices diff + fee; apply moves inventory atomically', functio
 test('change down-fare opens a refund for the difference', function (): void {
     $ctx = bkFixture(['seat_selection' => 'free', 'refundable' => true, 'changeable' => true, 'change_fee_minor' => 0]);
     $alt = svcAltFlight($ctx);
-    // cheaper fare on the same family — the fixture prices per family; use a lower family
-    $cheap = FareFamily::factory()->create([
-        'company_id' => $ctx['company']->id, 'code' => 'SAVER',
-        'booking_class_id' => $ctx['cls']->id,
+    // cheaper fare under a different class — with its own inventory on the new flight
+    $cheap = BookingClass::factory()->create([
+        'company_id' => $ctx['company']->id, 'code' => 'K',
         'rules' => ['refundable' => false, 'changeable' => true, 'change_fee_minor' => 0],
     ]);
     Fare::factory()->create([
         'company_id' => $ctx['company']->id, 'route_id' => $ctx['route']->id,
-        'fare_family_id' => $cheap->id, 'booking_class_id' => $ctx['cls']->id,
+        'booking_class_id' => $cheap->id,
         'pax_type' => 'ADT', 'amount_minor' => 6000,
+    ]);
+    FlightInventory::factory()->create([
+        'flight_id' => $alt->id, 'booking_class_id' => $cheap->id,
+        'cabin' => 'economy', 'authorized' => 10, 'sold' => 0, 'held' => 0,
     ]);
     $b = svcPaidBooking($ctx);
 
@@ -219,7 +223,7 @@ test('non-changeable and cross-route changes are rejected', function (): void {
     $alt = svcAltFlight($ctx);
     $b = svcPaidBooking($ctx);
 
-    app(ServicingService::class)->quoteChange($b, 0, $alt->id, $ctx['family']->id);
+    app(ServicingService::class)->quoteChange($b, 0, $alt->id, $ctx['cls']->id);
 })->throws(HttpException::class);
 
 test('racing changes — exactly one wins, inventory stays balanced', function (): void {
@@ -229,12 +233,12 @@ test('racing changes — exactly one wins, inventory stays balanced', function (
     try {
         // a fully-settled booking, committed by a real process (the test tx
         // can't see worker rows and workers can't see the test tx)
-        $pay = bkWorker(['svcpay', $fx['flight_ids'][0], $fx['family_id']]);
+        $pay = bkWorker(['svcpay', $fx['flight_ids'][0], $fx['cls_id']]);
         expect($pay['code'])->toBe(0, 'svcpay: '.$pay['err']);
         $bookingId = (int) json_decode($pay['out'], true)['booking_id'];
 
         // two real processes apply the same change concurrently
-        $out = bkParallelWorkers(2, ['svcchange', $bookingId, $fx['flight_ids'][1], $fx['family_id']]);
+        $out = bkParallelWorkers(2, ['svcchange', $bookingId, $fx['flight_ids'][1], $fx['cls_id']]);
         expect(collect($out['codes'])->filter(fn ($c) => $c === 0)->count())->toBe(1,
             'svcchange: '.implode(' | ', $out['err']))
             ->and(collect($out['codes'])->filter(fn ($c) => $c === 1)->count())->toBe(1);

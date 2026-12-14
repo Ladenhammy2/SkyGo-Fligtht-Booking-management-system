@@ -3,31 +3,36 @@ export const API =
 
 export type AirportPick = { iata: string; city: string; name: string };
 
-export type FareFamilyOffer = {
-  family: {
+export type ClassRules = {
+  refundable?: boolean;
+  refund_fee_minor?: number;
+  changeable?: boolean;
+  change_fee_minor?: number;
+  baggage_pieces?: number;
+  baggage_weight_kg?: number;
+  seat_selection?: "free" | "paid" | "none";
+  mileage_pct?: number;
+  priority_boarding?: boolean;
+};
+
+export type ClassOffer = {
+  booking_class: {
     id: number;
     code: string;
     name: string;
-    rules: {
-      refundable?: boolean;
-      change_fee_minor?: number;
-      baggage_pieces?: number;
-      baggage_weight_kg?: number;
-      seat_selection?: "free" | "paid";
-      mileage_pct?: number;
-      priority_boarding?: boolean;
-    } | null;
+    cabin?: string;
+    rules: ClassRules | null;
   };
   total_minor: number;
   currency_code: string;
 };
 
 /**
- * One-line human summary of a fare family's rules, e.g.
+ * One-line human summary of a booking class's fare rules, e.g.
  * "1×23kg bag · seat selection paid · refundable".
  */
 export function fareTerms(
-  rules: FareFamilyOffer["family"]["rules"],
+  rules: ClassRules | null,
   currency: string,
 ): string {
   const r = rules ?? {};
@@ -41,11 +46,13 @@ export function fareTerms(
   bits.push(
     r.refundable
       ? "refundable"
-      : r.change_fee_minor
-        ? `changes ${money(r.change_fee_minor, currency)}`
-        : r.change_fee_minor === 0
-          ? "free changes"
-          : "non-refundable",
+      : r.changeable === false
+        ? "no changes"
+        : r.change_fee_minor
+          ? `changes ${money(r.change_fee_minor, currency)}`
+          : r.change_fee_minor === 0
+            ? "free changes"
+            : "non-refundable",
   );
   return bits.join(" · ");
 }
@@ -65,7 +72,7 @@ export type FlightCard = {
 
 export type SearchLeg = {
   flight: FlightCard;
-  offers: FareFamilyOffer[];
+  offers: ClassOffer[];
   availability: { by_cabin: Record<string, number>; sellable: number };
 };
 
@@ -179,11 +186,11 @@ export type BookingSegment = {
       destination: { iata_code: string; municipality: string | null; timezone: string | null };
     };
   };
-  fare_family: {
+  booking_class: {
     id: number;
     code: string;
     name: string;
-    rules: FareFamilyOffer["family"]["rules"];
+    rules: ClassRules | null;
   } | null;
   fare_minor: number;
   hold: {
@@ -352,7 +359,7 @@ const tk = (pnr: string, token: string, suffix = "") =>
 export function createBooking(
   v: {
     flights: number[];
-    families: number[];
+    classes: number[];
     pax: Pax;
     contact_email: string;
     contact_phone?: string;
@@ -711,14 +718,14 @@ export interface ChangeResult {
 
 export function manageChangeQuote(
   pnr: string, token: string,
-  v: { leg: number; flight_id: number; fare_family_id: number },
+  v: { leg: number; flight_id: number; booking_class_id: number },
 ): Promise<ChangeQuote> {
   return send<ChangeQuote>(mg(pnr, token, "/change/quote"), "POST", v);
 }
 
 export async function manageChange(
   pnr: string, token: string, manageToken: string,
-  v: { leg: number; flight_id: number; fare_family_id: number },
+  v: { leg: number; flight_id: number; booking_class_id: number },
 ): Promise<ChangeResult> {
   const r = await sendRaw<{
     data: Booking; due_minor: number;

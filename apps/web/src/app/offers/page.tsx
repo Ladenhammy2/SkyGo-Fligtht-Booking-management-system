@@ -5,25 +5,25 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Offers",
   description:
-    "SkyGo exclusive offers — fares, families and seasonal deals across the network.",
+    "SkyGo exclusive offers — fares and seasonal deals across the network.",
 };
 
 const PERKS = [
   {
-    code: "SAVER",
-    title: "Saver fares",
+    code: "K",
+    title: "Economy Promo",
     body: "Lowest price, no frills — 1×23 kg bag, paid seat selection.",
     tag: "From JUB daily",
   },
   {
-    code: "FLEX",
-    title: "Flex fares",
+    code: "Y",
+    title: "Economy Flex",
     body: "Refundable, free seat selection, 2×23 kg, priority boarding.",
     tag: "Business favourite",
   },
   {
-    code: "BIZ",
-    title: "Business",
+    code: "J",
+    title: "Business Flex",
     body: "Full-flat comfort where equipped, lounge access, 2×32 kg.",
     tag: "JUB–DXB · JUB–NBO",
   },
@@ -58,11 +58,11 @@ export default async function OffersPage() {
               {hero?.payload?.tag ?? "Seasonal"}
             </span>
             <h2 className="mt-4 font-display text-4xl font-black md:text-5xl">
-              {hero?.title ?? "Up to 20% off Saver"}
+              {hero?.title ?? "Up to 20% off Economy Promo"}
             </h2>
             <p className="mt-2 max-w-lg text-white/80">
               {hero?.payload?.body ??
-                "Network-wide sale on selected travel dates. Search any route — discounted Saver prices appear automatically at checkout."}
+                "Network-wide sale on selected travel dates. Search any route — discounted Economy Promo prices appear automatically at checkout."}
             </p>
             <Link
               href={hero?.payload?.cta_url ?? "/"}
@@ -97,7 +97,7 @@ export default async function OffersPage() {
           </div>
         )}
 
-        {/* fare family perks */}
+        {/* fare type perks */}
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {PERKS.map((p) => (
             <div

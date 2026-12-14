@@ -25,7 +25,7 @@ beforeEach(function (): void {
 
 /**
  * Create an ancillary product; $prices is a list of
- * [route_id|null, fare_family_id|null, amount_minor] rows.
+ * [route_id|null, booking_class_id|null, amount_minor] rows.
  *
  * @param  array<string, mixed>  $attrs
  * @param  list<array{0: int|null, 1: int|null, 2: int}>  $prices
@@ -40,9 +40,9 @@ function ancProduct(array $ctx, array $attrs = [], array $prices = [[null, null,
         'refundable' => true,
         'void_hours' => 24,
     ], $attrs));
-    foreach ($prices as [$routeId, $familyId, $amount]) {
+    foreach ($prices as [$routeId, $classId, $amount]) {
         $a->prices()->create([
-            'route_id' => $routeId, 'fare_family_id' => $familyId,
+            'route_id' => $routeId, 'booking_class_id' => $classId,
             'seat_type' => null, 'currency_code' => 'USD',
             'amount_minor' => $amount, 'status' => 'active',
         ]);
@@ -101,35 +101,35 @@ test('catalogue offers per-scope options: booking, passenger, segment, pax×segm
         ->toEqualCanonicalizing([$p1->id, $p2->id]);
 });
 
-test('price precedence: route+family > family > route > network base', function (): void {
+test('price precedence: route+class > class > route > network base', function (): void {
     $ctx = bkFixture();
     $routeId = $ctx['route']->id;
-    $familyId = $ctx['family']->id;
+    $classId = $ctx['cls']->id;
     $b = bkHeld($ctx);
     $svc = app(AncillaryService::class);
 
     // each product has exactly one precedence level on top of a base row
-    $routeFamily = ancProduct($ctx, ['code' => 'A'], [[null, null, 1000], [$routeId, $familyId, 999]]);
-    $familyOnly = ancProduct($ctx, ['code' => 'B'], [[null, null, 1000], [null, $familyId, 888]]);
+    $routeClass = ancProduct($ctx, ['code' => 'A'], [[null, null, 1000], [$routeId, $classId, 999]]);
+    $classOnly = ancProduct($ctx, ['code' => 'B'], [[null, null, 1000], [null, $classId, 888]]);
     $routeOnly = ancProduct($ctx, ['code' => 'C'], [[null, null, 1000], [$routeId, null, 777]]);
     $base = ancProduct($ctx, ['code' => 'D'], [[null, null, 1000]]);
 
-    expect($svc->priceFor($routeFamily, $routeId, $familyId))->toBe(999)
-        ->and($svc->priceFor($familyOnly, $routeId, $familyId))->toBe(888)
-        ->and($svc->priceFor($routeOnly, $routeId, $familyId))->toBe(777)
-        ->and($svc->priceFor($base, $routeId, $familyId))->toBe(1000)
-        // a family price must not leak to other families
-        ->and($svc->priceFor($familyOnly, $routeId, 999999))->toBe(1000)
-        ->and($svc->priceFor($routeFamily, null, null))->toBe(1000);
+    expect($svc->priceFor($routeClass, $routeId, $classId))->toBe(999)
+        ->and($svc->priceFor($classOnly, $routeId, $classId))->toBe(888)
+        ->and($svc->priceFor($routeOnly, $routeId, $classId))->toBe(777)
+        ->and($svc->priceFor($base, $routeId, $classId))->toBe(1000)
+        // a class price must not leak to other classes
+        ->and($svc->priceFor($classOnly, $routeId, 999999))->toBe(1000)
+        ->and($svc->priceFor($routeClass, null, null))->toBe(1000);
 
     $cat = collect($svc->catalogue($b))->keyBy('code');
     expect($cat['A']['options'][0]['unit_minor'])->toBe(999);
 });
 
-test('family-included rows price at zero — free ancillaries', function (): void {
+test('class-included rows price at zero — free ancillaries', function (): void {
     $ctx = bkFixture();
     $a = ancProduct($ctx, ['code' => 'PRBRD', 'category' => 'priority'],
-        [[null, null, 2500], [null, $ctx['family']->id, 0]]);
+        [[null, null, 2500], [null, $ctx['cls']->id, 0]]);
     $b = bkHeld($ctx);
 
     $cat = collect(app(AncillaryService::class)->catalogue($b))->keyBy('code');

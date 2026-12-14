@@ -27,7 +27,7 @@ const PAGES: Record<string, InfoPage> = {
       "Juba's airline — connecting South Sudan to East Africa and the Gulf.",
     body: [
       "SkyGo Airways flies from its hub at Juba International Airport to Nairobi, Dubai, Addis Ababa, Entebbe and Wau. We started with a simple conviction: East African travellers deserve an airline that treats a seat home like a promise, not a product.",
-      "Every route is operated with modern narrow-body aircraft, priced in USD with SSP accepted at all stations, and sold in three honest families — Saver, Flex and Business — so the fare you see is the fare you understand.",
+      "Every route is operated with modern narrow-body aircraft, priced in USD with SSP accepted at all stations, and sold as honest fare types — Economy Promo, Economy Flex and Business — so the fare you see is the fare you understand.",
     ],
   },
   contact: {
@@ -44,7 +44,7 @@ const PAGES: Record<string, InfoPage> = {
     summary: "The contract between you and SkyGo Airways Ltd.",
     body: [
       "Carriage is subject to the SkyGo Conditions of Carriage and the fare rules shown at booking. Fares are quoted in USD; taxes and fees are itemised before payment.",
-      "Saver fares are non-refundable; Flex and Business fares are refundable as shown in the fare rules. Name changes and date changes attract the fee shown for your family.",
+      "Promo fares are non-refundable; Flex and Business fares are refundable as shown in the fare rules. Name changes and date changes attract the fee shown for your fare type.",
       "SkyGo's liability follows the Montreal Convention 1999 where it applies.",
     ],
   },
@@ -58,19 +58,19 @@ const PAGES: Record<string, InfoPage> = {
   },
   baggage: {
     title: "Baggage",
-    summary: "What's included in each family.",
+    summary: "What's included in each fare type.",
     body: [
-      "Saver: 1 × 23 kg checked bag + 7 kg cabin bag. Seat selection paid.",
-      "Flex: 2 × 23 kg checked bags + 7 kg cabin bag. Seat selection included.",
+      "Economy Promo: 1 × 23 kg checked bag + 7 kg cabin bag. Seat selection paid.",
+      "Economy Flex: 2 × 23 kg checked bags + 7 kg cabin bag. Seat selection included.",
       "Business: 2 × 32 kg checked bags + 10 kg cabin bag + priority baggage.",
       "Extra bags can be added at booking or via Manage booking at the per-route ancillary price.",
     ],
   },
   fares: {
-    title: "Fare families",
-    summary: "Saver · Flex · Business — pick your shape.",
+    title: "Fare types",
+    summary: "Promo · Flex · Business — pick your shape.",
     body: [
-      "Every SkyGo fare is a family: the same seat, a different bundle. Saver strips it back to the flight and one bag. Flex adds refundability, seat selection and a second bag. Business is the full cabin where equipped.",
+      "Every SkyGo fare comes in a booking class: the same seat, a different bundle. Economy Promo strips it back to the flight and one bag. Economy Flex adds refundability, seat selection and a second bag. Business is the full cabin where equipped.",
       "Prices shown in search are total for all travellers, in the quoted currency, with all taxes itemised.",
     ],
   },

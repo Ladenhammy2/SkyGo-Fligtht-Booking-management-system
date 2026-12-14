@@ -19,6 +19,7 @@ class BookingClassResource extends JsonResource
             'cabin' => $this->cabin->value,
             'sort_order' => $this->sort_order,
             'is_primary' => $this->is_primary,
+            'rules' => $this->rules,
             'status' => $this->status,
             'created_at' => $this->created_at?->toISOString(),
         ];

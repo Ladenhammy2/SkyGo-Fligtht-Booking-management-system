@@ -12,7 +12,6 @@ use App\Models\Currency;
 use App\Models\Discount;
 use App\Models\ExchangeRate;
 use App\Models\Fare;
-use App\Models\FareFamily;
 use App\Models\Flight;
 use App\Models\PriceQuote;
 use App\Models\PromoCode;
@@ -49,9 +48,9 @@ function prcAirport(string $iata, string $tz = 'Africa/Juba'): Airport
 
 /**
  * Base fixture: company, route JUB→DXB, one flight on 2027-03-10, one
- * fare family, one ADT one-way fare at 100_00 USD. Cases mutate from here.
+ * booking class, one ADT one-way fare at 100_00 USD. Cases mutate from here.
  *
- * @return array{company: Company, route: Route, flight: Flight, family: FareFamily, cls: BookingClass}
+ * @return array{company: Company, route: Route, flight: Flight, cls: BookingClass}
  */
 function prcFixture(string $date = '2027-03-10'): array
 {
@@ -73,16 +72,13 @@ function prcFixture(string $date = '2027-03-10'): array
     $cls = BookingClass::factory()->create([
         'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
     ]);
-    $family = FareFamily::factory()->create([
-        'company_id' => $company->id, 'code' => 'SAVER',
-    ]);
     Fare::factory()->create([
         'company_id' => $company->id, 'route_id' => $route->id,
-        'fare_family_id' => $family->id, 'booking_class_id' => $cls->id,
+        'booking_class_id' => $cls->id,
         'pax_type' => 'ADT', 'amount_minor' => 10000,
     ]);
 
-    return compact('company', 'route', 'flight', 'family', 'cls');
+    return compact('company', 'route', 'flight', 'cls');
 }
 
 function prcFare(array $ctx, array $attrs): Fare
@@ -90,7 +86,6 @@ function prcFare(array $ctx, array $attrs): Fare
     return Fare::factory()->create(array_merge([
         'company_id' => $ctx['company']->id,
         'route_id' => $ctx['route']->id,
-        'fare_family_id' => $ctx['family']->id,
         'booking_class_id' => $ctx['cls']->id,
     ], $attrs));
 }
@@ -117,10 +112,10 @@ function prcPromo(array $ctx, array $discount = [], array $promo = []): PromoCod
     ], $promo));
 }
 
-function prcQuote(array $ctx, array $pax = ['ADT' => 1], ?string $promo = null, ?int $familyId = null, ?array $flightIds = null): PriceQuote
+function prcQuote(array $ctx, array $pax = ['ADT' => 1], ?string $promo = null, ?int $classId = null, ?array $flightIds = null): PriceQuote
 {
     return app(PricingService::class)->quote(
-        $flightIds ?? [$ctx['flight']->id], $pax, $promo, $familyId);
+        $flightIds ?? [$ctx['flight']->id], $pax, $promo, $classId);
 }
 
 /* ------------------------------------------------------------------ */
@@ -133,7 +128,7 @@ test('fare selection scenarios', function (callable $setup, array $pax, int $exp
     $resolved = $setup($ctx);
 
     $q = prcQuote($ctx, $pax, $opts['promo'] ?? null,
-        $opts['family'] ?? (is_int($resolved) ? $resolved : null), $opts['flights'] ?? null);
+        $opts['class'] ?? (is_int($resolved) ? $resolved : null), $opts['flights'] ?? null);
 
     expect($q->base_minor)->toBe($expectBase);
     if (isset($opts['taxes'])) {
@@ -204,38 +199,37 @@ test('fare selection scenarios', function (callable $setup, array $pax, int $exp
             ]);
             Fare::factory()->create([
                 'company_id' => $c['company']->id, 'route_id' => $other->id,
-                'fare_family_id' => $c['family']->id,
                 'booking_class_id' => $c['cls']->id,
                 'pax_type' => 'ADT', 'amount_minor' => 100,
             ]);
         },
         ['ADT' => 1], 10000,
     ],
-    'cheaper family covering all legs wins' => [
+    'cheaper class covering all legs wins' => [
         function (array $c): void {
-            $fam2 = FareFamily::factory()->create([
-                'company_id' => $c['company']->id, 'code' => 'VALUE',
+            $cls2 = BookingClass::factory()->create([
+                'company_id' => $c['company']->id, 'code' => 'K',
             ]);
             Fare::factory()->create([
                 'company_id' => $c['company']->id, 'route_id' => $c['route']->id,
-                'fare_family_id' => $fam2->id, 'booking_class_id' => $c['cls']->id,
+                'booking_class_id' => $cls2->id,
                 'pax_type' => 'ADT', 'amount_minor' => 9000,
             ]);
         },
         ['ADT' => 1], 9000,
     ],
-    'explicit family_id forces selection even if pricier' => [
+    'explicit class_id forces selection even if pricier' => [
         function (array $c): int {
-            $fam2 = FareFamily::factory()->create([
-                'company_id' => $c['company']->id, 'code' => 'FLEX',
+            $cls2 = BookingClass::factory()->create([
+                'company_id' => $c['company']->id, 'code' => 'K',
             ]);
             Fare::factory()->create([
                 'company_id' => $c['company']->id, 'route_id' => $c['route']->id,
-                'fare_family_id' => $fam2->id, 'booking_class_id' => $c['cls']->id,
+                'booking_class_id' => $cls2->id,
                 'pax_type' => 'ADT', 'amount_minor' => 15000,
             ]);
 
-            return $fam2->id;
+            return $cls2->id;
         },
         ['ADT' => 1], 15000,
     ],
@@ -446,7 +440,7 @@ test('pax and journey guards', function (callable $setup, array $pax, ?array $fl
     'infants may not exceed adults' => [
         fn (array $c) => null, ['ADT' => 1, 'INF' => 2], null, 'x',
     ],
-    'no fare for pax type fails family coverage' => [
+    'no fare for pax type fails class coverage' => [
         fn (array $c) => null, ['ADT' => 1, 'CHD' => 1], null, 'x', // no CHD fare exists
     ],
 ]);
@@ -616,18 +610,17 @@ test('price calendar returns daily minima for days with flights', function (): v
         ->assertJsonPath('data.0.currency_code', 'USD');
 });
 
-test('price matrix returns per-family grid rows', function (): void {
+test('price matrix returns per-class grid rows', function (): void {
     seedIdentity();
     $ctx = prcFixture();
 
     getJson("/api/v1/pricing/matrix?route_id={$ctx['route']->id}&date=2027-03-10")
         ->assertOk()
         ->assertJsonPath('data.route_id', $ctx['route']->id)
-        ->assertJsonStructure(['data' => ['families']]);
+        ->assertJsonStructure(['data' => ['classes']]);
 });
 
 test('admin pricing endpoints require authentication', function (): void {
-    getJson('/api/v1/admin/fare-families')->assertUnauthorized();
     getJson('/api/v1/admin/fares')->assertUnauthorized();
     getJson('/api/v1/admin/tax-rules')->assertUnauthorized();
     getJson('/api/v1/admin/promo-codes')->assertUnauthorized();
@@ -645,40 +638,66 @@ test('maker cannot resolve their own staged request', function (): void {
     $maker = staffUser('manager', $company);
     actingAs($maker, 'sanctum');
 
-    $resp = postJson('/api/v1/admin/fare-families', [
-        'code' => 'PREM', 'name' => 'Premium Flex', 'cabin' => 'premium_economy',
-        'rules' => ['refundable' => true, 'baggage_pieces' => 2],
+    Currency::updateOrCreate(['code' => 'USD'], [
+        'name' => 'US Dollar', 'symbol' => '$', 'precision' => 2, 'status' => 'active',
+    ]);
+    $route = Route::factory()->create([
+        'company_id' => $company->id,
+        'origin_airport_id' => prcAirport('JUB')->id,
+        'destination_airport_id' => prcAirport('DXB', 'Asia/Dubai')->id,
+    ]);
+    $cls = BookingClass::factory()->create([
+        'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
+    ]);
+    $resp = postJson('/api/v1/admin/fares', [
+        'route_id' => $route->id, 'booking_class_id' => $cls->id,
+        'pax_type' => 'ADT', 'trip_type' => 'one_way',
+        'currency_code' => 'USD', 'amount_minor' => 10000,
+        'travel_from' => '2027-01-01', 'travel_to' => '2027-12-31',
     ], $hdr)->assertStatus(202);
 
-    expect(FareFamily::query()->withoutGlobalScopes()->where('code', 'PREM')->exists())->toBeFalse();
+    expect(Fare::query()->withoutGlobalScopes()->where('route_id', $route->id)->exists())->toBeFalse();
     $approval = ApprovalRequest::query()->latest('id')->firstOrFail();
-    expect($approval->action)->toBe('pricing.fare_family.upsert');
+    expect($approval->action)->toBe('pricing.fare.upsert');
 
     // maker cannot resolve own request — domain guard (service level)
     app(ApprovalService::class)
         ->approve($approval, $maker);
 })->throws(ValidationException::class, 'Maker-checker');
 
-test('fare family create staged then applied on approval', function (): void {
+test('fare create staged then applied on approval', function (): void {
     seedIdentity();
     $company = skygoCompany();
     $hdr = ['X-Company-Id' => (string) $company->id];
     actingAs(staffUser('manager', $company), 'sanctum');
 
-    postJson('/api/v1/admin/fare-families', [
-        'code' => 'PREM', 'name' => 'Premium Flex', 'cabin' => 'premium_economy',
-        'rules' => ['refundable' => true, 'baggage_pieces' => 2],
+    Currency::updateOrCreate(['code' => 'USD'], [
+        'name' => 'US Dollar', 'symbol' => '$', 'precision' => 2, 'status' => 'active',
+    ]);
+    $route = Route::factory()->create([
+        'company_id' => $company->id,
+        'origin_airport_id' => prcAirport('JUB')->id,
+        'destination_airport_id' => prcAirport('DXB', 'Asia/Dubai')->id,
+    ]);
+    $cls = BookingClass::factory()->create([
+        'company_id' => $company->id, 'code' => 'Y', 'cabin' => 'economy',
+    ]);
+    postJson('/api/v1/admin/fares', [
+        'route_id' => $route->id, 'booking_class_id' => $cls->id,
+        'pax_type' => 'ADT', 'trip_type' => 'one_way',
+        'currency_code' => 'USD', 'amount_minor' => 10000,
+        'travel_from' => '2027-01-01', 'travel_to' => '2027-12-31',
     ], $hdr)->assertStatus(202);
 
     $approval = ApprovalRequest::query()->latest('id')->firstOrFail();
-    expect(FareFamily::query()->withoutGlobalScopes()->where('code', 'PREM')->exists())->toBeFalse();
+    expect(Fare::query()->withoutGlobalScopes()->where('route_id', $route->id)->exists())->toBeFalse();
 
     // a different user with approvals.act resolves it → listener applies payload
     actingAs(staffUser('finance', $company), 'sanctum');
     postJson("/api/v1/approvals/{$approval->id}/approve", [], $hdr)->assertOk();
 
-    expect(FareFamily::query()->withoutGlobalScopes()
-        ->where('company_id', $company->id)->where('code', 'PREM')->exists())->toBeTrue();
+    expect(Fare::query()->withoutGlobalScopes()
+        ->where('company_id', $company->id)->where('route_id', $route->id)->exists())->toBeTrue();
 });
 
 test('tax rule update staged then applied on approval', function (): void {
@@ -712,7 +731,6 @@ test('fare bulk upsert staged then applied on approval', function (): void {
     actingAs(staffUser('manager', $ctx['company']), 'sanctum');
     postJson('/api/v1/admin/fares/bulk', [
         'route_ids' => [$ctx['route']->id],
-        'fare_family_id' => $ctx['family']->id,
         'booking_class_id' => $ctx['cls']->id,
         'pax_type' => 'CHD', 'trip_type' => 'one_way',
         'currency_code' => 'USD', 'amount_minor' => 6500,

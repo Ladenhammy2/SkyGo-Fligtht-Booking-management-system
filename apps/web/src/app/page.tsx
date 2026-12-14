@@ -1,6 +1,6 @@
 import CmsBanner from "@/components/cms-banner";
 import DestinationGrid from "@/components/destination-grid";
-import FareFamilies from "@/components/fare-families";
+import BookingClasses from "@/components/booking-classes";
 import FaqSection from "@/components/faq-section";
 import HeroVisual from "@/components/hero-visual";
 import PopularRoutes from "@/components/popular-routes";
@@ -53,7 +53,7 @@ export default function Home() {
       <PopularRoutes />
 
       <Suspense>
-        <FareFamilies />
+        <BookingClasses />
       </Suspense>
 
       <Suspense>

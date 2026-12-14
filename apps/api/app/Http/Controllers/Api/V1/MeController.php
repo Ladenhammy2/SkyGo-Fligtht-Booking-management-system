@@ -35,7 +35,7 @@ class MeController extends Controller
         /** @var User $user */
         $user = $request->user();
         $bookings = $user->bookings()
-            ->with(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.fareFamily', 'passengers'])
+            ->with(['segments.flight.route.origin', 'segments.flight.route.destination', 'segments.bookingClass', 'passengers'])
             ->latest('id')->paginate(10);
 
         return BookingResource::collection($bookings)->response();
